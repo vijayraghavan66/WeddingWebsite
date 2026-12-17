@@ -11,7 +11,7 @@ with sync_playwright() as pw:
   p.wait_for_selector('#next')
   print(w,p.evaluate('[performance.now(),document.querySelector("canvas").hidden]'))
   def shot(i):
-   p.wait_for_timeout(2300 if w==390 else 650)
+   p.wait_for_timeout(8100 if w==390 else 650)
    assert p.evaluate('document.body.scrollWidth<=innerWidth')
    if w>320:p.screenshot(path=f'../{w}-{i}.jpg',quality=88)
   shot(0)

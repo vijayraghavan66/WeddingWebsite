@@ -51,10 +51,14 @@ Open the invitation, use arrow keys or chapter diamonds, or press Escape for det
 
 main.ts owns accessible HTML, audio and chapter state. The latest nonempty wish replaces thirunaal-wish in localStorage on this browser. No network submission. A future opt-in service could accept POST /blessings with JSON {message, consent:true}, validate length and consent, rate limit and return 201 only after storage. Obtain approval before connecting it.
 
-scene.ts handles GSAP camera paths, textured hinged doors, petals, flame and animation budget. court.ts batches procedural pillars, torus trim, lamps, flowers and garlands, with a rippled planar reflection. This is a directed path through a modeled foreground. Distant architecture and intricate door carvings use original AI-generated imagery, as do the fictional memories. No scan assets or third-party photography. The sky and far mandapam have fixed perspective. No collision simulation. Low frame rates can reduce render resolution. Reduced motion uses still poses. Without WebGL the invitation uses still art and textual confirmation. Test on target phones before release.
+scene.ts handles GSAP camera paths, modeled hinged doors, petals, flame and animation budget. court.ts batches procedural pillars, torus trim, lamps, flowers and garlands, with a rippled planar reflection. This is a directed path through a modeled foreground. Distant architecture and intricate door carvings use original AI-generated imagery, as do the fictional memories. No scan assets or third-party photography. The WebGL temple uses modeled gopurams, a stepped tank, a procedural sky and a raised wedding stage. The old still backgrounds remain for non-WebGL devices. No collision simulation. Low frame rates can reduce render resolution. Reduced motion uses still poses. Without WebGL the invitation uses still art and textual confirmation. Test on target phones before release.
 
 Three.js (MIT), Cormorant Garamond and Noto Serif Tamil (OFL) notices are in NOTICES.txt. GSAP uses its standard license at https://gsap.com/standard-license/ . Artwork generated for this project. Original Web Audio synthesis.
 
 ## Deployment
 
 After review and merge, choose GitHub Actions under Settings → Pages. Run Invitation manually on main to deploy at /WeddingWebsite/. Pull requests only build. All built content is public when deployed. Review every asset and placeholder before enabling publication.
+
+### Temple edition
+
+temple.ts generates an original stylized Dravidian temple complex with four towers, modeled niches, finials, surrounding halls and paving. It is not a historical reconstruction. There are no photographic maps on the towers. The original story photos and fallback art remain. Explore scrubs an eight-segment spline. 4K fits the drawing buffer inside 3840 × 2160 preserving viewport aspect. Frame rate depends on GPU, viewport, and browser. Default mode reduces resolution if rendering stalls.

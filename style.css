@@ -262,3 +262,23 @@ body[data-page="4"].lit:after {
 		#140603a8
 	);
 }
+body[data-page="0"]:has(canvas:not([hidden])) section {
+	margin-bottom: 2vh;
+}
+body[data-page="0"]:has(canvas:not([hidden])):after {
+	background: linear-gradient(
+		#180d1688,
+		transparent 22%,
+		transparent 45%,
+		#100711ed
+	);
+}
+@media (max-width: 420px) {
+	header button {
+		font-size: 11px;
+		padding-inline: 4px;
+	}
+	#home {
+		font-size: 9px;
+	}
+}

@@ -7,8 +7,8 @@ export function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 256 : 448;
-	const pond = new Reflector(new T.PlaneGeometry(22, 20), {
+	const res = innerWidth < 700 ? 256 : 512;
+	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
 		multisample: 0,
@@ -26,8 +26,23 @@ export function courtyard(
 			"texture2DProj( tDiffuse, vUv )",
 			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0015,.005)*sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time))`,
 		);
-	const sun = new T.DirectionalLight(0xffdea1, 3);
-	sun.position.set(-4, 6, 5);
+	const sun = new T.DirectionalLight(0xffcf99, 2.2);
+	sun.position.set(-32, 38, 21);
+	sun.castShadow = true;
+	sun.shadow.mapSize.set(2048, 2048);
+	Object.assign(sun.shadow.camera, {
+		left: -43,
+		right: 43,
+		top: 43,
+		bottom: -43,
+		near: 1,
+		far: 130,
+	});
+	sun.shadow.camera.updateProjectionMatrix();
+	sun.shadow.normalBias = 0.035;
+	sun.shadow.bias = -0.00025;
+	sun.shadow.autoUpdate = false;
+	sun.shadow.needsUpdate = true;
 	group.add(sun);
 	const wood = 0x512314,
 		gold = 0xbd792d;
@@ -99,7 +114,7 @@ export function courtyard(
 		batches.get(shape)?.push({ matrix: obj.matrix, color });
 	}
 	for (const side of [-1, 1]) {
-		add(box, 0x493533, side * 4.7, -1.63, -1, 5, 0.32, 16);
+		add(box, 0x493533, side * 4.7, -1.63, -3, 5, 0.32, 16);
 		for (const z of [3, -1, -5, -8]) {
 			const x = side * 2.8;
 			const contact = glow.clone();
@@ -207,6 +222,8 @@ export function courtyard(
 			mesh.setMatrixAt(i, matrix);
 			mesh.setColorAt(i, new T.Color(color));
 		});
+		mesh.castShadow = true;
+		mesh.receiveShadow = true;
 		group.add(mesh);
 	}
 	return group;

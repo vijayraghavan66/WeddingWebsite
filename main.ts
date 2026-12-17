@@ -69,7 +69,7 @@ function render() {
 		t("Move through courtyard", "முற்றத்தில் நகர்க"),
 	);
 	document.body.classList.remove("explore");
-	get("#view").hidden = !page || !play;
+	get("#view").hidden = !play;
 	get("#view").textContent = t("Explore", "காண்க");
 	document.documentElement.lang = t("en", "ta");
 	document.body.dataset.page = String(page);

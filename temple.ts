@@ -1,0 +1,326 @@
+import * as T from "three";
+
+export function temple(scene: T.Scene) {
+	scene.fog = new T.FogExp2(0xf5ba90, 0.012);
+	const sky = new T.Mesh(
+		new T.SphereGeometry(230, 48, 24),
+		new T.ShaderMaterial({
+			side: T.BackSide,
+			depthWrite: false,
+			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
+			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.56,.19,-1.)));vec3 c=mix(vec3(1.,.54,.27),vec3(.045,.16,.34),smoothstep(.0,.55,d.y));c+=vec3(1.,.54,.18)*(.058/(s+.018)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
+#include <colorspace_fragment>
+}`,
+		}),
+	);
+	scene.add(sky);
+	const box = new T.BoxGeometry(),
+		frieze = box.clone(),
+		ball = new T.SphereGeometry(1, 7, 5),
+		cap = new T.CylinderGeometry(0.5, 0.5, 1, 8),
+		tip = new T.ConeGeometry(0.5, 1, 10),
+		flame = ball.clone();
+	const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
+	let ox = 0,
+		oz = 0,
+		angle = 0,
+		k = 1;
+	function put(
+		shape: T.BufferGeometry,
+		color: number,
+		x: number,
+		y: number,
+		z: number,
+		w: number,
+		h: number,
+		d: number,
+		turn = 0,
+	) {
+		const m = new T.Matrix4()
+			.makeRotationY(angle)
+			.multiply(new T.Matrix4().makeTranslation(x * k, y * k, z * k))
+			.multiply(new T.Matrix4().makeRotationZ(turn))
+			.scale(new T.Vector3(w * k, h * k, d * k));
+		m.elements[12] += ox;
+		m.elements[14] += oz;
+		m.elements[13] -= 1.35;
+		if (!batches.has(shape)) batches.set(shape, []);
+		batches.get(shape)?.push([m, color]);
+	}
+	const stone = 0x715952,
+		red = 0xa13e28,
+		gold = 0xebaa47,
+		cream = 0xffd598,
+		blue = 0x256374;
+	function tower(x: number, z: number, a: number, scale: number) {
+		ox = x;
+		oz = z;
+		angle = a;
+		k = scale;
+		for (const side of [-1, 1]) {
+			put(box, stone, side * 4.8, 3, 0, 5, 6, 5);
+			for (let j = 0; j < 5; j++)
+				put(
+					box,
+					j % 2 ? stone : 0x58423e,
+					side * (2.55 + j * 1.06),
+					3,
+					0,
+					0.52,
+					6,
+					5.56,
+				);
+			for (const y of [0.35, 0.9, 4.9, 5.4])
+				put(box, 0x392c2c, side * 4.8, y, 0, 5.25, 0.24, 5.85);
+		}
+		put(box, stone, 0, 6, 0, 15, 1.3, 6);
+		for (let i = 0; i < 10; i++) {
+			const w = 15 - i * 0.81,
+				d = 6 - i * 0.34,
+				y = 6.8 + i * 1.81;
+			put(box, blue, 0, y, 0, w + 0.55, 0.31, d + 0.58);
+			put(box, gold, 0, y + 0.16, 0, w + 0.29, 0.08, d + 0.35);
+			put(frieze, 0x432f32, 0, y + 0.99, 0, w, 1.64, d);
+			for (const side of [-1, 1]) {
+				for (let j = -3; j <= 3; j++) {
+					const xx = (j * w) / 7;
+					if (j !== 0) {
+						const zz = side * (d / 2 + 0.08),
+							hue = [0x579994, 0xd57845, 0x47688a, 0xb95644][(i + j + 4) % 4];
+						put(box, blue, xx, y + 0.39, zz, w / 8, 0.23, 0.44);
+						put(ball, hue, xx, y + 0.93, zz, w / 27, 0.58, 0.28);
+						put(ball, cream, xx, y + 1.27, zz + side * 0.14, 0.176, 0.19, 0.18);
+						put(tip, gold, xx, y + 1.53, zz, 0.34, 0.38, 0.34);
+						for (const u of [-1, 1]) {
+							put(cap, gold, xx + (u * w) / 16, y + 0.94, zz, 0.13, 1.33, 0.17);
+							put(
+								ball,
+								red,
+								xx + (u * w) / 16,
+								y + 1.46,
+								zz,
+								0.156,
+								0.19,
+								0.18,
+							);
+							put(
+								cap,
+								hue,
+								xx + u * 0.25,
+								y + 0.95,
+								zz + side * 0.18,
+								0.15,
+								0.47,
+								0.14,
+								u * 0.5,
+							);
+						}
+					}
+					put(
+						ball,
+						[blue, red, 0x458887][(i + j + 6) % 3],
+						xx,
+						y + 1.68,
+						(side * d) / 2,
+						w / 15,
+						0.33,
+						0.26,
+					);
+					put(ball, gold, xx, y + 1.77, side * (d / 2 + 0.21), 0.1, 0.14, 0.09);
+				}
+				put(box, red, side * w * 0.49, y + 1, 0, 0.28, 1.78, d + 0.25);
+			}
+			for (const side of [-1, 1])
+				for (let n = -1; n <= 1; n++) {
+					const x = side * (w / 2 + 0.14),
+						z = n * d * 0.31;
+					put(ball, blue, x, y + 1.15, z, 0.26, 0.59, d * 0.15);
+					put(ball, red, x + side * 0.12, y + 0.92, z, 0.23, 0.42, 0.29);
+					put(ball, gold, x + side * 0.25, y + 1.15, z, 0.17, 0.22, 0.17);
+					put(box, cream, x, y + 0.45, z, 0.37, 0.12, d * 0.29);
+				}
+			put(box, 0x201b22, 0, y + 0.88, 0, 1.12, 1.38, d + 0.08);
+		}
+		put(box, gold, 0, 25, 0, 8.75, 0.38, 3.6);
+		put(cap, 0x26787a, 0, 25.37, 0, 3.2, 8.3, 3.2, Math.PI / 2);
+		for (let j = -4; j <= 4; j++) {
+			put(ball, gold, j * 0.95, 27, 0, 0.29, 0.39, 0.29);
+			put(tip, gold, j * 0.95, 27.47, 0, 0.23, 0.6, 0.23);
+		}
+	}
+	tower(0, 27, 0, 1);
+	tower(0, -28, 0, 0.92);
+	for (const s of [-1, 1]) tower(s * 29, 0, Math.PI / 2, 0.81);
+	k = 1;
+	ox = oz = 0;
+	for (let i = 0; i < 4; i++) {
+		angle = (i * Math.PI) / 2;
+		for (const side of [-1, 1]) {
+			put(box, cream, side * 18.5, 1.6, 28, 22, 3.2, 1);
+			for (let j = 0; j < 22; j++)
+				put(box, red, side * (8 + j), 1.58, 28, 0.47, 3.14, 1.04);
+			put(box, stone, side * 18.5, 3.25, 28, 22, 0.36, 1.45);
+			put(box, 0x8c3f28, side * 16, 4.25, 22, 17, 0.5, 5);
+			for (let j = 0; j < 8; j++) {
+				const x = side * (8.7 + j * 2.09);
+				for (const z of [20, 23.8]) {
+					put(box, stone, x, 2, z, 0.52, 4, 0.52);
+					for (const y of [0.32, 3.5, 3.97])
+						put(box, 0x463533, x, y, z, 0.89, 0.34, 0.89);
+					put(flame, 0xffde88, x, 0.8, z - 0.4, 0.08, 0.17, 0.08);
+				}
+			}
+		}
+	}
+	angle = 0;
+	put(box, 0x62483d, 0, -1.25, 0, 240, 1, 240);
+	for (const side of [-1, 1]) {
+		put(box, stone, side * 20, -0.45, 0, 22, 0.9, 56);
+		put(box, stone, 0, -0.45, side * 21, 18, 0.9, 14);
+		for (let i = 0; i < 6; i++) {
+			put(
+				box,
+				i % 2 ? 0x886953 : stone,
+				side * (7.3 + i * 0.32),
+				-0.32 + i * 0.065,
+				0,
+				0.34,
+				0.26,
+				28,
+			);
+			put(
+				box,
+				stone,
+				0,
+				-0.32 + i * 0.065,
+				side * (11.9 + i * 0.35),
+				15,
+				0.25,
+				0.37,
+			);
+		}
+		for (let j = 0; j < 40; j++)
+			put(flame, 0xffde80, side * 7.5, 0.01, j * 0.58 - 11.3, 0.05, 0.12, 0.05);
+	}
+	for (let i = 0; i < 5; i++)
+		put(
+			box,
+			i % 2 ? gold : red,
+			0,
+			0.07 + i * 0.13,
+			-9,
+			7 - i * 0.35,
+			0.15,
+			4 - i * 0.32,
+		);
+	for (let i = 0; i < 7; i++)
+		put(
+			box,
+			i % 2 ? 0xf7b94c : 0x983c23,
+			0,
+			4.35 + i * 0.4,
+			-8,
+			8 - i * 0.86,
+			0.45,
+			5 - i * 0.5,
+		);
+	put(ball, gold, 0, 7.3, -8, 0.52, 0.77, 0.52);
+	for (let i = 0; i < 150; i++) {
+		const a = i * 2.4,
+			r = 65 + (i % 39);
+		put(
+			ball,
+			0x544452,
+			Math.sin(a) * r,
+			-1,
+			Math.cos(a) * r,
+			19,
+			5 + 10 * Math.sin(i) ** 2,
+			15,
+		);
+	}
+	for (let i = 0; i < 95; i++) {
+		const a = i * 2.4,
+			r = 41 + (i % 17),
+			x = Math.sin(a) * r,
+			z = Math.cos(a) * r;
+		if (Math.abs(x) < 10 && z > 0) continue;
+		put(cap, stone, x, 3, z, 0.38, 7, 0.38);
+		for (let j = 0; j < 6; j++)
+			put(
+				ball,
+				[0x284235, 0x354b2e, 0x283930][j % 3],
+				x + Math.sin(j) * 2,
+				5 + Math.sin(i * 32) * 2 + j * 0.39,
+				z + Math.cos(j) * 2,
+				2.7,
+				2,
+				2.6,
+			);
+	}
+	for (let i = -14; i < 15; i++)
+		for (let j = -14; j < 15; j++) {
+			if (Math.abs(i) < 5 && Math.abs(j) < 7) continue;
+			put(
+				box,
+				[0x926959, 0x976d5b, 0x8e6657][Math.abs(i * 19 + j * 7) % 3],
+				2 * i,
+				0.015,
+				2 * j,
+				1.98,
+				0.05,
+				1.98,
+			);
+		}
+	for (const side of [-1, 1]) {
+		for (let j = 0; j < 7; j++) {
+			const x = side * 12,
+				z = j * 3.65 - 12;
+			put(box, stone, x, 0.25, z, 1.2, 0.45, 1.2);
+			put(cap, stone, x, 2.33, z, 0.64, 4, 0.64);
+			for (const y of [0.6, 1, 3.85, 4.12])
+				put(cap, gold, x, y, z, 0.85, 0.12, 0.85);
+			put(box, red, x, 4.5, z, 1.5, 0.5, 1.5);
+		}
+		put(box, stone, side * 12, 4.91, -1, 2, 0.43, 24);
+		put(box, gold, side * 0.72, 0.94, -9, 1.35, 0.44, 1.2);
+		put(box, 0x90162a, side * 0.72, 1.23, -9, 1.27, 0.18, 1.12);
+		put(ball, 0x98192b, side * 0.72, 1.65, -9.48, 0.66, 0.86, 0.12);
+		for (let i = 0; i < 25; i++) {
+			const a = (i * Math.PI) / 24;
+			put(
+				ball,
+				gold,
+				side * 0.72 + 0.67 * Math.cos(a),
+				1.65 + 0.84 * Math.sin(a),
+				-9.46,
+				0.064,
+				0.064,
+				0.07,
+			);
+		}
+	}
+	for (const [geo, instances] of batches) {
+		const zones = new Map<string, typeof instances>();
+		for (const entry of instances) {
+			const m = entry[0].elements;
+			const key = Math.round(m[12] / 20) + "," + Math.round(m[14] / 20);
+			if (!zones.has(key)) zones.set(key, []);
+			zones.get(key)?.push(entry);
+		}
+		for (const items of zones.values()) {
+			const mat =
+				geo === flame
+					? new T.MeshBasicMaterial()
+					: new T.MeshStandardMaterial({ roughness: 0.78 });
+			const mesh = new T.InstancedMesh(geo, mat, items.length);
+			items.forEach(([m, c], i) => {
+				mesh.setMatrixAt(i, m);
+				mesh.setColorAt(i, new T.Color(c));
+			});
+			mesh.castShadow = geo !== flame;
+			mesh.receiveShadow = true;
+			scene.add(mesh);
+		}
+	}
+}
