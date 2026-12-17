@@ -1,0 +1,213 @@
+import * as T from "three";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+export function courtyard(
+	scene: T.Scene,
+	clock: { value: number },
+	glow: T.Sprite,
+) {
+	const group = new T.Group();
+	scene.add(group);
+	const res = innerWidth < 700 ? 256 : 448;
+	const pond = new Reflector(new T.PlaneGeometry(22, 20), {
+		textureWidth: res,
+		textureHeight: res,
+		multisample: 0,
+		color: 0x62667a,
+		clipBias: 0.001,
+	});
+	pond.rotation.x = -Math.PI / 2;
+	pond.position.y = -1.65;
+	group.add(pond);
+	const water = pond.material as T.ShaderMaterial;
+	water.uniforms.time = clock;
+	water.fragmentShader =
+		"uniform float time;\n" +
+		water.fragmentShader.replace(
+			"texture2DProj( tDiffuse, vUv )",
+			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0015,.005)*sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time))`,
+		);
+	const sun = new T.DirectionalLight(0xffdea1, 3);
+	sun.position.set(-4, 6, 5);
+	group.add(sun);
+	const wood = 0x512314,
+		gold = 0xbd792d;
+	function turned(points: number[][]) {
+		return new T.LatheGeometry(
+			points.map(([x, y]) => new T.Vector2(x, y)),
+			24,
+		);
+	}
+	const pillar = turned([
+		[0.42, 0],
+		[0.42, 0.2],
+		[0.35, 0.25],
+		[0.31, 0.38],
+		[0.34, 0.44],
+		[0.25, 0.56],
+		[0.22, 1],
+		[0.16, 3.5],
+		[0.24, 3.58],
+		[0.28, 3.7],
+		[0.23, 3.8],
+		[0.42, 4],
+		[0.42, 4.2],
+	]);
+	const lamp = turned([
+		[0.27, 0],
+		[0.28, 0.06],
+		[0.17, 0.13],
+		[0.13, 0.22],
+		[0.07, 0.26],
+		[0.04, 0.5],
+		[0.1, 0.54],
+		[0.05, 0.6],
+		[0.038, 0.95],
+		[0.12, 1],
+		[0.31, 1.08],
+		[0.33, 1.13],
+		[0.15, 1.1],
+		[0.07, 1.14],
+		[0.09, 1.28],
+		[0, 1.47],
+	]);
+	const bead = new T.SphereGeometry(1, 6, 4),
+		box = new T.BoxGeometry(),
+		ring = new T.TorusGeometry(1, 0.09, 6, 28);
+	const batches = new Map<
+		T.BufferGeometry,
+		{ matrix: T.Matrix4; color: number }[]
+	>();
+	function add(
+		shape: T.BufferGeometry,
+		color: number,
+		x: number,
+		y: number,
+		z: number,
+		w = 1,
+		h = w,
+		d = w,
+		rx = 0,
+		ry = 0,
+		rz = 0,
+	) {
+		const obj = new T.Object3D();
+		obj.position.set(x, y, z);
+		obj.scale.set(w, h, d);
+		obj.rotation.set(rx, ry, rz, "YXZ");
+		obj.updateMatrix();
+		if (!batches.has(shape)) batches.set(shape, []);
+		batches.get(shape)?.push({ matrix: obj.matrix, color });
+	}
+	for (const side of [-1, 1]) {
+		add(box, 0x493533, side * 4.7, -1.63, -1, 5, 0.32, 16);
+		for (const z of [3, -1, -5, -8]) {
+			const x = side * 2.8;
+			const contact = glow.clone();
+			contact.material = glow.material.clone();
+			contact.material.blending = T.NormalBlending;
+			contact.material.color.set(0x000000);
+			contact.scale.set(1.9, 0.45, 1);
+			contact.position.set(x, -1.46, z + 0.23);
+			group.add(contact);
+			add(pillar, wood, x, -1.5, z);
+			for (const [y, r] of [
+				[-1.1, 0.35],
+				[-0.95, 0.28],
+				[-0.5, 0.23],
+				[2, 0.2],
+				[2.12, 0.26],
+				[2.25, 0.29],
+				[2.46, 0.4],
+			])
+				add(ring, gold, x, y, z, r, r, r, Math.PI / 2);
+			add(lamp, gold, side * 2.17, -1.5, z);
+			for (const dx of [-0.265, 0.265]) {
+				add(bead, 0xffdf86, side * 2.17 + dx, -0.28, z, 0.034, 0.115, 0.034);
+				const halo = glow.clone();
+				halo.scale.setScalar(1.15);
+				halo.position.set(side * 2.17 + dx, -0.26, z + 0.05);
+				group.add(halo);
+			}
+			for (let i = 0; i < 90; i++) {
+				const u = i / 89;
+				add(
+					bead,
+					i % 18 < 4 ? 0xe6770a : 0xffedce,
+					side * u * 2.8,
+					2.55 - 0.63 * Math.sin(u * Math.PI),
+					z + 0.29 + 0.03 * Math.sin(i * 5),
+					0.065,
+					0.079,
+					0.064,
+				);
+			}
+			for (let j = 0; j < 4; j++)
+				for (let i = 0; i < 20 + j * 5; i++)
+					add(
+						bead,
+						i % 12 < 3 ? 0xc34317 : 0xffebce,
+						side * (2.13 + j * 0.11),
+						2.5 - i * 0.048,
+						z + 0.31,
+						0.061,
+					);
+		}
+		for (let j = 0; j < 13; j++) {
+			const x = side * (1.1 + 0.75 * Math.abs(Math.sin(j * 13))),
+				z = 4 - j * 0.9;
+			add(bead, 0x254e36, x, -1.62, z, 0.35, 0.025, 0.28);
+			for (let i = 0; i < 15; i++) {
+				const a = i * 2.4,
+					b = i * 0.009;
+				add(
+					bead,
+					i < 6 ? 0xffcab4 : 0xe85c79,
+					x + b * Math.sin(a),
+					-1.51,
+					z + b * Math.cos(a),
+					0.059,
+					0.16,
+					0.045,
+					0.3 + i * 0.064,
+					a,
+				);
+			}
+		}
+	}
+	for (const z of [3, -1, -5, -8]) {
+		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
+		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
+	}
+	const grain = document.createElement("canvas");
+	grain.width = grain.height = 512;
+	const paint = grain.getContext("2d") as CanvasRenderingContext2D;
+	paint.fillStyle = "#ab927f";
+	paint.fillRect(0, 0, 512, 512);
+	for (let i = 0; i < 2600; i++) {
+		paint.strokeStyle = i % 2 ? "#fff5cc22" : "#260e0633";
+		const x = Math.random() * 512;
+		paint.beginPath();
+		paint.moveTo(x, 0);
+		paint.bezierCurveTo(x + 9, 130, x - 8, 288, x, 512);
+		paint.stroke();
+	}
+	const timber = new T.CanvasTexture(grain);
+	for (const [shape, items] of batches) {
+		const mesh = new T.InstancedMesh(
+			shape,
+			new T.MeshStandardMaterial({
+				map: shape === pillar || shape === box ? timber : null,
+				metalness: shape === lamp || shape === ring ? 0.65 : 0.08,
+				roughness: 0.39,
+				side: T.DoubleSide,
+			}),
+			items.length,
+		);
+		items.forEach(({ matrix, color }, i) => {
+			mesh.setMatrixAt(i, matrix);
+			mesh.setColorAt(i, new T.Color(color));
+		});
+		group.add(mesh);
+	}
+	return group;
+}

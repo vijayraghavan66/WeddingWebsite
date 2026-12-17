@@ -37,3 +37,24 @@ All bride/groom names, dates, family details, locations, and photos are placehol
 - Run typecheck, lint, unit tests, production build, browser smoke tests and measure loading/performance where possible. Report observed results versus unverified targets.
 - Include README with setup, preview, architecture, customization, asset sources/licenses, known limitations and Pages deployment. No secrets or private data.
 - Commit on a feature branch and deliver a PR for review. Never force push or claim deployment unless verified. Do not enable public publication of actual family details without permission.
+
+
+## Running this implementation
+
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Run `npm run lint`, `npm test` and `npm run build` for release. Open dist/index.html directly or serve dist via any static HTTP server. The single-file build embeds all runtime resources and uses relative paths. Keep NOTICES.txt with redistributed copies. File URLs have browser-specific storage and clipboard restrictions and sharing omits local paths. JavaScript is required.
+
+For browser checks install Python Playwright and its Chromium browser or set CHROME to a compatible Chromium executable. From the root after building, run `ln -sfn "$PWD/dist" ../WeddingWebsite` in a fresh temporary parent directory with no existing WeddingWebsite entry, then `python -m http.server 8733 --bind 127.0.0.1 -d ..`. In another terminal run `python smoke.py`. Screenshots go to that temporary parent. The tests cover reduced motion on desktop, motion on mobile and a forced no-context fallback.
+
+## Experience and customization
+
+Open the invitation, use arrow keys or chapter diamonds, or press Escape for details. Explore hides the copy and exposes a camera travel slider. Move the pointer for subtle parallax. Enable sound for a synthesized drone. Select an event before exporting or sharing. Dates use local Indian wall time. Edit the bilingual text arrays, contacts, sample venue, trusted map URL and two events in content.ts (reception followed by wedding). Use plain trusted text only. Update the document title in index.html if needed. The gallery expects three equal horizontal panels in story.webp. No real family data is included.
+
+main.ts owns accessible HTML, audio and chapter state. The latest nonempty wish replaces thirunaal-wish in localStorage on this browser. No network submission. A future opt-in service could accept POST /blessings with JSON {message, consent:true}, validate length and consent, rate limit and return 201 only after storage. Obtain approval before connecting it.
+
+scene.ts handles GSAP camera paths, textured hinged doors, petals, flame and animation budget. court.ts batches procedural pillars, torus trim, lamps, flowers and garlands, with a rippled planar reflection. This is a directed path through a modeled foreground. Distant architecture and intricate door carvings use original AI-generated imagery, as do the fictional memories. No scan assets or third-party photography. The sky and far mandapam have fixed perspective. No collision simulation. Low frame rates can reduce render resolution. Reduced motion uses still poses. Without WebGL the invitation uses still art and textual confirmation. Test on target phones before release.
+
+Three.js (MIT), Cormorant Garamond and Noto Serif Tamil (OFL) notices are in NOTICES.txt. GSAP uses its standard license at https://gsap.com/standard-license/ . Artwork generated for this project. Original Web Audio synthesis.
+
+## Deployment
+
+After review and merge, choose GitHub Actions under Settings → Pages. Run Invitation manually on main to deploy at /WeddingWebsite/. Pull requests only build. All built content is public when deployed. Review every asset and placeholder before enabling publication.

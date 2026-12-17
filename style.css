@@ -1,0 +1,264 @@
+* {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+	background: #180d09 var(--court) center / cover;
+	color: #fff3d8;
+	font:
+		14px / 1.5 Arial,
+		"Noto Serif Tamil",
+		serif;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	height: 100dvh;
+	text-align: center;
+}
+body[data-page="0"] {
+	background-image: var(--door);
+}
+canvas,
+body:after {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	z-index: -2;
+}
+body:after {
+	content: "";
+	z-index: -1;
+	background:
+		linear-gradient(#100808ed, transparent 20%, transparent 75%, #100808ef),
+		radial-gradient(ellipse, #120907eb 12%, #130805aa 36%, transparent 74%);
+}
+[data-page="0"]:after {
+	background: linear-gradient(
+		#100808d9,
+		transparent 22%,
+		transparent 74%,
+		#100808ed
+	);
+}
+[data-page="1"]:after {
+	background: linear-gradient(
+		#110807de,
+		transparent 22%,
+		transparent 38%,
+		#0e0606ea 76%,
+		#080609e8
+	);
+}
+header,
+footer {
+	display: flex;
+	align-items: center;
+	padding: 1.8vh 3vw;
+	justify-content: space-between;
+}
+button,
+a {
+	cursor: pointer;
+	background: none;
+	color: inherit;
+	border: none;
+	padding: 12px;
+	font: inherit;
+	min-height: 44px;
+	text-shadow: 0 1px 5px black;
+}
+button:hover,
+a:hover,
+button[aria-pressed="true"] {
+	color: #ffd184;
+	text-decoration: underline;
+	text-underline-offset: 6px;
+}
+#home,
+small {
+	font:
+		12px Arial,
+		"Noto Serif Tamil";
+	letter-spacing: 0.24em;
+	text-transform: uppercase;
+	color: #ffdfa8;
+}
+#sound {
+	border-left: 1px solid #fffa;
+	padding-block: 0;
+	min-height: 24px;
+}
+nav {
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+}
+nav button {
+	width: 30px;
+	padding: 0;
+	display: grid;
+	place-items: center;
+}
+nav button:before {
+	content: "";
+	border: 1px solid #ffe2ae;
+	width: 6px;
+	height: 6px;
+	transform: rotate(45deg);
+}
+nav [aria-current="true"]:before,
+nav button:hover:before {
+	background: #ffdb95;
+	box-shadow: 0 0 10px gold;
+}
+#skip {
+	margin-left: auto;
+}
+main {
+	overflow: auto;
+	display: flex;
+	outline: none;
+	padding: 12px;
+}
+section {
+	margin: auto;
+	width: min(100%, 600px);
+	animation: appear 0.65s both;
+	text-shadow: 0 2px 12px #170502;
+}
+[data-page="1"] section {
+	margin-bottom: 5vh;
+	animation-delay: 1.45s;
+}
+[data-page="4"] section {
+	margin-top: 13vh;
+}
+h1,
+p {
+	font:
+		500 clamp(44px, 8vmin, 96px) / 1.1 "Cormorant Garamond",
+		"Noto Serif Tamil",
+		serif;
+	margin: 14px auto;
+}
+[data-page="0"] h1 {
+	font-size: clamp(52px, 10vmin, 122px);
+}
+p {
+	font-size: clamp(21px, 3vmin, 30px);
+	line-height: 1.26;
+	max-width: 430px;
+}
+#next {
+	display: block;
+	margin: 28px auto 0;
+	border-radius: 50px;
+	padding: 15px 28px;
+	background: linear-gradient(120deg, #fff1cb, #e9ba77);
+	color: #391d0b;
+	text-shadow: none;
+	font-weight: bold;
+	letter-spacing: 0.04em;
+	box-shadow: 0 5px 35px #30140088;
+}
+.photo {
+	width: min(22vh, 52vw);
+	aspect-ratio: 0.76;
+	margin: 0 auto 28px;
+	background: url(./story.webp) no-repeat;
+	background-size: 300% auto;
+	border: 5px solid ivory;
+	transform: rotate(-4deg);
+	box-shadow: 0 10px 36px #0008;
+}
+textarea {
+	display: block;
+	width: min(100%, 340px);
+	margin: 14px auto;
+	background: #1a0c08aa;
+	border: 1px solid #eed2a4;
+	color: white;
+	font: inherit;
+	padding: 12px;
+}
+:lang(ta) h1 {
+	font-size: clamp(28px, 5vmin, 55px);
+	line-height: 1.6;
+}
+:lang(ta) p {
+	font-size: 18px;
+	line-height: 1.8;
+}
+:lang(ta) small {
+	letter-spacing: 0;
+}
+@keyframes appear {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+}
+@media (max-width: 650px) {
+	button,
+	#home {
+		padding: 8px;
+		font-size: 12px;
+	}
+	nav button {
+		width: 23px;
+	}
+	small {
+		font-size: 10px;
+	}
+	body:not([data-page="0"]):not([data-page="1"]):after {
+		background: #130906b8;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	body section {
+		animation: none !important;
+	}
+}
+.explore main {
+	visibility: hidden;
+}
+body.explore:after {
+	background: linear-gradient(
+		#080403ba,
+		transparent 16%,
+		transparent 84%,
+		#080403bf
+	);
+}
+@media (max-width: 440px) {
+	#home {
+		font-size: 10px;
+		letter-spacing: 0.1em;
+	}
+	header {
+		padding-inline: 4px;
+	}
+	header button {
+		padding-inline: 5px;
+	}
+}
+#walk {
+	display: none;
+	position: absolute;
+	bottom: 12vh;
+	left: 25%;
+	width: 50%;
+	accent-color: #ffcf83;
+}
+.explore #walk {
+	display: block;
+}
+body[data-page="4"].lit:after {
+	background: linear-gradient(
+		#140603dc,
+		#140603b0 40%,
+		transparent 72%,
+		#140603a8
+	);
+}
