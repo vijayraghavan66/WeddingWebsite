@@ -313,6 +313,9 @@ export async function stage(
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
 	let adaptiveScale = 1;
 	let sampleTime = 0;
+	let pendingScale: number | undefined;
+	const critical = (u: number) => u >= 0.18 && u <= 0.43;
+	const aimPoint = new T.Vector3();
 	let sampleFrames = 0;
 	const quality = document.getElementById("quality") as HTMLButtonElement;
 	const gl = r.getContext();
@@ -324,6 +327,7 @@ export async function stage(
 	quality.onclick = () => {
 		ultra = !ultra;
 		adaptiveScale = 1;
+		pendingScale = undefined;
 		sampleTime = 0;
 		sampleFrames = 0;
 		if (location.protocol !== "file:") {
@@ -365,16 +369,18 @@ export async function stage(
 		await report(68);
 		const warmTarget = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
 		r.setRenderTarget(warmTarget);
-		r.compile(scene, cam);
+		await r.compileAsync(scene, cam);
 		await report(83);
 		draw(true);
 		// Compile and upload the view the guest reaches at the portal while the
 		// 16×16 warmup target is active, rather than on the first doorway frame.
 		const initialU = travel.u;
 		const initialTarget = target;
-		travel.u = target = 0.36;
-		draw();
-		r.compile(scene, cam);
+		for (const checkpoint of [0.18, 0.245, 0.29, 0.33, 0.36, 0.43, 0.55, 0.78, 0.92]) {
+			travel.u = target = checkpoint;
+			draw();
+			await r.compileAsync(scene, cam);
+		}
 		travel.u = initialU;
 		target = initialTarget;
 		draw();
@@ -396,10 +402,10 @@ export async function stage(
 			1.2 *
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
-		cam.lookAt(aim.getPoint(u));
+		cam.lookAt(aim.getPoint(u, aimPoint));
 		architecture(u);
 		// Keep the pavilion off the doorway frames; reveal it as the gate finishes opening.
-		dais.visible = u > 0.33;
+		dais.visible = u > 0.18;
 		royal(u, t);
 		toss(cam.position.z, ceremonyTime, reduced.matches);
 		innerCourt(u, cam.position.z);
@@ -500,8 +506,7 @@ export async function stage(
 							? Math.min(1, adaptiveScale + 0.18)
 							: adaptiveScale;
 				if (nextScale !== adaptiveScale) {
-					adaptiveScale = nextScale;
-					resizeBuffer();
+					pendingScale = nextScale;
 				}
 				sampleTime = 0;
 				sampleFrames = 0;
@@ -509,6 +514,11 @@ export async function stage(
 		} else {
 			sampleTime = 0;
 			sampleFrames = 0;
+		}
+		if (pendingScale !== undefined && !critical(travel.u) && !critical(target) && Math.abs(delta) < 0.000025) {
+			adaptiveScale = pendingScale;
+			pendingScale = undefined;
+			resizeBuffer();
 		}
 		travel.u =
 			Math.abs(delta) < 0.000025
