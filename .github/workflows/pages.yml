@@ -1,0 +1,31 @@
+name: Publish wedding site to GitHub Pages
+on:
+  push:
+    branches: [feature/thirunaal]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        env:
+          GIT_DEFAULT_HASH: sha256
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: |
+          cp NOTICES.txt dist/
+          touch dist/.nojekyll
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git fetch origin gh-pages
+          git switch -C gh-pages FETCH_HEAD
+          git --work-tree=dist add -f -A
+          git diff --cached --quiet || git commit -m "Publish wedding site"
+          git push origin HEAD:refs/heads/gh-pages
