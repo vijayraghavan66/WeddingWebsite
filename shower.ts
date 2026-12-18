@@ -1,0 +1,102 @@
+import * as T from "three";
+
+// A curved, notched rose petal. Its local resting plane is XZ.
+export function shower(scene: T.Scene) {
+	const geo = new T.PlaneGeometry(1, 1, 6, 5),
+		p = geo.attributes.position;
+	const shades = [];
+	for (let i = 0; i < p.count; i++) {
+		const u = p.getX(i) * 2,
+			v = p.getY(i) + 0.5;
+		p.setXYZ(
+			i,
+			u * (0.12 + 0.84 * Math.sin(2.48 * v)),
+			0.32 * u * u + 0.16 * Math.cos(5 * v),
+			2 * v - 1 - 0.38 * u * u * v - 0.12 * Math.exp(-22 * u * u) * v,
+		);
+		shades.push(0.68 + 0.32 * v, 0.41 + 0.57 * v, 0.35 + 0.65 * v);
+	}
+	geo.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
+	geo.computeVertexNormals();
+	const mat = new T.MeshStandardMaterial({
+		side: T.DoubleSide,
+		vertexColors: true,
+		roughness: 0.64,
+	});
+	const mesh = new T.InstancedMesh(geo, mat, 1200),
+		o = new T.Object3D();
+	mesh.frustumCulled = false;
+	mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+	scene.add(mesh);
+	let seed = 367;
+	const rand = () => {
+		seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+		return seed / 4294967296;
+	};
+	const colors = [
+		0xe72146, 0xff6e81, 0xffefcf, 0xffb220, 0xf63253, 0xffcab3,
+	].map((c) => new T.Color(c));
+	const data = Array.from({ length: mesh.count }, (_, i) => {
+		mesh.setColorAt(i, colors[Math.floor(rand() * colors.length)]);
+		return {
+			side: i % 2 ? 1 : -1,
+			z: 63 - 3.55 * Math.floor(i / 100) + rand() * 2 - 1,
+			delay: rand() * 0.48,
+			lift: 2.45 + rand() * 1.68,
+			reach: 1.25 + rand() * 2.84,
+			phase: rand() * 6.28,
+			r: 0.03 + rand() * 0.036,
+			spin: rand() * 9 + 4,
+		};
+	});
+	const launches = Array(12).fill(-100);
+	let previous = 76;
+	return (z: number, t: number, still: boolean) => {
+		mesh.visible = z > 25 && z < 72;
+		if (!mesh.visible) {
+			previous = z;
+			return;
+		}
+		for (let j = 0; j < 12; j++) {
+			const distance = z - (63 - j * 3.55);
+			if (
+				distance < 10 &&
+				distance > 1 &&
+				z < previous &&
+				(previous - z > distance + 10 || t - launches[j] > 2.8)
+			)
+				launches[j] = t - (distance < 6 ? 0.58 : 0.05);
+		}
+		previous = z;
+		data.forEach(({ side, z: base, delay, lift, reach, phase, r, spin }, i) => {
+			const row = Math.floor(i / 100);
+			const age = still || i % 5 === 0 ? 4 : (t - launches[row]) * 0.84 - delay;
+			if (age < 0 || (launches[row] === -100 && !still && i % 5 !== 0)) {
+				mesh.setMatrixAt(i, hidden);
+				return;
+			}
+			const duration = Math.sqrt(lift / 3.8) + Math.sqrt((lift - 1.04) / 3.8);
+			const a = Math.min(age, duration),
+				f = a / duration,
+				air = 1 - T.MathUtils.smoothstep(f, 0.83, 1);
+			const height =
+				-1.254 + lift - 3.8 * (a - Math.sqrt((lift - 1.04) / 3.8)) ** 2;
+			o.position.set(
+				side * (2.66 - reach * (1 - (1 - f) ** 2)) +
+					0.21 * Math.sin(phase + 6 * a) * air,
+				height,
+				base + 0.55 * Math.sin(phase + a * 3),
+			);
+			o.rotation.set(
+				air * (phase + spin * a),
+				phase + a * 3,
+				air * Math.sin(spin * a + phase) * 1.6,
+			);
+			o.scale.setScalar(r);
+			o.updateMatrix();
+			mesh.setMatrixAt(i, o.matrix);
+		});
+		mesh.instanceMatrix.needsUpdate = true;
+	};
+}
+const hidden = new T.Matrix4().makeTranslation(0, -32, 0);

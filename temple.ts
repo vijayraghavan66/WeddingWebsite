@@ -1,3 +1,4 @@
+import { relief } from "./relief";
 import { granite } from "./finish";
 import * as T from "three";
 
@@ -48,11 +49,12 @@ export function temple(scene: T.Scene) {
 		if (!batches.has(shape)) batches.set(shape, []);
 		batches.get(shape)?.push([m, color]);
 	}
+	const reliefs = [0, 1, 2].map(relief);
 	const stone = 0x89868b,
-		red = 0xa3483c,
-		gold = 0xebaa47,
+		red = 0x8e4837,
+		gold = 0xbb905d,
 		cream = 0xffd598,
-		blue = 0x37858a;
+		blue = 0x486464;
 	function tower(x: number, z: number, a: number, scale: number) {
 		ox = x;
 		oz = z;
@@ -85,87 +87,33 @@ export function temple(scene: T.Scene) {
 			for (const side of [-1, 1]) {
 				for (let j = -3; j <= 3; j++) {
 					const xx = (j * w) / 7;
+					const front = (side * d) / 2;
 					if (j !== 0) {
-						const zz = side * (d / 2 + 0.08),
-							hue = [0x579994, 0xd57845, 0x47688a, 0xb95644][(i + j + 4) % 4];
-						put(box, blue, xx, y + 0.39, zz, w / 8, 0.23, 0.44);
-						put(ball, hue, xx, y + 0.94, zz, w / 33, 0.33, 0.24);
-						put(tip, hue, xx, y + 0.74, zz, w / 16, 0.48, 0.5);
-						put(
-							ball,
-							gold,
-							xx,
-							y + 0.86,
-							zz + side * 0.04,
-							w / 35,
-							0.054,
-							0.24,
-						);
-						if (z === 27 && side === 1) {
-							for (let n = 0; n < 9; n++) {
-								const a = (n * Math.PI) / 8;
-								put(
-									ball,
-									n % 2 ? cream : gold,
-									xx + Math.cos(a) * w * 0.047,
-									y + 1.08 + 0.49 * Math.sin(a),
-									zz,
-									0.077,
-									0.11,
-									0.088,
-								);
-							}
-							put(ball, gold, xx, y + 1.11, zz + 0.21, 0.154, 0.069, 0.062);
-							for (const u of [-1, 1])
-								put(
-									ball,
-									gold,
-									xx + u * 0.15,
-									y + 1.28,
-									zz + 0.24,
-									0.035,
-									0.092,
-									0.04,
-								);
-						}
-						put(ball, cream, xx, y + 1.27, zz + side * 0.14, 0.176, 0.19, 0.18);
-						put(tip, gold, xx, y + 1.53, zz, 0.34, 0.38, 0.34);
-						for (const u of [-1, 1]) {
-							put(cap, gold, xx + (u * w) / 16, y + 0.94, zz, 0.13, 1.33, 0.17);
+						const span = w / 7;
+						if (z === 27 && side === 1)
 							put(
-								ball,
-								red,
-								xx + (u * w) / 16,
-								y + 1.46,
-								zz,
-								0.156,
-								0.19,
-								0.18,
+								reliefs[(i + Math.abs(j)) % 3],
+								0xffffff,
+								xx,
+								y + 0.96,
+								front + 0.02,
+								span * 0.424,
+								0.63,
+								1,
 							);
-							put(
-								cap,
-								hue,
-								xx + u * 0.25,
-								y + 0.95,
-								zz + side * 0.18,
-								0.15,
-								0.47,
-								0.14,
-								u * 0.5,
-							);
+						else
+							put(ball, 0x927047, xx, y + 0.9, front, span * 0.42, 0.56, 0.16);
+						for (const sign of [-1, 1]) {
+							const px = xx + sign * span * 0.46;
+							put(cap, 0xac845a, px, y + 0.96, front, 0.12, 1.33, 0.19);
+							for (const h of [0.43, 1.44])
+								put(box, 0x866042, px, y + h, front, 0.21, 0.13, 0.28);
 						}
 					}
-					put(
-						ball,
-						[blue, red, 0x458887][(i + j + 6) % 3],
-						xx,
-						y + 1.68,
-						(side * d) / 2,
-						w / 15,
-						0.33,
-						0.26,
-					);
-					put(ball, gold, xx, y + 1.77, side * (d / 2 + 0.21), 0.1, 0.14, 0.09);
+					put(box, 0x554039, xx, y + 0.248, front, w / 7, 0.117, 0.66);
+					put(box, 0xa57b56, xx, y + 0.35, front, w / 7, 0.074, 0.44);
+					put(box, 0x51413b, xx, y + 1.619, front, w / 7, 0.132, 0.49);
+					put(box, 0x98714c, xx, y + 1.69, front, w / 7, 0.06, 0.61);
 				}
 				put(box, red, side * w * 0.49, y + 1, 0, 0.28, 1.78, d + 0.25);
 			}
@@ -349,6 +297,7 @@ export function temple(scene: T.Scene) {
 		}
 		for (const items of zones.values()) {
 			const mat = geo === flame ? new T.MeshBasicMaterial() : granite();
+			if (reliefs.includes(geo as T.PlaneGeometry)) mat.vertexColors = true;
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {
 				mesh.setMatrixAt(i, m);

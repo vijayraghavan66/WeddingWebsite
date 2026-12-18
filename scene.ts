@@ -1,3 +1,4 @@
+import { shower } from "./shower";
 import { regalia } from "./royal";
 import { carving, mandapam } from "./ornament";
 import { atmosphere } from "./atmosphere";
@@ -126,22 +127,41 @@ export function stage(canvas: HTMLCanvasElement) {
 	petals.frustumCulled = false;
 	const innerCourt = courtyard(scene, clock, glow);
 	const world = atmosphere(scene, glow);
+	const toss = shower(scene);
 	const royal = regalia(scene, glow);
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
 	const fill = new T.DirectionalLight(0xffd3a3, 1.85);
-	fill.position.set(14, 14, 34);
+	fill.position.set(-29, 25, 48);
+	fill.target.position.set(0, 5, 33);
+	scene.add(fill.target);
+	fill.castShadow = true;
+	Object.assign(fill.shadow.camera, {
+		left: -20,
+		right: 20,
+		top: 22,
+		bottom: -22,
+		near: 1,
+		far: 74,
+	});
+	fill.shadow.camera.updateProjectionMatrix();
+	fill.shadow.mapSize.set(1536, 1536);
+	fill.shadow.normalBias = 0.025;
+	fill.shadow.bias = -0.00018;
+	fill.shadow.autoUpdate = false;
+	fill.shadow.needsUpdate = true;
 	scene.add(fill);
+	let ceremonyTime = 0;
 	let slow = false,
 		lit = false,
 		last = 0;
 	const path = new T.CatmullRomCurve3(
 		[
 			[0, 1.35, 73.2],
-			[0, 3.1, 54],
-			[2.8, 10.7, 39],
-			[0, 1.25, 35.7],
+			[0, 0.56, 57.8],
+			[0.36, 0.42, 46],
+			[0, 0.52, 35.7],
 			[0, 0.5, 24],
 			[0, 0.19, 19],
 			[0.51, 0.6, 12],
@@ -156,9 +176,9 @@ export function stage(canvas: HTMLCanvasElement) {
 	const aim = new T.CatmullRomCurve3(
 		[
 			[0, 9.2, 27],
-			[0, 10.5, 26],
-			[0, 11, 27],
-			[0, 1.25, 26],
+			[0, 3.5, 26],
+			[0, 1.62, 27],
+			[0, 1.05, 26],
 			[0, 0.2, 12],
 			[0, 0, 2],
 			[0, 0.32, -5],
@@ -183,7 +203,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		r.setPixelRatio(
 			ultra
 				? Math.min(3840 / innerWidth, 2160 / innerHeight)
-				: Math.min(devicePixelRatio, slow ? 0.8 : 1.4),
+				: Math.min(devicePixelRatio, slow ? 1 : 1.65),
 		);
 		r.setSize(innerWidth, innerHeight, false);
 		draw();
@@ -201,10 +221,11 @@ export function stage(canvas: HTMLCanvasElement) {
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u));
 		royal(u, t);
+		toss(cam.position.z, ceremonyTime, reduced.matches);
 		innerCourt.visible = u > 0.244;
 		lantern.visible = u < 0.09;
 		lantern.intensity = 14 + 0.9 * Math.sin(t * 4.31);
-		fill.intensity = 2.05 - 1.7 * T.MathUtils.smoothstep(u, 0.17, 0.34);
+		fill.intensity = 3.2 - 2.85 * T.MathUtils.smoothstep(u, 0.17, 0.34);
 		world(t, u, lit);
 		r.toneMappingExposure =
 			1.17 +
@@ -242,8 +263,9 @@ export function stage(canvas: HTMLCanvasElement) {
 			return;
 		if (!ultra && !slow && last && ms - last > 130) {
 			slow = true;
-			r.setPixelRatio(Math.min(0.8, 900 / innerWidth));
+			r.setPixelRatio(Math.min(1, 1000 / innerWidth));
 		}
+		ceremonyTime += Math.min(0.17, (ms - last) * 0.001);
 		last = ms;
 		clock.value = ms * 0.001;
 		draw();

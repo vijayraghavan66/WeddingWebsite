@@ -70,3 +70,7 @@ Append ?quality=4k to fit the drawing buffer inside 3840 × 2160 preserving view
 royal.ts models the scalloped ceremonial arch, silk side panels, lamps, parasols, processional route and throne canopy. The portrait route opens at the outer arch facing the gopuram. CSS accounts for safe areas, narrow screens and the mobile browser toolbar. The main route uses native vertical scrolling and supports touch. Optional story imagery remains behind Our story.
 
 The pose0.webp through pose8.webp files are static renders for browsers without WebGL. To refresh these after scene changes, build, run `python fallback.py` with Pillow and Playwright installed, then build again. Keep the shipped poses for the first build.
+
+### Processional walk
+
+The approach now stays near eye level. The lotus relief meshes in relief.ts use sculpted radial profiles and vertex shading. The entrance light uses a static shadow map. shower.ts controls twelve groups of instanced petals. Forward movement triggers staggered throws with gravity, lateral drift, spin and a rest pose. Reduced motion shows settled petals. Devices without WebGL see the corresponding stills. This is a stylized interpretation of temple architecture, with no claim of archaeological accuracy.

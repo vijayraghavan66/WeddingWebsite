@@ -304,13 +304,91 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 				}
 				for (let i = 0; i < 80; i++) {
 					const z = 21 + i * 0.53;
-					part(light, 0xffd278, s * 1.65, -1.21, z, 0.036, 0.081, 0.036);
+					part(shaft, oxide, s * 1.65, -1.32, z, 0.081, 0.06, 0.081);
+					part(sphere, gold, s * 1.65, -1.285, z, 0.121, 0.046, 0.121);
+					part(light, 0xffedaa, s * 1.65, -1.17, z, 0.036, 0.088, 0.036);
 				}
 				for (const u of [1.22, 1.32, 1.44])
-					part(box, gold, s * u, -1.277, 42.5, 0.032, 0.014, 45);
+					part(box, gold, s * u, -1.277, 41.5, 0.032, 0.014, 47);
 			}
-			part(box, 0x742130, 0, -1.31, 42.5, 3, 0.05, 45);
+			const runner = new T.PlaneGeometry(3, 47);
+			runner.rotateX(-Math.PI / 2);
+			const rug = new T.MeshStandardMaterial({
+				map: grain,
+				bumpMap: grain,
+				bumpScale: 0.009,
+				color: 0xac1530,
+				roughness: 0.92,
+			});
+			rug.onBeforeCompile = (shader) => {
+				shader.vertexShader = shader.vertexShader.replace(
+					"#include <uv_vertex>",
+					"#include <uv_vertex>\nvMapUv*=vec2(3.,47.);vBumpMapUv=vMapUv*4.;",
+				);
+				shader.fragmentShader = shader.fragmentShader.replace(
+					"#include <map_fragment>",
+					`#include <map_fragment>
+vec2 uv=vMapUv-vec2(1.5,0.);
+vec2 tile=fract(uv*vec2(2.,1.3)+.5)-.5;
+float arabesque=length(tile)+.065*cos(8.*atan(tile.y,tile.x));
+float edging=smoothstep(1.03,1.07,abs(uv.x));
+diffuseColor.rgb+=vec3(.39,.163,.038)*(.18+.82*edging)*(1.-smoothstep(.009,.026,abs(arabesque-.31)));
+diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-.265))); `,
+				);
+			};
+			const carpet = new T.Mesh(runner, rug);
+			carpet.position.set(0, -1.285, 41.5);
+			root.add(carpet);
+			const pools = new T.InstancedMesh(
+				new T.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2),
+				new T.MeshBasicMaterial({
+					map: halo.material.map,
+					transparent: true,
+					opacity: 0.64,
+					blending: T.AdditiveBlending,
+					depthWrite: false,
+				}),
+				160,
+			);
+			for (let i = 0; i < 160; i++)
+				pools.setMatrixAt(
+					i,
+					new T.Matrix4().makeTranslation(
+						(i % 2 ? 1 : -1) * 1.65,
+						-1.269,
+						21 + Math.floor(i / 2) * 0.53,
+					),
+				);
+			root.add(pools);
 		} else if (zone === 1) {
+			part(box, 0x452920, 0, 4.63, 30, 15, 0.99, 0.16);
+			for (const y of [4.11, 4.22, 5.06, 5.15])
+				part(box, gold, 0, y, 30.14, 15, 0.044, 0.13);
+			for (let n = -10; n <= 10; n++) {
+				flower(n * 0.69, 4.64, 30.19, n === 0 ? 0.39 : 0.232);
+				for (let j = 0; j < 10; j++) {
+					const v = j / 10;
+					part(
+						sphere,
+						(n * 10 + j) % 13 < 3 ? wine : ivory,
+						(n + v) * 0.69,
+						4.17 - 0.47 * Math.abs(Math.sin(((n + v) * Math.PI) / 3)),
+						30.26,
+						0.056,
+						0.075,
+						0.058,
+					);
+				}
+			}
+			arch(0, 2.26, 30.18, 2.23, 0.64);
+			for (const s of [-1, 1]) {
+				for (const u of [2.36, 2.59, 2.82]) {
+					part(shaft, oxide, s * u, 0.55, 30.07, 0.124, 3.8, 0.124);
+					for (const h of [-1.05, -0.94, 1.93, 2.07, 2.23])
+						part(shaft, gold, s * u, h, 30.07, 0.167, 0.067, 0.167);
+				}
+			}
+
 			for (const s of [-1, 1]) {
 				umbrella(s * 3.65, 2.05, 29.8, 0.94);
 				for (let j = 0; j < 6; j++)
@@ -390,7 +468,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 							0.07 * Math.cos(t * 13 + child.position.z),
 					);
 		}
-		groups[0].visible = u < 0.27;
+		groups[0].visible = u < 0.34;
 		groups[1].visible = u < 0.53;
 		groups[2].visible = u > 0.215;
 	};
