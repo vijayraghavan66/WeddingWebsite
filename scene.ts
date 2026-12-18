@@ -8,6 +8,7 @@ import pavilionData from "./assets/ceremony-pavilion.glb?url";
 import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
 import { courtyard } from "./court";
+import { oilFlame } from "./fire";
 import * as T from "three";
 import { gsap } from "gsap";
 export type Playback = ((u: number, on: boolean) => void) & { arrive: () => void };
@@ -133,7 +134,7 @@ export async function stage(
 	});
 	scene.add(new T.HemisphereLight(0xb9d5ff, 0x996052, 1.57));
 	const lamp = new T.Group(),
-		fire = new T.PointLight(0xff892d, 3, 4);
+		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
 	lamp.add(
 		new T.Mesh(
 			new T.LatheGeometry(
@@ -154,20 +155,22 @@ export async function stage(
 			brass,
 		),
 	);
-	const flame = new T.Mesh(
-		new T.SphereGeometry(1),
-		new T.MeshBasicMaterial({ color: 0xfff6ac }),
+	const wick = new T.Mesh(
+		new T.CylinderGeometry(0.012, 0.018, 0.075, 7),
+		new T.MeshStandardMaterial({ color: 0x21150e, roughness: 0.96 }),
 	);
-	fire.position.y = 0.52;
-	flame.position.y = 0.4;
+	wick.position.y = 0.27;
+	const flame = oilFlame(clock);
+	fire.position.y = 0.48;
+	flame.position.y = 0.17;
 	scene.add(fire);
-	lamp.add(flame);
+	lamp.add(wick, flame);
 	const c = document.createElement("canvas");
 	c.width = c.height = 128;
 	const ctx = c.getContext("2d") as CanvasRenderingContext2D,
 		g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-	g.addColorStop(0, "#fff896");
-	g.addColorStop(0.22, "#ff891277");
+	g.addColorStop(0, "#ffbb5d66");
+	g.addColorStop(0.22, "#ff771f55");
 	g.addColorStop(1, "#ff550000");
 	ctx.fillStyle = g;
 	ctx.fillRect(0, 0, 128, 128);
@@ -175,11 +178,12 @@ export async function stage(
 		new T.SpriteMaterial({
 			map: new T.CanvasTexture(c),
 			blending: T.AdditiveBlending,
+			opacity: 0.56,
 			depthWrite: false,
 		}),
 	);
-	glow.position.y = 0.4;
-	glow.scale.setScalar(2);
+	glow.position.y = 0.34;
+	glow.scale.set(0.92, 0.92, 1);
 	lamp.add(glow);
 	scene.add(lamp);
 	const petals = new T.InstancedMesh(
@@ -410,10 +414,11 @@ export async function stage(
 		});
 		lamp.visible = u > 0.88 && lit;
 		lamp.position.set(0.15 * Math.sin(t), -1.64 + 0.04 * Math.sin(t * 2), 1.75);
-		flame.scale.set(0.068, 0.19 + 0.025 * Math.sin(t * 12), 0.068);
 		fire.position.copy(lamp.position);
-		fire.position.y += 0.52;
-		fire.intensity = lamp.visible ? 3 + Math.sin(t * 9) * 0.4 : 0;
+		fire.position.y += 0.48;
+		fire.intensity = lamp.visible
+			? 1.55 + 0.23 * Math.sin(t * 8.3) + 0.12 * Math.sin(t * 13.7 + 0.8)
+			: 0;
 		petals.visible = u > 0.25;
 		if (petals.visible) {
 			for (let i = 0; i < 80; i++) {

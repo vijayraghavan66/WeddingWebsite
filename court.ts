@@ -1,4 +1,5 @@
 import { blossom } from "./blossom";
+import { oilFlame } from "./fire";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import memoryOne from "./assets/photos/sample-story-01.webp?url";
@@ -177,7 +178,8 @@ export async function courtyard(
 	const bloom = blossom();
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
-		ring = new T.TorusGeometry(1, 0.09, 6, 28);
+		ring = new T.TorusGeometry(1, 0.09, 6, 28),
+		wick = new T.CylinderGeometry(0.012, 0.018, 0.075, 7);
 	const batches = new Map<
 		T.BufferGeometry,
 		{ matrix: T.Matrix4; color: number }[]
@@ -229,11 +231,18 @@ export async function courtyard(
 			])
 				add(ring, gold, x, y, z, r, r, r, Math.PI / 2);
 			add(lamp, gold, side * 2.17, -1.5, z);
-			for (const dx of [-0.265, 0.265]) {
-				add(bead, 0xffdf86, side * 2.17 + dx, -0.28, z, 0.034, 0.115, 0.034);
+			for (const [i, dx] of [-0.265, 0.265].entries()) {
+				const xWick = side * 2.17 + dx;
+				add(wick, 0x21150e, xWick, -0.39, z, 1, 0.72, 1);
+				const flame = oilFlame(clock, (z + side * 5 + i * 7) * 0.73);
+				flame.position.set(xWick, -0.35, z + 0.015);
+				group.add(flame);
 				const halo = glow.clone();
-				halo.scale.setScalar(0.78);
-				halo.position.set(side * 2.17 + dx, -0.26, z + 0.05);
+				halo.material = glow.material.clone();
+				halo.material.color.set(0xff922f);
+				halo.material.opacity = 0.3;
+				halo.scale.set(0.5, 0.5, 1);
+				halo.position.set(xWick, -0.11, z + 0.06);
 				group.add(halo);
 			}
 			for (let i = 0; i < 79; i++) {
