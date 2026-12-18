@@ -88,11 +88,15 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 				put(box, 0x392c2c, side * 4.8, y, 0, 5.25, 0.24, 5.85);
 		}
 		put(box, stone, 0, 6, 0, 15, 1.3, 6);
+		// Overlap the irregular scan crop with stepped masonry cornices.
+		// Avoid sky slivers through the base of the textured crown.
+		put(box, 0xb6a68b, 0, 6.75, 0, 15.6, .55, 6.55);
+		put(box, stone, 0, 7.10, 0, 15.1, .28, 6.25);
 		// Replace thousands of primitive reliefs with the textured CC0 tower
 		// crop. The original portal plinth and its opening remain unchanged.
 		const crown = kit.TowerCrown.clone();
 		const size = crown.geometry.boundingBox!.getSize(new T.Vector3());
-		crown.position.set(x, 5.30 * scale + (scale - 1) * 1.35, z);
+		crown.position.set(x, 4.10 * scale + (scale - 1) * 1.35, z);
 		crown.rotation.y = a;
 		crown.scale.set(15.45 * scale / size.x, 20.25 * scale / size.y, 6.4 * scale / size.z);
 		crown.castShadow = crown.receiveShadow = true;

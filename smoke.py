@@ -18,12 +18,15 @@ with sync_playwright() as pw:
             p.wait_for_selector(f'body[data-page="{i}"]')
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if w>320:p.screenshot(path=f'../royal/{w}-{i}.jpg',quality=89)
+            if i==3:
+                p.click('#story');assert p.locator('dialog[open] article').count()==1
+                assert '01 / 03' in p.locator('.memory-index').inner_text()
+                p.click('.memory-next');assert '02 / 03' in p.locator('.memory-index').inner_text()
+                p.keyboard.press('Escape')
             if i==6:
                 assert p.locator(".rod").count()==2
                 assert p.locator(".paper").is_visible()
                 assert p.evaluate("document.querySelector('main').scrollWidth<=innerWidth")
-                p.click('#story');assert p.locator('dialog article').count()==3
-                p.keyboard.press('Escape')
                 p.click('[data-event="1"]');p.click('#lang')
                 with p.expect_download():p.click('#calendar')
                 p.click('#share')
