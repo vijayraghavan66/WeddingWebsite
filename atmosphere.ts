@@ -184,7 +184,7 @@ export function atmosphere(
 			g.rotation.z = 0.085 * Math.sin(t * 1.9 + i);
 		});
 		lights.forEach((l, i) => {
-			l.intensity = (i === 3 ? 15 : 8) * (1 + 0.04 * Math.sin(t * 7 + i));
+			l.intensity = (i === 3 ? 19 : 11) * (1 + 0.055 * Math.sin(t * 7 + i));
 		});
 		for (const panel of drapes) {
 			panel.visible = progress > 0.24;

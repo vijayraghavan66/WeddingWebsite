@@ -10,7 +10,7 @@ export function temple(scene: T.Scene) {
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));vec3 c=mix(vec3(1.,.48,.18),vec3(.026,.063,.166),smoothstep(.07,.72,d.y));c+=vec3(1.,.54,.18)*(.037/(s+.012)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
+			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));vec3 c=mix(vec3(.88,.39,.16),vec3(.014,.031,.092),smoothstep(.07,.72,d.y));c+=vec3(1.,.54,.18)*(.037/(s+.012)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
 		}),
