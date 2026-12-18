@@ -11,6 +11,7 @@ with sync_playwright() as pw:
         p.on("console",lambda msg:errors.append(msg.text[:500]) if msg.type=="error" and w!=320 else None)
         if w==320:p.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
         p.goto(Path('dist/index.html').resolve().as_uri())
+        p.wait_for_selector("#loading",state="hidden",timeout=120000)
         assert p.locator('canvas').is_visible()==(w!=320)
         for i in range(8):
             if i:p.click('#advance')

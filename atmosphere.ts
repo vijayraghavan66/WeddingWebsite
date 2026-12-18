@@ -2,9 +2,15 @@ import { silk as embroider } from "./ornament";
 import * as T from "three";
 import bell from "./bell.json";
 import { grain } from "./finish";
-export function atmosphere(scene: T.Scene, glow: T.Sprite) {
+export function atmosphere(
+	scene: T.Scene,
+	glow: T.Sprite,
+	reflectedLight: T.Texture,
+) {
 	const bronze = new T.MeshStandardMaterial({
 		color: 0xd79b47,
+		envMap: reflectedLight,
+		envMapIntensity: 1.15,
 		metalness: 0.46,
 		roughness: 0.32,
 		bumpMap: grain,

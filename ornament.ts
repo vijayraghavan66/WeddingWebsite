@@ -2,7 +2,11 @@ import { blossom } from "./blossom";
 import * as T from "three";
 import { grain } from "./finish";
 // Repeated cast lotus petals, bead moulding, and deep recessed panel frames.
-export function carving(leaf: T.Group, side: number) {
+export function carving(
+	leaf: T.Group,
+	side: number,
+	reflectedLight: T.Texture,
+) {
 	const wood = new T.MeshStandardMaterial({
 		color: 0x471c11,
 		roughness: 0.6,
@@ -10,6 +14,8 @@ export function carving(leaf: T.Group, side: number) {
 	});
 	const gilt = new T.MeshStandardMaterial({
 		color: 0xe8b663,
+		envMap: reflectedLight,
+		envMapIntensity: 0.85,
 		metalness: 0.56,
 		roughness: 0.27,
 		bumpMap: grain,

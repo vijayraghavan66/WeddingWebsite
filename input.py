@@ -7,6 +7,7 @@ with sync_playwright() as pw:
   p=b.new_page(viewport=dict(width=w,height=h),is_mobile=w<700,has_touch=w<700,reduced_motion="reduce")
   p.add_init_script('HTMLCanvasElement.prototype.getContext=()=>null')
   p.goto(Path("dist/index.html").resolve().as_uri())
+  p.wait_for_selector("#loading",state="hidden",timeout=120000)
   def verify():
    state=p.evaluate('''()=>[scrollY,document.documentElement.scrollHeight-innerHeight,document.querySelector("#film").getBoundingClientRect().top,document.querySelector("#journey").scrollTop]''')
    print(w,state,flush=True)

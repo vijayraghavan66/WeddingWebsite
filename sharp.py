@@ -12,6 +12,7 @@ with sync_playwright() as pw:
   assert size[:2]==[w,h]
  p.route('https://test.invalid/WeddingWebsite/**',lambda route:route.fulfill(path='dist/index.html',content_type='text/html'))
  p.goto('https://test.invalid/WeddingWebsite/',timeout=120000)
+ p.wait_for_selector("#loading",state="hidden",timeout=120000)
  check(1170,2532)
  p.click('#quality')
  check(1774,3840)

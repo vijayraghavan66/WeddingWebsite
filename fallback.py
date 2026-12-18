@@ -7,6 +7,7 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=['--enable-unsafe-swiftshader','--no-sandbox'])
     p=b.new_page(viewport={'width':1060,'height':930},reduced_motion='reduce')
     p.goto(Path('dist/index.html').resolve().as_uri())
+    p.wait_for_selector("#loading",state="hidden",timeout=120000)
     assert p.locator('canvas').is_visible()
     p.add_style_tag(content='#film{opacity:0}')
     for i in range(9):

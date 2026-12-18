@@ -8,7 +8,7 @@ export function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 768 : 1024;
+	const res = innerWidth < 700 ? 640 : 896;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
@@ -27,9 +27,9 @@ export function courtyard(
 	pond.onBeforeRender = (renderer, world, camera, geo, mat, batch) => {
 		if (
 			clock.value !== 0 &&
-			clock.value - sampled < 0.18 &&
-			view.equals(camera.matrixWorld) &&
-			projection.equals(camera.projectionMatrix)
+			projection.equals(camera.projectionMatrix) &&
+			(clock.value - sampled < 0.105 ||
+				(clock.value - sampled < 0.3 && view.equals(camera.matrixWorld)))
 		)
 			return;
 		view.copy(camera.matrixWorld);
@@ -264,14 +264,10 @@ export function courtyard(
 		mesh.receiveShadow = true;
 		group.add(mesh);
 	}
-	let entered = false;
+
 	return (u: number) => {
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
 		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
-		if (group.visible && !entered) {
-			sun.shadow.needsUpdate = true;
-			entered = true;
-		}
 	};
 }

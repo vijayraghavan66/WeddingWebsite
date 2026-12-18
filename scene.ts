@@ -1,9 +1,9 @@
+import { teak, eveningProbe } from "./wood";
 import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
 import { carving, mandapam } from "./ornament";
 import { atmosphere } from "./atmosphere";
-import { grain } from "./finish";
 import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
@@ -15,6 +15,7 @@ export function stage(canvas: HTMLCanvasElement) {
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const clock = { value: 0 };
 	r.shadowMap.enabled = true;
+	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.16;
@@ -22,19 +23,23 @@ export function stage(canvas: HTMLCanvasElement) {
 	const dais = new T.Group();
 	scene.add(dais);
 	mandapam(dais);
+	const wood = teak();
+	const reflectedLight = eveningProbe(r);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
 		scene.add(pivot);
 		const timber = new T.MeshStandardMaterial({
-				color: 0x63321b,
-				map: grain,
-				bumpMap: grain,
-				bumpScale: 0.017,
+				color: 0xae835f,
+				...wood,
+				roughness: 0.57,
+				bumpScale: 0.032,
 			}),
 			metal = new T.MeshStandardMaterial({
 				color: 0xc28a4c,
-				metalness: 0.54,
+				metalness: 0.73,
+				envMap: reflectedLight,
+				envMapIntensity: 0.9,
 				roughness: 0.32,
 			});
 		const rail = new T.BoxGeometry();
@@ -55,6 +60,7 @@ export function stage(canvas: HTMLCanvasElement) {
 				return;
 			}
 			const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
+			m.receiveShadow = true;
 			m.position.set(-side * x, y, z);
 			pivot.add(m);
 		}
@@ -83,7 +89,7 @@ export function stage(canvas: HTMLCanvasElement) {
 					),
 				);
 		pivot.add(rails, studs);
-		carving(pivot, side);
+		carving(pivot, side, reflectedLight);
 		return pivot;
 	});
 	const brass = new T.MeshStandardMaterial({
@@ -152,7 +158,7 @@ export function stage(canvas: HTMLCanvasElement) {
 	scene.add(petals);
 	petals.frustumCulled = false;
 	const innerCourt = courtyard(scene, clock, glow);
-	const world = atmosphere(scene, glow);
+	const world = atmosphere(scene, glow, reflectedLight);
 	const toss = shower(scene);
 	const royal = regalia(scene, glow);
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
@@ -235,6 +241,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		}
 		size();
 	};
+	let ready = false;
 	function size() {
 		const width = canvas.clientWidth || innerWidth,
 			height = canvas.clientHeight || innerHeight;
@@ -249,12 +256,25 @@ export function stage(canvas: HTMLCanvasElement) {
 		if (canvas.width !== w || canvas.height !== h) r.setSize(w, h, false);
 		quality.setAttribute("aria-pressed", String(ultra));
 		quality.title = w + " × " + h;
+		if (!ready) {
+			const target = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
+			r.setRenderTarget(target);
+			r.compile(scene, cam);
+			draw(true);
+			r.setRenderTarget(null);
+			target.dispose();
+			r.compile(scene, cam);
+			ready = true;
+		}
 		draw();
 	}
-	function draw() {
+	function draw(warm = false) {
 		const t = clock.value,
 			u = travel.u;
-		path.getPoint(u, cam.position);
+		// Delay forward motion for the first part of the door gesture, then catch up smoothly.
+		const doorProgress = T.MathUtils.clamp((u - 0.25) / 0.083, 0, 1);
+		const pathU = u - 0.013 * Math.sin(Math.PI * doorProgress) ** 2;
+		path.getPoint(pathU, cam.position);
 		const wide = T.MathUtils.smoothstep(cam.aspect, 0.57, 1.32);
 		cam.position.z += wide * 0.75 * (1 - T.MathUtils.smoothstep(u, 0, 0.08));
 		cam.position.x +=
@@ -262,7 +282,7 @@ export function stage(canvas: HTMLCanvasElement) {
 			1.2 *
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
-		cam.lookAt(aim.getPoint(u));
+		cam.lookAt(aim.getPoint(pathU));
 		architecture(u);
 		dais.visible = u > 0.245;
 		royal(u, t);
@@ -279,7 +299,7 @@ export function stage(canvas: HTMLCanvasElement) {
 			0.28 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		doors.forEach((d, i) => {
 			d.rotation.y =
-				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.25, 0.309);
+				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.244, 0.3);
 			d.visible = u < 0.36;
 		});
 		lamp.visible = u > 0.88 && lit;
@@ -303,7 +323,28 @@ export function stage(canvas: HTMLCanvasElement) {
 			}
 			petals.instanceMatrix.needsUpdate = true;
 		}
-		r.render(scene, cam);
+		if (warm) {
+			// Populate both static shadow maps with the complete architecture before culling.
+			const hidden: T.Object3D[] = [];
+			scene.traverse((o) => {
+				if (!o.visible) {
+					hidden.push(o);
+					o.visible = true;
+				}
+			});
+			r.shadowMap.needsUpdate = true;
+			// The Reflector disables shadow auto-update, so temporarily hide its plane only.
+			const reflectors: T.Object3D[] = [];
+			scene.traverse((o) => {
+				if (o.type === "Reflector") {
+					reflectors.push(o);
+					o.visible = false;
+				}
+			});
+			r.render(scene, cam);
+			for (const o of reflectors) o.visible = true;
+			for (const o of hidden) o.visible = false;
+		} else r.render(scene, cam);
 	}
 	function frame(ms: number) {
 		if (
@@ -312,7 +353,7 @@ export function stage(canvas: HTMLCanvasElement) {
 			ms - last < (travel.u === target ? 31 : 12)
 		)
 			return;
-		const dt = Math.min(0.1, (ms - last) * 0.001);
+		const dt = Math.min(0.05, (ms - last) * 0.001);
 		// One damped camera update per frame even during high-frequency trackpad input.
 		const delta = target - travel.u;
 		travel.u =
@@ -325,7 +366,11 @@ export function stage(canvas: HTMLCanvasElement) {
 		draw();
 	}
 	size();
-	addEventListener("resize", size);
+	let resizeTimer: number | undefined;
+	addEventListener("resize", () => {
+		window.clearTimeout(resizeTimer);
+		resizeTimer = window.setTimeout(size, 120);
+	});
 	r.setAnimationLoop(frame);
 	return (u: number, on: boolean) => {
 		lit = on;

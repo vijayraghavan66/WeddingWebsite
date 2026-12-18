@@ -17,11 +17,7 @@ const journey = get("#journey");
 const main = get("main"),
 	canvas = document.querySelector("canvas") as HTMLCanvasElement;
 let play: ReturnType<typeof stage> | undefined;
-try {
-	play = stage(canvas);
-} catch {
-	canvas.hidden = true;
-}
+
 canvas.addEventListener("webglcontextlost", () => {
 	canvas.hidden = true;
 	play = undefined;
@@ -304,3 +300,16 @@ document.onkeydown = (ev) => {
 };
 render();
 sync();
+// Paint the loading state before synchronously preparing the GPU resources.
+requestAnimationFrame(() =>
+	requestAnimationFrame(() => {
+		try {
+			play = stage(canvas);
+		} catch {
+			canvas.hidden = true;
+		}
+		journey.inert = false;
+		get("#loading").hidden = true;
+		sync();
+	}),
+);

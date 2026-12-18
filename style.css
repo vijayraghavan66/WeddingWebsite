@@ -698,3 +698,27 @@ body {
 body:has(dialog[open]) #journey {
 	overflow: hidden;
 }
+#loading {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	z-index: 10;
+	background: radial-gradient(ellipse at 50% 35%, #4b1726, #170a13 72%);
+	color: #ecd5a5;
+}
+#loading[hidden] {
+	display: none;
+}
+#loading span {
+	font:
+		400 clamp(26px, 6vw, 44px) "Noto Serif Tamil",
+		serif;
+}
+#loading p {
+	font:
+		13px Arial,
+		sans-serif;
+	letter-spacing: 0.1em;
+	color: #ebcd99;
+}

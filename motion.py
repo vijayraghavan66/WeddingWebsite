@@ -10,6 +10,7 @@ with sync_playwright() as pw:
  for(const k of ['drawElementsInstanced','drawArraysInstanced','drawElements','drawArrays']){
  const orig=proto[k];proto[k]=function(...a){stats[0]++; stats[1]+=(k.includes('Elements')?a[1]:a[2])*(k.includes('Instanced')?a.at(-1):1);return orig.apply(this,a)}}""")
  p.goto(Path(sys.argv[1]).resolve().as_uri())
+ p.wait_for_selector("#loading",state="hidden",timeout=120000)
  def sample():
   print(p.evaluate("""async()=>{let step=()=>new Promise(requestAnimationFrame);await step();window.stats=[0,0];let t=performance.now();for(let j=0;j<6;j++)await step();return [document.body.dataset.page,Math.round((performance.now()-t)/6),Math.round(stats[0]/6),Math.round(stats[1]/18)]}"""),flush=True)
  sample()
