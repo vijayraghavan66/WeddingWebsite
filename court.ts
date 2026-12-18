@@ -12,7 +12,7 @@ export async function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 640 : 896;
+	const res = innerWidth < 700 ? 512 : 640;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
@@ -39,9 +39,9 @@ export async function courtyard(
 			sampled >= 0 &&
 			clock.value !== 0 &&
 			projection.equals(camera.projectionMatrix) &&
-			movement < 0.035 &&
-			rotation < 0.002 &&
-			clock.value - sampled < 0.18
+			movement < 0.07 &&
+			rotation < 0.008 &&
+			clock.value - sampled < 0.055
 		)
 			return;
 		view.copy(camera.matrixWorld);
@@ -159,22 +159,12 @@ export async function courtyard(
 	]);
 	const lamp = turned([
 		[0.27, 0],
-		[0.28, 0.06],
-		[0.17, 0.13],
-		[0.13, 0.22],
-		[0.07, 0.26],
-		[0.04, 0.5],
-		[0.1, 0.54],
-		[0.05, 0.6],
-		[0.038, 0.95],
-		[0.12, 1],
-		[0.31, 1.08],
-		[0.33, 1.13],
-		[0.31, 1.16],
-		[0.24, 1.13],
-		[0.14, 1.085],
-		[0.055, 1.055],
-		[0, 1.055],
+		[0.33, 0.035], [0.34, 0.075], [0.28, 0.105], [0.21, 0.15],
+		[0.16, 0.21], [0.11, 0.25], [0.075, 0.31], [0.055, 0.37],
+		[0.05, 0.49], [0.067, 0.54], [0.05, 0.59], [0.05, 0.87],
+		[0.065, 0.92], [0.09, 0.97], [0.15, 1.0], [0.25, 1.04],
+		[0.31, 1.09], [0.34, 1.14], [0.32, 1.17], [0.27, 1.16],
+		[0.2, 1.11], [0.14, 1.07], [0.075, 1.045], [0, 1.04],
 	]);
 	const bloom = blossom();
 	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
@@ -182,7 +172,11 @@ export async function courtyard(
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
 		ring = new T.TorusGeometry(1, 0.09, 6, 28),
-		wick = new T.CylinderGeometry(0.012, 0.018, 0.075, 7);
+		lip = new T.TorusGeometry(1, 0.035, 8, 40),
+		spout = new T.ConeGeometry(0.5, 1, 8),
+		oilSurface = new T.CircleGeometry(1, 32),
+		flute = new T.CylinderGeometry(0.006, 0.006, 1, 6),
+		wick = new T.CylinderGeometry(0.012, 0.016, 0.05, 7);
 	const batches = new Map<
 		T.BufferGeometry,
 		{ matrix: T.Matrix4; color: number }[]
@@ -223,32 +217,37 @@ export async function courtyard(
 			contact.position.set(x, -1.46, z + 0.23);
 			group.add(contact);
 			add(pillar, wood, x, -1.5, z);
-			for (const [y, r] of [
-				[-1.1, 0.35],
-				[-0.95, 0.28],
-				[-0.5, 0.23],
-				[2, 0.2],
-				[2.12, 0.26],
-				[2.25, 0.29],
-				[2.46, 0.4],
-			])
-				add(ring, gold, x, y, z, r, r, r, Math.PI / 2);
-			add(lamp, gold, side * 2.17, -1.5, z);
-			for (const [i, dx] of [-0.265, 0.265].entries()) {
-				const xWick = side * 2.17 + dx;
-				add(wick, 0x21150e, xWick, -0.39, z, 1, 0.72, 1);
-				firePositions.push({
-					position: new T.Vector3(xWick, -0.35, z + 0.015),
-					scale: new T.Vector3(0.9, 0.88, 0.9),
-				});
-				const halo = glow.clone();
-				halo.material = glow.material.clone();
-				halo.material.color.set(0xff922f);
-				halo.material.opacity = 0.12;
-				halo.scale.set(0.24, 0.24, 1);
-				halo.position.set(xWick, -0.11, z + 0.06);
-				group.add(halo);
+			const lampX = side * 2.17;
+			add(lamp, gold, lampX, -1.5, z);
+			for (const [y, r] of [[-1.43, 0.29], [-1.35, 0.19], [-1.27, 0.075], [-1.12, 0.055], [-0.99, 0.05], [-0.63, 0.05], [-0.56, 0.08], [-0.46, 0.15]] as const)
+				add(ring, 0xd29a4b, lampX, y, z, r, r, r, Math.PI / 2);
+			for (let fluteIndex = 0; fluteIndex < 12; fluteIndex++) {
+				const a = fluteIndex * Math.PI / 6;
+				add(flute, 0xc18a43, lampX + Math.cos(a) * 0.054, -0.87, z + Math.sin(a) * 0.054, 1, 0.43, 1);
 			}
+			add(oilSurface, 0x24160d, lampX, -0.405, z, 0.19, 0.19, 0.012, -Math.PI / 2);
+			add(lip, 0xe3b05c, lampX, -0.36, z, 0.325, 0.325, 0.325, -Math.PI / 2);
+			for (let beadIndex = 0; beadIndex < 20; beadIndex++) {
+				const a = beadIndex * Math.PI / 10;
+				add(bead, beadIndex % 4 ? 0xc99046 : 0xf0c979, lampX + Math.cos(a) * 0.31, -0.36, z + Math.sin(a) * 0.31, 0.022, 0.018, 0.022);
+			}
+			for (let wickIndex = 0; wickIndex < 5; wickIndex++) {
+				const a = wickIndex * Math.PI * 2 / 5 + Math.PI / 2,
+					spoutX = lampX + Math.cos(a) * 0.29,
+					spoutZ = z + Math.sin(a) * 0.29,
+					wickX = lampX + Math.cos(a) * 0.38,
+					wickZ = z + Math.sin(a) * 0.38;
+				add(spout, 0xb77932, spoutX, -0.39, spoutZ, 0.055, 0.105, 0.055, Math.PI / 2, a);
+				add(wick, 0x21150e, wickX, -0.365, wickZ, 1, 1, 1);
+				firePositions.push({ position: new T.Vector3(wickX, -0.34, wickZ), scale: new T.Vector3(0.82, 0.86, 0.82) });
+			}
+			const lampGlow = glow.clone();
+			lampGlow.material = glow.material.clone();
+			lampGlow.material.color.set(0xff922f);
+			lampGlow.material.opacity = 0.14;
+			lampGlow.scale.set(0.34, 0.34, 1);
+			lampGlow.position.set(lampX, -0.1, z + 0.05);
+			group.add(lampGlow);
 			for (let i = 0; i < 79; i++) {
 				const u = i / 78,
 					a = i * 2.4 + side * z,
@@ -308,9 +307,10 @@ export async function courtyard(
 		}
 	}
 	// Sparse, low point lights create separate warm pools across the procession path.
-	for (const side of [-1, 1]) for (const [i, z] of [23, 20, 17, 14, 3, -1, -5, -8].entries()) {
-		const light = new T.PointLight(0xffa24e, 18, 5.6, 1.8);
-		light.position.set(side * 2.17, -0.25, z);
+	for (const side of [-1, 1]) for (const [i, z] of [21, 17, 13, 9, 5, 1, -3, -7].entries()) {
+		// Inverse-square warm spill from the paired oil lamps at the runner's edge.
+		const light = new T.PointLight(0xffad62, 14, 6.4, 2);
+		light.position.set(side * 1.92, -0.14, z);
 		group.add(light);
 		pathLights.push({ light, phase: i * 1.7 + side });
 	}
@@ -436,27 +436,38 @@ export async function courtyard(
 	const paint = grain.getContext("2d") as CanvasRenderingContext2D;
 	paint.fillStyle = "#ab927f";
 	paint.fillRect(0, 0, 512, 512);
-	for (let i = 0; i < 2600; i++) {
-		paint.strokeStyle = i % 2 ? "#fff5cc22" : "#260e0633";
+	// Hand-laid finish: fine mineral flecks beneath a few long, subtle grain lines.
+	for (let i = 0; i < 8200; i++) {
+		paint.fillStyle = i % 3 ? "#ead8c014" : "#28181218";
+		const x = Math.random() * 512, y = Math.random() * 512, size = 0.35 + Math.random() * 1.3;
+		paint.fillRect(x, y, size, size);
+	}
+	for (let i = 0; i < 390; i++) {
+		paint.strokeStyle = i % 2 ? "#fff5cc15" : "#260e061f";
 		const x = Math.random() * 512;
+		const y = Math.random() * 512;
 		paint.beginPath();
-		paint.moveTo(x, 0);
-		paint.bezierCurveTo(x + 9, 130, x - 8, 288, x, 512);
+		paint.moveTo(x, y);
+		paint.bezierCurveTo(x + 9, y + 34, x - 8, y + 82, x, y + 128);
 		paint.stroke();
 	}
 	const timber = new T.CanvasTexture(grain);
+	timber.colorSpace = T.SRGBColorSpace;
 	for (const [shape, items] of batches) {
-		const mesh = new T.InstancedMesh(
-			shape,
-			new T.MeshStandardMaterial({
+		const material = shape === oilSurface
+			? new T.MeshPhysicalMaterial({ color: 0x24160d, roughness: 0.2, metalness: 0.14, clearcoat: 0.5, side: T.DoubleSide })
+			: new T.MeshStandardMaterial({
 				vertexColors: shape === bloom,
 				map: shape === pillar || shape === box ? timber : null,
-				metalness: shape === lamp || shape === ring ? 0.65 : 0.08,
-				roughness: 0.39,
-				bumpMap: shape === pillar || shape === box ? timber : null,
-				bumpScale: 0.012,
+				metalness: shape === lamp || shape === ring || shape === lip ? 0.72 : 0.08,
+				roughness: shape === lamp || shape === ring || shape === lip ? 0.3 : 0.55,
+				bumpMap: shape === pillar || shape === box || shape === lamp || shape === ring || shape === lip ? timber : null,
+				bumpScale: shape === lamp || shape === ring || shape === lip ? 0.0035 : 0.014,
 				side: T.DoubleSide,
-			}),
+			});
+		const mesh = new T.InstancedMesh(
+			shape,
+			material,
 			items.length,
 		);
 		items.forEach(({ matrix, color }, i) => {
@@ -492,7 +503,7 @@ export async function courtyard(
 		}
 		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
 		pathLights.forEach(({ light, phase }) => {
-			light.intensity = 16.2 + 1.1 * Math.sin(clock.value * 8.2 + phase) + 0.55 * Math.sin(clock.value * 13.1 + phase);
+			light.intensity = 13.2 + 0.75 * Math.sin(clock.value * 8.2 + phase) + 0.4 * Math.sin(clock.value * 13.1 + phase);
 		});
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);

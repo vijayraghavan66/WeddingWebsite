@@ -4,14 +4,14 @@ import { flameBatch } from "./fire";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }) {
-	scene.fog = new T.FogExp2(0x171a2b, 0.0065);
+	scene.fog = new T.FogExp2(0x49383a, 0.0048);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));float horizon=1.-smoothstep(-.08,.22,d.y);vec3 c=mix(vec3(.018,.028,.078),vec3(.28,.13,.17),horizon);float dusk=exp(-pow((d.y-.08)*13.,2.));c+=vec3(.22,.095,.06)*dusk;c+=vec3(.34,.13,.045)*(.009/(s+.026)+.22*(1.-smoothstep(.022,.028,s)));gl_FragColor=vec4(c,1.);
+			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));float horizon=1.-smoothstep(-.08,.28,d.y);vec3 c=mix(vec3(.055,.09,.19),vec3(.58,.29,.21),horizon);float dusk=exp(-pow((d.y-.08)*13.,2.));c+=vec3(.28,.12,.07)*dusk;c+=vec3(.46,.2,.075)*(.011/(s+.026)+.24*(1.-smoothstep(.022,.028,s)));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
 		}),
@@ -55,11 +55,11 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 	}
 	const reliefs = [0, 1, 2].map((v) => relief(v));
 	const distant = [0, 1, 2].map((v) => relief(v, 22));
-	const stone = 0x89868b,
+	const stone = 0x9b8978,
 		red = 0x8e4837,
 		gold = 0xbb905d,
 		cream = 0xffd598,
-		blue = 0x486464;
+		blue = 0x55483c;
 	function addFire(x: number, y: number, z: number, sx: number, sy: number, sz: number) {
 		const c = Math.cos(angle), s = Math.sin(angle);
 		fires.push({

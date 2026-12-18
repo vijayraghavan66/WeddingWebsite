@@ -132,7 +132,7 @@ export async function stage(
 		roughness: 0.29,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0x8290b3, 0x573837, 1.18));
+	scene.add(new T.HemisphereLight(0xffd1a0, 0x51413b, 1.32));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
 	lamp.add(
@@ -248,7 +248,7 @@ export async function stage(
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
-	const fill = new T.DirectionalLight(0x8795bf, 1.05);
+	const fill = new T.DirectionalLight(0xffd0a5, 1.18);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -377,10 +377,8 @@ export async function stage(
 	function draw(warm = false) {
 		const t = clock.value,
 			u = travel.u;
-		// Delay forward motion for the first part of the door gesture, then catch up smoothly.
-		const doorProgress = T.MathUtils.clamp((u - 0.25) / 0.083, 0, 1);
-		const pathU = u - 0.013 * Math.sin(Math.PI * doorProgress) ** 2;
-		path.getPoint(pathU, cam.position);
+		// Keep the camera moving continuously; the doors open before the path reaches them.
+		path.getPoint(u, cam.position);
 		const wide = T.MathUtils.smoothstep(cam.aspect, 0.57, 1.32);
 		cam.position.z += wide * 0.75 * (1 - T.MathUtils.smoothstep(u, 0, 0.08));
 		cam.position.x +=
@@ -388,7 +386,7 @@ export async function stage(
 			1.2 *
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
-		cam.lookAt(aim.getPoint(pathU));
+		cam.lookAt(aim.getPoint(u));
 		architecture(u);
 		dais.visible = u > 0.245;
 		royal(u, t);
@@ -399,7 +397,7 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(1.8 - 0.7 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(1.95 - 0.62 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
 			(0.62 + 0.38 * arrival);
 		world(t, u, lit);
 		const baseExposure =
@@ -409,8 +407,8 @@ export async function stage(
 		r.toneMappingExposure = baseExposure * (0.8 + 0.2 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =
-				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.244, 0.3);
-			d.visible = u < 0.36;
+				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.215, 0.29);
+			d.visible = u < 0.4;
 		});
 		lamp.visible = u > 0.88 && lit;
 		lamp.position.set(0.15 * Math.sin(t), -1.64 + 0.04 * Math.sin(t * 2), 1.75);

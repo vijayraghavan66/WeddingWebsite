@@ -136,7 +136,7 @@ const date = (i: number) =>
 		month: "long",
 		year: "numeric",
 	});
-const stops = [0, 0.106, 0.25, 0.39, 0.57, 0.72, 0.82, 0.972];
+const stops = [0, 0.106, 0.25, 0.44, 0.59, 0.73, 0.83, 0.972];
 const ranges = [0, 0.09, 0.21, 0.31, 0.47, 0.65, 0.76, 0.89];
 function render() {
 	document.body.classList.toggle("lit", lit);
@@ -267,12 +267,45 @@ function sync() {
 	const u = reduced.matches ? stops[page] : progress;
 	if (!document.querySelector("dialog[open]")) play?.(u, lit);
 }
-function go(i: number) {
-	journey.scrollTo({
-		top: stops[i] * (journey.scrollHeight - journey.clientHeight),
-		behavior: reduced.matches ? "instant" : "smooth",
-	});
+let scrollTween = 0;
+let scrollTarget = Number.NaN;
+function cancelScrollTween() {
+	if (scrollTween) cancelAnimationFrame(scrollTween);
+	scrollTween = 0;
+	scrollTarget = Number.NaN;
 }
+function go(i: number) {
+	const to = stops[i] * (journey.scrollHeight - journey.clientHeight);
+	// Repeated taps during a slow frame must not restart the same journey move.
+	if (scrollTween && Math.abs(to - scrollTarget) < 1) return;
+	cancelScrollTween();
+	const from = journey.scrollTop;
+	scrollTarget = to;
+	if (reduced.matches) {
+		journey.scrollTop = to;
+		sync();
+		scrollTarget = Number.NaN;
+		return;
+	}
+	let start = 0;
+	const tick = (now: number) => {
+		if (!start) start = now;
+		const p = Math.min(1, (now - start) / 980);
+		const eased = p * p * (3 - 2 * p);
+		journey.scrollTop = from + (to - from) * eased;
+		sync();
+		if (p < 1) scrollTween = requestAnimationFrame(tick);
+		else {
+			journey.scrollTop = to;
+			sync();
+			scrollTween = 0;
+			scrollTarget = Number.NaN;
+		}
+	};
+	scrollTween = requestAnimationFrame(tick);
+}
+journey.addEventListener("wheel", cancelScrollTween, { passive: true });
+journey.addEventListener("touchstart", cancelScrollTween, { passive: true });
 journey.addEventListener("scroll", sync, { passive: true });
 let previousRange = journey.scrollHeight - journey.clientHeight;
 addEventListener("resize", () => {
@@ -299,9 +332,6 @@ document.addEventListener("click", async (ev) => {
 			break;
 		case "skip":
 			go(page >= 6 ? 0 : 6);
-			break;
-		case "advance":
-			go((page + 1) % 8);
 			break;
 		case "next": {
 			lit = true;
@@ -370,6 +400,7 @@ document.onkeydown = (ev) => {
 	if (ev.key === "Escape") go(6);
 };
 render();
+get("#advance").addEventListener("click", () => go((page + 1) % 8));
 sync();
 // Keep the invitation inert until every scene asset and font is ready.
 document.body.classList.add("cinema-loading");

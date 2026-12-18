@@ -42,6 +42,17 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 		].map(([x, y]) => new T.Vector2(x, y)),
 		48,
 	);
+	const oilBowl = new T.LatheGeometry(
+		[
+			[0, 0.08], [0.22, 0.09], [0.46, 0.14], [0.77, 0.27],
+			[0.98, 0.39], [1.06, 0.43], [1.09, 0.47], [1.02, 0.49],
+			[0.88, 0.43], [0.62, 0.30], [0.35, 0.19], [0, 0.17],
+		].map(([x, y]) => new T.Vector2(x, y)),
+		40,
+	);
+	const bowlRim = new T.TorusGeometry(1, 0.035, 8, 40);
+	const spout = new T.ConeGeometry(0.5, 1, 8);
+	const oilSurface = new T.CircleGeometry(1, 32);
 	const metal = new T.MeshStandardMaterial({
 		color: gold,
 		metalness: 0.4,
@@ -73,6 +84,8 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 			h = w,
 			d = w,
 			rz = 0,
+			rx = 0,
+			ry = 0,
 		) {
 			obj.position.set(x, y, z);
 			obj.scale.set(w, h, d);
@@ -82,7 +95,15 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 				shape = bloom;
 				rz = x * 42 + y * 37;
 			}
-			obj.rotation.z = rz;
+			obj.rotation.set(rx, ry, rz, "YXZ");
+			obj.updateMatrix();
+			if (!batches.has(shape)) batches.set(shape, []);
+			batches.get(shape)?.push([obj.matrix.clone(), c]);
+		}
+		function radialPart(shape: T.BufferGeometry, c: number, x: number, y: number, z: number, w: number, h: number, d: number, angle: number) {
+			obj.position.set(x, y, z);
+			obj.scale.set(w, h, d);
+			obj.rotation.set(Math.PI / 2, angle, 0, "YXZ");
 			obj.updateMatrix();
 			if (!batches.has(shape)) batches.set(shape, []);
 			batches.get(shape)?.push([obj.matrix.clone(), c]);
@@ -263,17 +284,33 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 			}
 		}
 		function diya(x: number, y: number, z: number, r: number) {
-			part(shaft, gold, x, y, z, r, 0.04, r);
-			part(sphere, oxide, x, y - 0.07, z, r * 0.96, r * 0.46, r * 0.96);
-			fires.push({
-				position: new T.Vector3(x, y + 0.14, z),
-					scale: new T.Vector3(0.68, 0.82, 0.68),
-			});
+			part(shaft, gold, x, y - 0.02, z, r * 0.68, r * 0.12, r * 0.68);
+			part(oilBowl, gold, x, y - 0.05, z, r, r, r);
+			part(bowlRim, 0xe5b253, x, y - 0.05 + r * 0.46, z, r, r, r, 0, -Math.PI / 2);
+			part(oilSurface, 0x26170e, x, y + 0.045, z, r * 0.69, r * 0.69, 0.016, 0, -Math.PI / 2);
+			for (let bead = 0; bead < 24; bead++) {
+				const a = bead * Math.PI / 12;
+				part(trimBead, bead % 3 ? gold : 0xe6b75f, x + Math.cos(a) * r * 1.03, y + 0.068, z + Math.sin(a) * r * 1.03, r * 0.035, r * 0.035, r * 0.035);
+			}
+			const wickScale = T.MathUtils.clamp(r / 0.27, 0.76, 1.06);
+			for (let j = 0; j < 5; j++) {
+				const a = j * (Math.PI * 2 / 5) + Math.PI / 2;
+				const spoutX = x + Math.cos(a) * r * 1.12;
+				const spoutZ = z + Math.sin(a) * r * 1.12;
+				radialPart(spout, 0xb97d35, spoutX, y + 0.035, spoutZ, r * 0.24, r * 0.4, r * 0.24, a);
+				const wickX = x + Math.cos(a) * r * 1.42;
+				const wickZ = z + Math.sin(a) * r * 1.42;
+				part(shaft, 0x21150e, wickX, y + 0.135, wickZ, 0.014, 0.05, 0.014);
+				fires.push({
+					position: new T.Vector3(wickX, y + 0.16, wickZ),
+					scale: new T.Vector3(0.7 * wickScale, 0.86 * wickScale, 0.7 * wickScale),
+				});
+			}
 			const g = halo.clone();
-			g.position.set(x, y + 0.125, z + 0.04);
+			g.position.set(x, y + 0.2, z + 0.04);
 			g.material = halo.material.clone();
-			g.material.opacity = 0.16;
-			g.scale.set(0.2, 0.27, 1);
+			g.material.opacity = 0.1;
+			g.scale.set(0.26, 0.3, 1);
 			root.add(g);
 		}
 		function umbrella(x: number, y: number, z: number, k: number) {
@@ -397,7 +434,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 						scale: new T.Vector3(0.68, 0.82, 0.68),
 					});
 					if (i % 8 === 4) {
-						const source = new T.PointLight(0xffa04a, 4.5, 3.8, 2);
+						const source = new T.PointLight(0xffa04a, 7.5, 4.8, 2);
 						source.position.set(s * 1.65, -1.12, z);
 						root.add(source);
 						aisleLights.push({ light: source, phase: i * 0.7 + s });
@@ -502,14 +539,16 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 					part(box, gold, s * x, -1.22, 19, 0.035, 0.02, 10);
 		}
 		for (const [geo, items] of batches) {
-			const mat = new T.MeshStandardMaterial({
-				side: T.DoubleSide,
-				vertexColors: geo === bloom,
-				roughness: geo === shade ? 0.72 : 0.39,
-				metalness: geo === shade ? 0.04 : 0.26,
-				bumpMap: grain,
-				bumpScale: 0.004,
-			});
+			const mat = geo === oilSurface
+				? new T.MeshPhysicalMaterial({ color: 0x26170e, side: T.DoubleSide, roughness: 0.22, metalness: 0.15, clearcoat: 0.45 })
+				: new T.MeshStandardMaterial({
+						side: T.DoubleSide,
+						vertexColors: geo === bloom,
+						roughness: geo === shade ? 0.72 : 0.39,
+						metalness: geo === shade ? 0.04 : 0.26,
+						bumpMap: grain,
+						bumpScale: 0.004,
+					});
 			// Separate arch and aisle batches so objects behind the guest leave the frustum.
 			const bands = new Map<number, typeof items>();
 			for (const item of items) {
@@ -537,7 +576,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 	groups[0].position.z = 8;
 	return (u: number, t: number) => {
 		for (const { light, phase } of aisleLights)
-			light.intensity = 4.1 + 0.45 * Math.sin(t * 8.4 + phase) + 0.2 * Math.sin(t * 13.1 + phase * 1.8);
+			light.intensity = 6.8 + 0.72 * Math.sin(t * 8.4 + phase) + 0.34 * Math.sin(t * 13.1 + phase * 1.8);
 		for (const [i, g] of groups.entries()) {
 			if (!g.visible) continue;
 			for (const child of g.children)

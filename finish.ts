@@ -61,7 +61,19 @@ vRoughnessMapUv=vMapUv;vBumpMapUv=vMapUv;`,
 		s.fragmentShader = s.fragmentShader.replace(
 			"#include <map_fragment>",
 			`#include <map_fragment>
-diffuseColor.rgb*=.64+.52*texture2D(map,vMapUv*.175).r;`,
+// Weathered granite: broad mineral clouds, fine grains and tiny dark pits.
+vec2 stoneUv=vMapUv;
+float mineralCloud=texture2D(map,stoneUv*.085).r;
+float mineralGrain=texture2D(map,stoneUv*.72).r;
+float mineralPits=texture2D(map,stoneUv*2.8).r;
+float patina=texture2D(map,stoneUv*.021+vec2(.37,.61)).r;
+diffuseColor.rgb*=.70+.23*mineralCloud+.20*mineralGrain+.13*mineralPits;
+diffuseColor.rgb*=.91+.12*patina;`,
+		);
+		s.fragmentShader = s.fragmentShader.replace(
+			"#include <roughnessmap_fragment>",
+			`#include <roughnessmap_fragment>
+roughnessFactor=clamp(roughnessFactor+.12*(1.-texture2D(map,vMapUv*.7).r),.62,1.);`,
 		);
 	};
 	return mat;

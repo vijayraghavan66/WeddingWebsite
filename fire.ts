@@ -58,8 +58,8 @@ void main() {
   gl_FragColor=vec4(c*(1.04+detail*.30),alpha*.9);
 }`;
 
-const geometry = new T.PlaneGeometry(0.18, 0.2, 1, 16);
-geometry.translate(0, 0.1, 0);
+const geometry = new T.PlaneGeometry(0.2, 0.23, 1, 16);
+geometry.translate(0, 0.115, 0);
 const material = (clock: { value: number }) => new T.ShaderMaterial({
   uniforms: { uFireTime: clock }, vertexShader, fragmentShader,
   transparent: true, depthWrite: false, toneMapped: false,
