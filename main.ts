@@ -1,7 +1,7 @@
 import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/noto-serif-tamil/tamil-400.css";
 import "./style.css";
-import { paintBlueprint, milestone, reveal } from "./loader";
+import { milestone, reveal } from "./loader";
 import { stage, type Playback } from "./scene";
 import samplePhotoOne from "./assets/photos/sample-story-01.webp?url";
 import samplePhotoTwo from "./assets/photos/sample-story-02.webp?url";
@@ -25,6 +25,59 @@ cinemaFX.id = "cinemaFX";
 cinemaFX.setAttribute("aria-hidden", "true");
 journey.before(cinemaFX);
 let play: Playback | undefined;
+
+function openMemory(index: number, origin?: DOMRect) {
+	// Stop any smooth-scroll easing at the exact frame where the viewer clicked.
+	const heldScrollTop = journey.scrollTop;
+	journey.scrollTo({ top: heldScrollTop, behavior: "instant" });
+	journey.style.scrollBehavior = "auto";
+	journey.classList.add("memory-paused");
+	sync();
+	const dialog = document.createElement("dialog");
+	dialog.className = "memory-dialog";
+	dialog.innerHTML = `<button class="memory-close" aria-label="${t("Close memory", "நினைவைக் மூடு")}">×</button><button class="memory-prev" aria-label="${t("Previous photo", "முந்தைய படம்")}">‹</button><article class="memory-print"><img alt=""><div class="memory-caption"></div></article><button class="memory-next" aria-label="${t("Next photo", "அடுத்த படம்")}">›</button><p class="memory-hint">${t("A little moment from the celebration", "கொண்டாட்டத்தின் ஒரு சிறிய நினைவு")}</p>`;
+	const print = dialog.querySelector<HTMLElement>(".memory-print")!;
+	const image = dialog.querySelector<HTMLImageElement>("img")!;
+	const caption = dialog.querySelector<HTMLElement>(".memory-caption")!;
+	let current = index % memories.length;
+	const show = (next: number) => {
+		current = (next + memories.length) % memories.length;
+		image.src = samplePhotos[current];
+		image.alt = memories[current][l];
+		caption.innerHTML = `<strong>${memories[current][l]}</strong><span>${memories[current][2 + l]}</span>`;
+	};
+	show(current);
+	document.body.append(dialog);
+	const close = () => {
+		if (!dialog.open) return;
+		const animation = origin && print.animate([
+			{ transform: "none", opacity: 1 },
+			{ transformOrigin: "top left", transform: `translate(${origin.left - print.getBoundingClientRect().left}px, ${origin.top - print.getBoundingClientRect().top}px) scale(${origin.width / print.offsetWidth}, ${origin.height / print.offsetHeight})`, opacity: 0.35 },
+		], { duration: 520, easing: "cubic-bezier(.22,.8,.25,1)" });
+		void (animation?.finished ?? Promise.resolve()).finally(() => dialog.close());
+	};
+	dialog.querySelector(".memory-close")!.addEventListener("click", close);
+	dialog.querySelector(".memory-prev")!.addEventListener("click", () => show(current - 1));
+	dialog.querySelector(".memory-next")!.addEventListener("click", () => show(current + 1));
+	dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
+	dialog.addEventListener("close", () => {
+		dialog.remove();
+		journey.scrollTo({ top: heldScrollTop, behavior: "instant" });
+		journey.style.scrollBehavior = "";
+		journey.classList.remove("memory-paused");
+		sync();
+		document.documentElement.style.cursor = "";
+	});
+	dialog.showModal();
+	if (origin) {
+		const end = print.getBoundingClientRect();
+		const animation = print.animate([
+			{ transformOrigin: "top left", transform: `translate(${origin.left - end.left}px, ${origin.top - end.top}px) scale(${origin.width / end.width}, ${origin.height / end.height})`, opacity: 0.35 },
+			{ transform: "none", opacity: 1 },
+		], { duration: 760, easing: "cubic-bezier(.18,.76,.22,1)" });
+		void animation.finished.catch(() => {});
+	} else print.animate([{ opacity: 0, transform: "translateY(18px) scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 520, easing: "ease-out" });
+}
 
 canvas.addEventListener("webglcontextlost", () => {
 	canvas.hidden = true;
@@ -198,7 +251,7 @@ function sync() {
 	}
 	get("#line").style.transform = "scaleX(" + progress + ")";
 	const u = reduced.matches ? stops[page] : progress;
-	play?.(u, lit);
+	if (!document.querySelector("dialog[open]")) play?.(u, lit);
 }
 function go(i: number) {
 	journey.scrollTo({
@@ -252,18 +305,7 @@ document.addEventListener("click", async (ev) => {
 			break;
 		}
 		case "story": {
-			const dialog = document.createElement("dialog");
-			dialog.innerHTML =
-				`<form method="dialog"><button>${t("Close", "மூடு")} ×</button></form><p class="sample-note">${t("Sample photos · replace with your own", "மாதிரி புகைப்படங்கள் · உங்கள் படங்களால் மாற்றவும்")}</p>` +
-				memories
-					.map(
-						(memo, i) =>
-							`<article><img class="photo" src="${samplePhotos[i]}" alt="${memo[l]}" loading="lazy"><h2>${memo[l]}</h2><p>${memo[2 + l]}</p></article>`,
-					)
-					.join("");
-			document.body.append(dialog);
-			dialog.onclose = () => dialog.remove();
-			dialog.showModal();
+			openMemory(0);
 			break;
 		}
 		case "calendar": {
@@ -315,19 +357,19 @@ document.onkeydown = (ev) => {
 };
 render();
 sync();
-// Paint the drafting view first, then reveal the actual live canvas.
-document.body.classList.add("blueprint-loading");
-paintBlueprint();
+// Keep the invitation inert until every scene asset and font is ready.
+document.body.classList.add("cinema-loading");
 void (async () => {
 	await milestone(0);
 	try {
-		play = await stage(canvas, milestone);
+		play = await stage(canvas, milestone, (index, rect) => openMemory(index, rect));
 	} catch (error) {
 		console.error("Scene startup failed", error);
 		canvas.hidden = true;
 	}
-	await reveal(() => play?.materialize());
+	await document.fonts.ready;
+	await reveal(() => play?.arrive());
 	journey.inert = false;
 	sync();
-	document.body.classList.remove("blueprint-loading");
+	document.body.classList.remove("cinema-loading", "scene-ready");
 })();

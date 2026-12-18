@@ -10,22 +10,16 @@ import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
 import { gsap } from "gsap";
-export type Playback = ((u: number, on: boolean) => void) & {
-	materialize: () => void;
-};
+export type Playback = ((u: number, on: boolean) => void) & { arrive: () => void };
 export async function stage(
 	canvas: HTMLCanvasElement,
 	report: (n: number) => Promise<void>,
+	onPhotoOpen?: (index: number, rect: DOMRect) => void,
 ) {
 	await report(12);
 	const r = new T.WebGLRenderer({ canvas, antialias: true }),
 		scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(53.13, 1, 0.1, 360);
-	const blueprintMaterial = new T.MeshBasicMaterial({
-		color: 0xc8e4e8,
-		wireframe: true,
-		toneMapped: false,
-	});
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const clock = { value: 0 };
 	r.shadowMap.enabled = true;
@@ -197,7 +191,48 @@ export async function stage(
 	scene.add(petals);
 	petals.frustumCulled = false;
 	await report(55);
-	const innerCourt = courtyard(scene, clock, glow);
+	const innerCourt = await courtyard(scene, clock, glow);
+	const photoRaycaster = new T.Raycaster();
+	const pointer = new T.Vector2();
+	const photoRect = (object: T.Object3D) => {
+		const bounds = new T.Box3().setFromObject(object);
+		const corners: T.Vector3[] = [];
+		for (const x of [bounds.min.x, bounds.max.x])
+			for (const y of [bounds.min.y, bounds.max.y])
+				for (const z of [bounds.min.z, bounds.max.z])
+					corners.push(new T.Vector3(x, y, z));
+		corners.forEach((corner) => corner.project(cam));
+		const left = Math.min(...corners.map((p) => (p.x * 0.5 + 0.5) * innerWidth));
+		const right = Math.max(...corners.map((p) => (p.x * 0.5 + 0.5) * innerWidth));
+		const top = Math.min(...corners.map((p) => (-p.y * 0.5 + 0.5) * innerHeight));
+		const bottom = Math.max(...corners.map((p) => (-p.y * 0.5 + 0.5) * innerHeight));
+		return new DOMRect(left, top, right - left, bottom - top);
+	};
+	const cardAt = (event: PointerEvent) => {
+		if (travel.u <= 0.25 || document.querySelector("dialog[open]")) return undefined;
+		const rect = canvas.getBoundingClientRect();
+		pointer.set(
+			((event.clientX - rect.left) / rect.width) * 2 - 1,
+			-((event.clientY - rect.top) / rect.height) * 2 + 1,
+		);
+		photoRaycaster.setFromCamera(pointer, cam);
+		const hits = photoRaycaster.intersectObjects(innerCourt.photoTargets, true);
+		let node = hits[0]?.object as T.Object3D | undefined;
+		while (node && node.userData.photoIndex === undefined) node = node.parent ?? undefined;
+		return node;
+	};
+	addEventListener("pointermove", (event) => {
+		if ((event.target as HTMLElement).closest?.("button, a, dialog")) return;
+		document.documentElement.style.cursor = cardAt(event) ? "pointer" : "";
+	});
+	addEventListener("click", (event) => {
+		if ((event.target as HTMLElement).closest?.("button, a, dialog")) return;
+		const photo = cardAt(event);
+		if (!photo || !onPhotoOpen) return;
+		const card = photo.userData.card as T.Object3D | undefined;
+		onPhotoOpen(photo.userData.photoIndex as number, photoRect(card ?? photo));
+	});
+	await report(62);
 	const world = atmosphere(scene, glow, reflectedLight);
 	const toss = shower(scene);
 	const royal = regalia(scene, glow);
@@ -227,6 +262,9 @@ export async function stage(
 	let ceremonyTime = 0;
 	let lit = false,
 		last = 0;
+	let arrival = 0,
+		arrivalStart = 0,
+		arriving = false;
 	const path = new T.CatmullRomCurve3(
 		[
 			[0, 1.35, 73.2],
@@ -349,13 +387,17 @@ export async function stage(
 		innerCourt(u);
 		lantern.intensity =
 			(14 + 0.9 * Math.sin(t * 4.31)) *
-			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1));
-		fill.intensity = 3.2 - 2.85 * T.MathUtils.smoothstep(u, 0.17, 0.34);
+			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
+			(0.22 + 0.78 * arrival);
+		fill.intensity =
+			(3.2 - 2.85 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(0.22 + 0.78 * arrival);
 		world(t, u, lit);
-		r.toneMappingExposure =
+		const baseExposure =
 			1.17 +
 			0.24 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
 			0.28 * T.MathUtils.smoothstep(u, 0.45, 0.55);
+		r.toneMappingExposure = baseExposure * (0.52 + 0.48 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =
 				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.244, 0.3);
@@ -406,16 +448,24 @@ export async function stage(
 		} else r.render(scene, cam);
 	}
 	function frame(ms: number) {
+		if (document.querySelector("dialog[open]")) {
+			last = ms;
+			return;
+		}
 		if (
 			reduced.matches ||
 			document.hidden ||
-			ms - last < (travel.u === target ? 31 : 12)
+			ms - last < (travel.u === target && !arriving ? 31 : 12)
 		)
 			return;
 		const dt = Math.min(0.05, (ms - last) * 0.001);
 		// One damped camera update per frame even during high-frequency trackpad input.
 		const delta = target - travel.u;
 		const frameInterval = ms - last;
+		if (arriving) {
+			arrival = T.MathUtils.clamp((ms - arrivalStart) / 1900, 0, 1);
+			if (arrival === 1) arriving = false;
+		}
 		if (frameInterval > 250) {
 			sampleTime = 0;
 			sampleFrames = 0;
@@ -451,9 +501,9 @@ export async function stage(
 		draw();
 	}
 	await prepare();
-	// First render the actual camera and geometry as a 3D wire sketch.
-	scene.overrideMaterial = blueprintMaterial;
+	// Publish the ready state only after models, photo textures and the renderer are prepared.
 	draw();
+	document.body.classList.add("scene-ready");
 	let resizeTimer: number | undefined;
 	addEventListener("resize", () => {
 		window.clearTimeout(resizeTimer);
@@ -469,12 +519,16 @@ export async function stage(
 			return;
 		}
 	}) as Playback;
-	playback.materialize = () => {
-		blueprintMaterial.color.setHex(0xffd08a);
-		window.setTimeout(() => {
-			scene.overrideMaterial = null;
+	playback.arrive = () => {
+		if (reduced.matches) {
+			arrival = 1;
 			draw();
-		}, 260);
+			return;
+		}
+		arrival = 0;
+		arrivalStart = performance.now();
+		arriving = true;
+		draw();
 	};
 	return playback;
 }
