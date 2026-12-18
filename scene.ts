@@ -1,3 +1,4 @@
+import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
 import { carving, mandapam } from "./ornament";
@@ -8,7 +9,7 @@ import { courtyard } from "./court";
 import * as T from "three";
 import { gsap } from "gsap";
 export function stage(canvas: HTMLCanvasElement) {
-	const r = new T.WebGLRenderer({ canvas, antialias: false }),
+	const r = new T.WebGLRenderer({ canvas, antialias: true }),
 		scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(53.13, 1, 0.1, 360);
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -153,8 +154,7 @@ export function stage(canvas: HTMLCanvasElement) {
 	fill.shadow.needsUpdate = true;
 	scene.add(fill);
 	let ceremonyTime = 0;
-	let slow = false,
-		lit = false,
+	let lit = false,
 		last = 0;
 	const path = new T.CatmullRomCurve3(
 		[
@@ -191,21 +191,38 @@ export function stage(canvas: HTMLCanvasElement) {
 		].map((v) => new T.Vector3(...v)),
 	);
 	const travel = { u: 0 };
-	const ultra = new URLSearchParams(location.search).get("quality") === "4k";
+	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
+	const quality = document.getElementById("quality") as HTMLButtonElement;
+	const gl = r.getContext();
+	const limit = Math.min(
+		r.capabilities.maxTextureSize,
+		gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+		...gl.getParameter(gl.MAX_VIEWPORT_DIMS),
+	);
+	quality.onclick = () => {
+		ultra = !ultra;
+		if (location.protocol !== "file:") {
+			const link = new URL(location.href);
+			if (ultra) link.searchParams.set("quality", "4k");
+			else link.searchParams.delete("quality");
+			history.replaceState(null, "", link);
+		}
+		size();
+	};
 	function size() {
-		cam.aspect = innerWidth / innerHeight;
+		const width = canvas.clientWidth || innerWidth,
+			height = canvas.clientHeight || innerHeight;
+		cam.aspect = width / height;
 		cam.fov = T.MathUtils.clamp(
 			(2 * Math.atan(0.335 / cam.aspect) * 180) / Math.PI,
 			57,
 			78,
 		);
 		cam.updateProjectionMatrix();
-		r.setPixelRatio(
-			ultra
-				? Math.min(3840 / innerWidth, 2160 / innerHeight)
-				: Math.min(devicePixelRatio, slow ? 1 : 1.65),
-		);
-		r.setSize(innerWidth, innerHeight, false);
+		const [w, h] = drawingSize(width, height, devicePixelRatio, ultra, limit);
+		if (canvas.width !== w || canvas.height !== h) r.setSize(w, h, false);
+		quality.setAttribute("aria-pressed", String(ultra));
+		quality.title = w + " × " + h;
 		draw();
 	}
 	function draw() {
@@ -261,10 +278,6 @@ export function stage(canvas: HTMLCanvasElement) {
 			ms - last < (travel.u === 0 ? 32 : 14)
 		)
 			return;
-		if (!ultra && !slow && last && ms - last > 130) {
-			slow = true;
-			r.setPixelRatio(Math.min(1, 1000 / innerWidth));
-		}
 		ceremonyTime += Math.min(0.17, (ms - last) * 0.001);
 		last = ms;
 		clock.value = ms * 0.001;

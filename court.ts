@@ -8,7 +8,7 @@ export function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 256 : 512;
+	const res = innerWidth < 700 ? 768 : 1024;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,

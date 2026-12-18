@@ -637,3 +637,34 @@ body[data-page="6"] .paper button {
 		margin-top: 4px;
 	}
 }
+header aside {
+	display: flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+#quality {
+	font: bold 12px Arial;
+	letter-spacing: 0.05em;
+	padding: 0 5px;
+}
+#quality[aria-pressed="true"] {
+	color: #ffdf93;
+	text-decoration: underline;
+	text-underline-offset: 5px;
+}
+body:has(canvas[hidden]) #quality {
+	display: none;
+}
+@media (max-width: 380px) {
+	header {
+		padding-inline: 3vw;
+		gap: 1vw;
+	}
+	header button {
+		font-size: 12px;
+	}
+	#lang,
+	#sound {
+		padding-inline: 4px;
+	}
+}

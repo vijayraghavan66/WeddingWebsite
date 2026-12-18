@@ -68,6 +68,7 @@ function render() {
 	document.body.classList.toggle("lit", lit);
 	document.documentElement.lang = t("en", "ta");
 	document.body.dataset.page = String(page);
+	get("#quality").setAttribute("aria-label", t("4K rendering", "4K காட்சி"));
 	get("#lang").textContent = t("தமிழ்", "English");
 	get("#skip").textContent =
 		page >= 6

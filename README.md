@@ -63,7 +63,7 @@ The repository uses gh-pages at the branch root. The Wedding preview workflow bu
 
 temple.ts builds an original stylized Tamil temple complex. ornament.ts models the door relief and platform flowers. finish.ts generates tileable stone grain and bump textures. atmosphere.ts animates silk, floating lamps, motes, birds and bells. Rebuild the checked-in cast bell mesh with `blender -b -t 2 -P bell.py` from this directory using Blender 4.3.2.
 
-Append ?quality=4k to fit the drawing buffer inside 3840 × 2160 preserving viewport aspect. Frame rate depends on GPU, viewport and browser. The renderer uses a static sun shadow map and real-time fill lighting. Performance on physical devices and 60 FPS at 4K are unverified.
+The default matches device pixel density up to the UHD budget. Tap 4K or append ?quality=4k for a 3840-pixel long edge with a cap of 8,294,400 pixels and device WebGL limits. A 16:9 screen uses 3840 × 2160, a 9:16 phone uses 2160 × 3840, and taller screens preserve their aspect ratio. The monitor or phone still displays only its own physical pixels. 4K uses more memory and battery. Turn it off for smoother scrolling. Run python sharp.py after building with Playwright Chromium installed to test resolution changes. Frame rate depends on GPU, viewport and browser. The renderer uses a static sun shadow map and real-time fill lighting. Performance on physical devices and 60 FPS at 4K are unverified.
 
 ### Royal procession
 
