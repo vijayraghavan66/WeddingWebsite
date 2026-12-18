@@ -106,7 +106,39 @@ function render() {
 		`<small>${family[l]}</small><h1>${names[l]}</h1>${events.map((x, i) => `<button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button>`).join("")}<p>${date(e)} · ${event.time} – ${event.end} IST<br>${venue[l]}</p>${map ? `<a href="${map}">↗ ${venue[l]}</a>` : t("Sample venue · Directions unavailable", "மாதிரி இடம் · வழித்தடம் இல்லை")}<div>${btn("calendar", t("Add to calendar", "நாட்காட்டி"))}${btn("share", t("Share invite", "பகிரவும்"))}${btn("story", t("Our story", "நம் கதை"))}</div>`,
 		`<h1>${lit ? t("Nandri", "நன்றி") : titles[7]}</h1>${lit ? `<p>${t("Your light joins ours.", "உங்கள் ஒளி எங்களுடன் இணைகிறது.")}</p>` : `<label>${t("Your wish for us (optional)", "உங்கள் வாழ்த்து (விருப்பம்)")}<textarea maxlength="500"></textarea></label><div>${t("Saved only on this device.", "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.")}</div>`}`,
 	];
+	const opening = page === 6 && !main.querySelector(".paper");
 	main.innerHTML = `<section>${body[page]}<div role="status"></div>${page === 7 && !lit ? btn("next", t("Light the lamps", "விளக்கேற்றுங்கள்")) : ""}</section>`;
+	if (page === 6) {
+		const sheet = get("main section");
+		sheet.innerHTML = `<i class="rod" aria-hidden="true"></i><div class="paper"><div class="crest" aria-hidden="true">✦ ❦ ✦</div>${sheet.innerHTML}</div><i class="rod bottom" aria-hidden="true"></i>`;
+		if (opening && !reduced.matches) {
+			const paper = get(".paper");
+			const motion = paper.animate(
+				[{ clipPath: "inset(49% 0)" }, { clipPath: "inset(0% 0)" }],
+				{ duration: 1150, easing: "cubic-bezier(.25,.65,.28,1)" },
+			);
+			const rods = sheet.querySelectorAll(".rod");
+			rods.forEach(
+				(rod, i) =>
+					void rod.animate(
+						[
+							{
+								transform:
+									"translateY(" +
+									(i ? -1 : 1) * paper.offsetHeight * 0.49 +
+									"px)",
+							},
+							{ transform: "translateY(0px)" },
+						],
+						{ duration: 1150, easing: "cubic-bezier(.25,.65,.28,1)" },
+					),
+			);
+			sheet.addEventListener("focusin", () => {
+				motion.finish();
+				sheet.getAnimations({ subtree: true }).forEach((a) => void a.finish());
+			});
+		}
+	}
 	if (page === 7 && !lit) {
 		const input = get("textarea") as HTMLTextAreaElement;
 		input.value = draft;

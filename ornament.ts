@@ -1,3 +1,4 @@
+import { blossom } from "./blossom";
 import * as T from "three";
 import { grain } from "./finish";
 // Repeated cast lotus petals, bead moulding, and deep recessed panel frames.
@@ -87,7 +88,13 @@ export function mandapam(scene: T.Scene) {
 		h = w,
 		d = w,
 	) {
-		const m = new T.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+		const a = x * 41 + y * 56;
+		const m = new T.Matrix4();
+		if (color !== brass)
+			m.makeRotationFromEuler(
+				new T.Euler(0.38 * Math.sin(a), 0.5 * Math.cos(a), a),
+			);
+		m.scale(new T.Vector3(w, h, d)).setPosition(x, y, z);
 		if (!groups.has(color)) groups.set(color, []);
 		groups.get(color)?.push(m);
 	}
@@ -146,10 +153,13 @@ export function mandapam(scene: T.Scene) {
 				);
 		}
 	}
+	const bloom = blossom();
 	for (const [color, matrices] of groups) {
 		const mesh = new T.InstancedMesh(
-			sphere,
+			color === brass ? sphere : bloom,
 			new T.MeshStandardMaterial({
+				vertexColors: color !== brass,
+				side: T.DoubleSide,
 				color,
 				roughness: color === brass ? 0.3 : 0.72,
 				metalness: color === brass ? 0.44 : 0,

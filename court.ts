@@ -1,3 +1,4 @@
+import { blossom } from "./blossom";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 export function courtyard(
@@ -85,6 +86,7 @@ export function courtyard(
 		[0.09, 1.28],
 		[0, 1.47],
 	]);
+	const bloom = blossom();
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
 		ring = new T.TorusGeometry(1, 0.09, 6, 28);
@@ -142,33 +144,45 @@ export function courtyard(
 			for (const dx of [-0.265, 0.265]) {
 				add(bead, 0xffdf86, side * 2.17 + dx, -0.28, z, 0.034, 0.115, 0.034);
 				const halo = glow.clone();
-				halo.scale.setScalar(1.15);
+				halo.scale.setScalar(0.78);
 				halo.position.set(side * 2.17 + dx, -0.26, z + 0.05);
 				group.add(halo);
 			}
-			for (let i = 0; i < 90; i++) {
-				const u = i / 89;
+			for (let i = 0; i < 79; i++) {
+				const u = i / 78,
+					a = i * 2.4 + side * z,
+					r = 0.062 + 0.012 * Math.sin(i * 19);
 				add(
-					bead,
-					i % 18 < 4 ? 0xe6770a : 0xffedce,
+					bloom,
+					i % 26 < 5 ? 0xf9921d : i % 26 === 6 ? 0x962133 : 0xfff4d6,
 					side * u * 2.8,
-					2.55 - 0.63 * Math.sin(u * Math.PI),
-					z + 0.29 + 0.03 * Math.sin(i * 5),
-					0.065,
-					0.079,
-					0.064,
+					2.54 - 0.59 * 4 * u * (1 - u) + 0.033 * Math.sin(a),
+					z + 0.315 + 0.044 * Math.cos(a),
+					r,
+					r,
+					r,
+					0.57 * Math.sin(a),
+					0.72 * Math.cos(a),
+					a,
 				);
 			}
 			for (let j = 0; j < 4; j++)
-				for (let i = 0; i < 20 + j * 5; i++)
+				for (let i = 0; i < 18 + j * 5; i++) {
+					const a = i * 2.4 + j;
 					add(
-						bead,
-						i % 12 < 3 ? 0xc34317 : 0xffebce,
-						side * (2.13 + j * 0.11),
-						2.5 - i * 0.048,
-						z + 0.31,
+						bloom,
+						i % 15 < 3 ? 0xbf2334 : 0xfff1d4,
+						side * (2.12 + j * 0.124 + 0.018 * Math.cos(a)),
+						2.5 - i * 0.049,
+						z + 0.32 + 0.017 * Math.sin(a),
 						0.061,
+						0.056,
+						0.056,
+						0.29,
+						0.6 * Math.sin(a),
+						a,
 					);
+				}
 		}
 		for (let j = 0; j < 13; j++) {
 			const x = side * (1.1 + 0.75 * Math.abs(Math.sin(j * 13))),
@@ -214,6 +228,7 @@ export function courtyard(
 		const mesh = new T.InstancedMesh(
 			shape,
 			new T.MeshStandardMaterial({
+				vertexColors: shape === bloom,
 				map: shape === pillar || shape === box ? timber : null,
 				metalness: shape === lamp || shape === ring ? 0.65 : 0.08,
 				roughness: 0.39,

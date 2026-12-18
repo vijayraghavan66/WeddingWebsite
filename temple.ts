@@ -55,7 +55,7 @@ export function temple(scene: T.Scene) {
 		gold = 0xbb905d,
 		cream = 0xffd598,
 		blue = 0x486464;
-	function tower(x: number, z: number, a: number, scale: number) {
+	function tower(x: number, z: number, a: number, scale: number, rear = false) {
 		ox = x;
 		oz = z;
 		angle = a;
@@ -90,7 +90,67 @@ export function temple(scene: T.Scene) {
 					const front = (side * d) / 2;
 					if (j !== 0) {
 						const span = w / 7;
-						if (z === 27 && side === 1)
+						if (rear && side === 1) {
+							const outer = Math.abs(j) === 3,
+								depth = outer ? 0.34 : j % 2 ? 0.15 : 0.05;
+							const pigment = [0x8a684a, 0x916451, 0x647475, 0xb38f64][
+								(i + Math.abs(j)) % 4
+							];
+							put(
+								box,
+								0x493635,
+								xx,
+								y + 0.91,
+								front + depth / 2,
+								span * 0.91,
+								1.36,
+								depth + 0.04,
+							);
+							put(
+								reliefs[(i + Math.abs(j)) % 3],
+								0xe9c9a8,
+								xx,
+								y + 0.84,
+								front + depth + 0.03,
+								span * 0.34,
+								0.455,
+								0.77,
+							);
+							for (const s of [-1, 1]) {
+								put(
+									cap,
+									pigment,
+									xx + s * span * 0.39,
+									y + 0.89,
+									front + depth,
+									0.12,
+									1.18,
+									0.16,
+								);
+								put(
+									box,
+									gold,
+									xx + s * span * 0.17,
+									y + 1.39,
+									front + depth,
+									span * 0.42,
+									0.089,
+									0.26,
+									-s * 0.46,
+								);
+							}
+							put(
+								box,
+								pigment,
+								xx,
+								y + 0.41,
+								front + depth,
+								span * 0.92,
+								0.115,
+								0.46,
+							);
+							put(tip, gold, xx, y + 1.6, front + depth, 0.19, 0.32, 0.24);
+						} else if (z === 27 && side === 1)
 							put(
 								reliefs[(i + Math.abs(j)) % 3],
 								0xffffff,
@@ -126,17 +186,40 @@ export function temple(scene: T.Scene) {
 					put(ball, gold, x + side * 0.25, y + 1.15, z, 0.17, 0.22, 0.17);
 					put(box, cream, x, y + 0.45, z, 0.37, 0.12, d * 0.29);
 				}
+			if (rear) {
+				for (const s of [-1, 1]) {
+					put(box, 0x825239, s * w * 0.498, y + 0.86, 0, 0.54, 1.43, d + 0.35);
+					put(box, 0xba8c56, s * w * 0.506, y + 0.45, 0, 0.66, 0.12, d + 0.59);
+					put(tip, gold, s * w * 0.52, y + 1.32, d * 0.51, 0.57, 0.92, 0.59);
+					put(
+						ball,
+						0x95704c,
+						s * w * 0.52,
+						y + 0.93,
+						d * 0.51,
+						0.28,
+						0.28,
+						0.28,
+					);
+				}
+			}
 			put(box, 0x201b22, 0, y + 0.88, 0, 1.12, 1.38, d + 0.08);
 		}
+		if (rear) {
+			for (let j = -9; j <= 9; j++) {
+				put(cap, 0xb27f4c, j * 0.432, 25.46, 0, 3.31, 0.068, 3.31, Math.PI / 2);
+				put(ball, 0xb9854d, j * 0.432, 26.93, 0, 0.14, 0.16, 0.14);
+			}
+		}
 		put(box, gold, 0, 25, 0, 8.75, 0.38, 3.6);
-		put(cap, 0x26787a, 0, 25.37, 0, 3.2, 8.3, 3.2, Math.PI / 2);
+		put(cap, 0x79543c, 0, 25.37, 0, 3.2, 8.3, 3.2, Math.PI / 2);
 		for (let j = -4; j <= 4; j++) {
 			put(ball, gold, j * 0.95, 27, 0, 0.29, 0.39, 0.29);
 			put(tip, gold, j * 0.95, 27.47, 0, 0.23, 0.6, 0.23);
 		}
 	}
 	tower(0, 27, 0, 1);
-	tower(0, -28, 0, 0.92);
+	tower(1.75, -32, -0.13, 0.87, true);
 	for (const s of [-1, 1]) tower(s * 29, 0, Math.PI / 2, 0.81);
 	k = 1;
 	ox = oz = 0;

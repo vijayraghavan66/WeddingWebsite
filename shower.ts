@@ -41,12 +41,12 @@ export function shower(scene: T.Scene) {
 		return {
 			side: i % 2 ? 1 : -1,
 			z: 63 - 3.55 * Math.floor(i / 100) + rand() * 2 - 1,
-			delay: rand() * 0.48,
+			delay: rand() * 0.67,
 			lift: 2.45 + rand() * 1.68,
 			reach: 1.25 + rand() * 2.84,
 			phase: rand() * 6.28,
-			r: 0.03 + rand() * 0.036,
-			spin: rand() * 9 + 4,
+			r: 0.017 + rand() * 0.027,
+			spin: rand() * 4 + 2,
 		};
 	});
 	const launches = Array(12).fill(-100);
@@ -75,20 +75,26 @@ export function shower(scene: T.Scene) {
 				mesh.setMatrixAt(i, hidden);
 				return;
 			}
-			const duration = Math.sqrt(lift / 3.8) + Math.sqrt((lift - 1.04) / 3.8);
+			const peak = Math.sqrt((lift - 1.04) / 4.9),
+				fall = 0.94 + lift * 0.16 + 0.28 * Math.sin(phase),
+				duration = peak + fall;
 			const a = Math.min(age, duration),
 				f = a / duration,
 				air = 1 - T.MathUtils.smoothstep(f, 0.83, 1);
+			const glide = Math.max(0, (a - peak) / fall);
 			const height =
-				-1.254 + lift - 3.8 * (a - Math.sqrt((lift - 1.04) / 3.8)) ** 2;
+				-1.272 +
+				lift -
+				(a < peak ? 4.9 * (peak - a) ** 2 : lift * glide * glide * (2 - glide));
+			const wave = phase + a * spin;
 			o.position.set(
 				side * (2.66 - reach * (1 - (1 - f) ** 2)) +
-					0.21 * Math.sin(phase + 6 * a) * air,
+					(0.14 * Math.sin(wave) + 0.19 * Math.sin(wave * 1.9) * glide) * air,
 				height,
-				base + 0.55 * Math.sin(phase + a * 3),
+				base + 0.37 * Math.sin(wave) + 0.31 * Math.sin(phase) * f,
 			);
 			o.rotation.set(
-				air * (phase + spin * a),
+				air * (phase + spin * a + 0.68 * Math.sin(wave * 2)),
 				phase + a * 3,
 				air * Math.sin(spin * a + phase) * 1.6,
 			);

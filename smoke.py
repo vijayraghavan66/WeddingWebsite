@@ -18,6 +18,9 @@ with sync_playwright() as pw:
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
             if w>320:p.screenshot(path=f'../royal/{w}-{i}.jpg',quality=89)
             if i==6:
+                assert p.locator(".rod").count()==2
+                assert p.locator(".paper").is_visible()
+                assert p.evaluate("document.querySelector('main').scrollWidth<=innerWidth")
                 p.click('#story');assert p.locator('dialog article').count()==3
                 p.keyboard.press('Escape')
                 p.click('[data-event="1"]');p.click('#lang')

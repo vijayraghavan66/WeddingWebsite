@@ -1,3 +1,4 @@
+import { blossom } from "./blossom";
 import * as T from "three";
 import { grain } from "./finish";
 
@@ -7,6 +8,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		oxide = 0x8d431e,
 		wine = 0x7d1024,
 		ivory = 0xffedbe;
+	const bloom = blossom();
 	const sphere = new T.SphereGeometry(1, 8, 5),
 		box = new T.BoxGeometry(),
 		shaft = new T.CylinderGeometry(1, 1, 1, 12),
@@ -56,6 +58,10 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		) {
 			obj.position.set(x, y, z);
 			obj.scale.set(w, h, d);
+			if (shape === sphere && c === ivory) {
+				shape = bloom;
+				rz = x * 42 + y * 37;
+			}
 			obj.rotation.z = rz;
 			obj.updateMatrix();
 			if (!batches.has(shape)) batches.set(shape, []);
@@ -442,6 +448,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 					? new T.MeshBasicMaterial({ toneMapped: false })
 					: new T.MeshStandardMaterial({
 							side: T.DoubleSide,
+							vertexColors: geo === bloom,
 							roughness: geo === shade ? 0.72 : 0.39,
 							metalness: geo === shade ? 0.04 : 0.26,
 							bumpMap: grain,

@@ -479,3 +479,161 @@ body[data-page="7"].lit {
 		background-size: 100% 100%;
 	}
 }
+/* Rolled wedding patram */
+body[data-page="6"] main {
+	padding: 18px 7vw;
+	background: radial-gradient(ellipse, #17060720, #10050285);
+}
+body[data-page="6"] section {
+	position: relative;
+	margin: auto;
+	width: min(100%, 470px);
+	max-width: 100%;
+	padding: 0;
+	border: none;
+	outline: none;
+	animation: none;
+	background: none;
+	box-shadow: none;
+	text-shadow: none;
+	color: #502312;
+	filter: drop-shadow(0 10px 15px #24060090);
+	overflow-wrap: anywhere;
+}
+.paper {
+	position: relative;
+	padding: clamp(18px, 3vh, 34px) 13px 16px;
+	background:
+		linear-gradient(#7d390676, transparent 9%, transparent 90%, #74360a72),
+		linear-gradient(
+			95deg,
+			#be8648,
+			#f2d397 6%,
+			#fff1c9 49%,
+			#f6dfae 87%,
+			#d29956
+		);
+	box-shadow: inset 0 0 22px #98521773;
+	outline: 3px double #a76a2c;
+	outline-offset: -8px;
+}
+.crest {
+	font:
+		25px / 1.1 Georgia,
+		serif;
+	letter-spacing: 0.19em;
+	color: #942c17;
+	margin-bottom: 9px;
+}
+.paper small {
+	color: #823415;
+	letter-spacing: 0.15em;
+}
+body[data-page="6"] .paper h1 {
+	color: #83162a;
+	font-size: clamp(35px, 10vw, 60px);
+	margin: 10px auto;
+}
+body[data-page="6"] .paper h1:lang(ta) {
+	font-size: clamp(22px, 6.2vw, 32px);
+}
+body[data-page="6"] .paper p {
+	margin: 10px auto;
+	font-size: clamp(19px, 5.6vw, 27px);
+	line-height: 1.22;
+}
+body[data-page="6"] .paper p:lang(ta) {
+	font-size: 15px;
+	line-height: 1.7;
+}
+.paper button,
+.paper a {
+	color: #6b2115;
+	text-shadow: none;
+}
+.paper button:hover,
+.paper button[aria-pressed="true"] {
+	color: #88142c;
+	font-weight: bold;
+}
+.paper button:focus-visible {
+	outline: 2px solid #89242c;
+}
+.paper > div:not(.crest):not([role]) {
+	margin: 12px 1% 0;
+	border-top: 1px solid #a5693388;
+	display: flex;
+	align-items: center;
+	justify-content: space-evenly;
+}
+body[data-page="6"] .paper button {
+	padding: 6px 4px;
+	font-size: clamp(12px, 3.2vw, 15px);
+}
+.rod {
+	display: block;
+	position: absolute;
+	left: -4%;
+	width: 108%;
+	height: 23px;
+	top: -13px;
+	border-radius: 5px;
+	z-index: 2;
+	border: 1px solid #703a0a;
+	background:
+		linear-gradient(
+			90deg,
+			#713400,
+			#ffce5e 2%,
+			#613314 3%,
+			transparent 3.8% 96.2%,
+			#613314 97%,
+			#ffce5e 98%,
+			#713400
+		),
+		linear-gradient(
+			#885114,
+			#f7d18a 19%,
+			#fff2b9 32%,
+			#e7b566 65%,
+			#9b581d 88%,
+			#5d2e07
+		);
+	box-shadow: 0 4px 5px #3b190847;
+}
+.rod.bottom {
+	top: auto;
+	bottom: -13px;
+}
+.rod:before,
+.rod:after {
+	content: "";
+	position: absolute;
+	top: -3px;
+	width: 13px;
+	height: 27px;
+	left: -8px;
+	border-radius: 45%;
+	background: radial-gradient(
+		circle at 33% 28%,
+		#fff6bf,
+		#df9f32 32%,
+		#6c2704 73%,
+		#ffbe5b
+	);
+}
+.rod:after {
+	left: auto;
+	right: -8px;
+}
+@media (max-height: 660px) {
+	.crest {
+		display: none;
+	}
+	.paper {
+		padding: 16px 12px 12px;
+	}
+	.paper > div:not(.crest):not([role]) {
+		margin-top: 4px;
+	}
+}

@@ -74,3 +74,7 @@ The pose0.webp through pose8.webp files are static renders for browsers without 
 ### Processional walk
 
 The approach now stays near eye level. The lotus relief meshes in relief.ts use sculpted radial profiles and vertex shading. The entrance light uses a static shadow map. shower.ts controls twelve groups of instanced petals. Forward movement triggers staggered throws with gravity, lateral drift, spin and a rest pose. Reduced motion shows settled petals. Devices without WebGL see the corresponding stills. This is a stylized interpretation of temple architecture, with no claim of archaeological accuracy.
+
+### Invitation scroll and floral details
+
+At the invitation chapter, the DOM invitation unfurls between two rollers. The animation runs once on entry. Changing events or language keeps the sheet open. Reduced motion opens it immediately. Paper text and controls remain accessible when WebGL is unavailable. The garlands use instanced petal geometry from blossom.ts. The distant tower has a separate sculpted facade, fluted crest and projecting niches. The design is fictional and stylized.
