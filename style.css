@@ -1309,7 +1309,7 @@ body[data-page="6"] .invite-venue p {
 #progress-track i { background: linear-gradient(90deg, #a34737, #f1d293); }
 
 @media (max-width: 650px) {
-	body[data-page="6"] main { padding: 18px 14px 24px; }
+	body[data-page="6"] main { padding: 18px 14px 24px; overflow: hidden; scrollbar-width: none; }
 	.paper { padding: 20px 16px 15px; }
 	.invite-families { gap: 8px; }
 	body[data-page="6"] .invite-families p { font-size: 13px; }
@@ -1322,4 +1322,104 @@ body[data-page="6"] .invite-venue p {
 	.invite-venue { margin-top: 7px; }
 	.invite-families { margin-block: 8px 10px; padding-block: 7px; }
 	.invite-events { gap: 8px; margin-block: 10px 9px; }
+}
+
+/* A landscape invitation for wide screens keeps every line in the first frame. */
+@media (min-width: 651px) {
+	body[data-page="6"] main {
+		padding: 10px clamp(18px, 4vw, 68px);
+		overflow: hidden;
+		scrollbar-width: none;
+	}
+	body[data-page="6"] section { width: min(1120px, 91vw); }
+	.paper { padding: 16px clamp(34px, 5vw, 76px) 14px; }
+	.paper::before { top: 9px; }
+	.paper::after { display: none; }
+	.crest { margin-bottom: 5px; font-size: 21px; }
+	body[data-page="6"] .paper > small { margin-block: 4px; line-height: 1.35; }
+	body[data-page="6"] .paper h1 {
+		margin: 3px auto 7px;
+		font-size: clamp(54px, 6vw, 82px);
+	}
+	.invite-families { margin-block: 7px 8px; padding-block: 6px; gap: 20px; }
+	body[data-page="6"] .invite-families p { font-size: 16px; }
+	body[data-page="6"] .invite-blessing {
+		max-width: 760px;
+		margin-block: 7px 9px;
+		font-size: 18px;
+	}
+	.invite-events { gap: 16px; margin-block: 8px; }
+	.invite-event { padding: 7px 10px; }
+	.paper .invite-event button { font-size: 19px; }
+	.invite-event strong { font-size: 16px; }
+	.invite-event span { font-size: 13px; }
+	.invite-venue {
+		display: grid;
+		grid-template-columns: 28px minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 12px;
+		max-width: 900px;
+		margin-top: 7px;
+		text-align: left;
+	}
+	.invite-venue > span { grid-column: 1; grid-row: 1 / span 2; }
+	.invite-venue strong { grid-column: 2; grid-row: 1; font-size: 22px; }
+	body[data-page="6"] .invite-venue p {
+		grid-column: 2;
+		grid-row: 2;
+		max-width: none;
+		margin: 0;
+	}
+	.paper .invite-venue a {
+		grid-column: 3;
+		grid-row: 1 / span 2;
+		white-space: nowrap;
+	}
+	.paper .invite-actions { margin-top: 7px; padding-top: 6px; }
+	.paper .invite-actions button { min-height: 36px; padding-block: 6px; }
+}
+
+/* Short laptop and phone viewports get a deliberate compact print layout. */
+@media (max-height: 820px) {
+	body[data-page="6"] header,
+	body[data-page="6"] footer { padding-block: 0.5vh; }
+	body[data-page="6"] main { padding-block: 6px; }
+	.paper { padding-block: 12px 10px; }
+	.paper::before { top: 6px; }
+	.paper::after { bottom: 4px; }
+	.crest { margin-bottom: 4px; font-size: 20px; }
+	body[data-page="6"] .paper > small { margin-block: 3px; line-height: 1.25; }
+	body[data-page="6"] .paper h1 { margin-block: 2px 5px; }
+	.invite-families { margin-block: 5px 6px; padding-block: 4px; }
+	body[data-page="6"] .invite-blessing { margin-block: 5px 6px; font-size: 15px; line-height: 1.2; }
+	.invite-events { margin-block: 5px; }
+	.invite-event { padding-block: 5px; }
+	.invite-venue { margin-top: 4px; }
+	.paper .invite-actions { margin-top: 4px; padding-top: 4px; }
+}
+@media (max-width: 650px) and (max-height: 820px) {
+	body[data-page="6"] main { padding-inline: 10px; overflow: hidden; }
+	body[data-page="6"] section { width: min(100%, 520px); }
+	.paper { padding-inline: 14px; }
+	body[data-page="6"] .paper h1 { font-size: clamp(40px, 11vw, 52px); }
+	body[data-page="6"] .invite-families { gap: 6px; }
+	body[data-page="6"] .invite-families p { font-size: 12px; line-height: 1.2; }
+	body[data-page="6"] .invite-blessing { font-size: 14px; }
+	.invite-events { gap: 6px; }
+	.invite-event { padding-inline: 4px; }
+	.paper .invite-event button { font-size: 17px; }
+	.invite-event strong { font-size: 13px; }
+	.invite-event span { font-size: 11px; }
+	.invite-venue strong { font-size: 20px; }
+	body[data-page="6"] .invite-venue p { font-size: 12px; }
+	.paper .invite-venue a { min-height: 28px; padding-block: 4px; font-size: 12px; }
+	.paper .invite-actions { gap: 5px; }
+	.paper .invite-actions button { min-height: 32px; padding: 5px 7px; font-size: 12px; }
+}
+@media (min-width: 651px) {
+	.paper { padding-bottom: 34px; }
+}
+@media (max-width: 650px) {
+	body[data-page="6"] .rod.bottom,
+	body[data-page="6"] .paper::after { display: none; }
 }
