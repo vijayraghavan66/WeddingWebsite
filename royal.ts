@@ -1,15 +1,15 @@
-import { blossom } from "./blossom";
+import { floweringGeometry, type HeritageKit } from "./heritage";
 import * as T from "three";
 import { grain } from "./finish";
 import { flameBatch } from "./fire";
 
 // The procession and the dais share the same gilded, scalloped profile.
-export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }) {
+export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }, kit: HeritageKit) {
 	const gold = 0xffc267,
 		oxide = 0x8d431e,
 		wine = 0x7d1024,
 		ivory = 0xffedbe;
-	const bloom = blossom();
+	const bloom = floweringGeometry(kit);
 	const trimBead = new T.IcosahedronGeometry(1, 0);
 	const sphere = new T.SphereGeometry(1, 8, 5),
 		box = new T.BoxGeometry(),

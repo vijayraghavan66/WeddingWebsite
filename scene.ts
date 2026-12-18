@@ -1,8 +1,8 @@
-import { teak, eveningProbe } from "./wood";
+import { eveningProbe } from "./wood";
+import { loadHeritage } from "./heritage";
 import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
-import { carving } from "./ornament";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import pavilionData from "./assets/ceremony-pavilion.glb?url";
 import { atmosphere } from "./atmosphere";
@@ -28,9 +28,14 @@ export async function stage(
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.12;
-	const architecture = temple(scene, clock);
-	const wood = teak();
+	const kit = await loadHeritage();
 	const reflectedLight = eveningProbe(r);
+	kit.DoorBrass.material.envMap = reflectedLight;
+	kit.Lamp.material.envMap = reflectedLight;
+	kit.DoorBrass.material.envMapIntensity = .9;
+	kit.Lamp.material.envMapIntensity = .65;
+	kit.Lamp.material.color.setHex(0xffd398);
+	const architecture = temple(scene, clock, kit);
 	const dais = new T.Group();
 	scene.add(dais);
 	const pavilionLoader = new GLTFLoader();
@@ -57,73 +62,39 @@ export async function stage(
 			}
 		}
 	});
+	// Previous merged pavilion export contained three scan batches over 40 m
+	// away from its local origin. Re-home the stone columns and bronze lamps.
+	const displaced: T.Object3D[] = [];
+	pavilion.scene.traverse((object) => {
+		if (!(object instanceof T.Mesh)) return;
+		object.geometry.computeBoundingBox();
+		const world = new T.Box3().setFromObject(object);
+		if (world.min.z > 20) displaced.push(object);
+	});
+	for (const object of displaced) object.removeFromParent();
+	for (const side of [-1, 1]) {
+		const column = kit.Pillar.clone();
+		column.position.set(side * 3.28, 0, 1.65);
+		column.scale.set(1, 1.18, 1);
+		column.castShadow = column.receiveShadow = true;
+		const lamp = kit.Lamp.clone();
+		lamp.position.set(side * 4.18, 0, 2.15);
+		lamp.castShadow = lamp.receiveShadow = true;
+		pavilion.scene.add(column, lamp);
+	}
 	dais.add(pavilion.scene);
 	await report(34);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
 		scene.add(pivot);
-		const timber = new T.MeshStandardMaterial({
-				color: 0xae835f,
-				...wood,
-				roughness: 0.57,
-				bumpScale: 0.032,
-			}),
-			metal = new T.MeshStandardMaterial({
-				color: 0xc28a4c,
-				metalness: 0.73,
-				envMap: reflectedLight,
-				envMapIntensity: 0.9,
-				roughness: 0.32,
-			});
-		const rail = new T.BoxGeometry();
-		const hardware: T.Matrix4[] = [];
-		function slab(
-			x: number,
-			y: number,
-			z: number,
-			w: number,
-			h: number,
-			d: number,
-			mat: T.Material,
-		) {
-			if (mat === metal) {
-				hardware.push(
-					new T.Matrix4().makeScale(w, h, d).setPosition(-side * x, y, z),
-				);
-				return;
-			}
-			const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
-			m.receiveShadow = true;
-			m.position.set(-side * x, y, z);
-			pivot.add(m);
+		for (const part of [kit.DoorWood, kit.DoorBrass]) {
+			const door = part.clone();
+			door.position.x = -side * 1.14;
+			door.scale.x = -side;
+			door.receiveShadow = true;
+			pivot.add(door);
 		}
-		slab(1.14, 2.67, 0, 2.28, 5.34, 0.16, timber);
-		for (let j = 0; j < 6; j++)
-			slab(1.14, j * 1.03 + 0.1, 0.12, 2.28, 0.09, 0.12, metal);
-		for (let j = 0; j < 4; j++)
-			slab(0.1 + j * 0.69, 2.67, 0.11, 0.08, 5.34, 0.14, metal);
-		const rails = new T.InstancedMesh(rail, metal, hardware.length);
-		hardware.forEach((matrix, i) => {
-			rails.setMatrixAt(i, matrix);
-		});
-		const studs = new T.InstancedMesh(
-			new T.SphereGeometry(0.088, 16, 10),
-			metal,
-			15,
-		);
-		for (let j = 0; j < 5; j++)
-			for (let i = 0; i < 3; i++)
-				studs.setMatrixAt(
-					j * 3 + i,
-					new T.Matrix4().makeTranslation(
-						-side * (0.45 + i * 0.69),
-						0.62 + j * 1.03,
-						0.16,
-					),
-				);
-		pivot.add(rails, studs);
-		carving(pivot, side, reflectedLight);
 		return pivot;
 	});
 	const brass = new T.MeshStandardMaterial({
@@ -195,7 +166,7 @@ export async function stage(
 	scene.add(petals);
 	petals.frustumCulled = false;
 	await report(55);
-	const innerCourt = await courtyard(scene, clock, glow);
+	const innerCourt = await courtyard(scene, clock, glow, kit);
 	const photoRaycaster = new T.Raycaster();
 	const pointer = new T.Vector2();
 	const photoRect = (object: T.Object3D) => {
@@ -244,7 +215,7 @@ export async function stage(
 	await report(62);
 	const world = atmosphere(scene, glow, reflectedLight, clock);
 	const toss = shower(scene);
-	const royal = regalia(scene, glow, clock);
+	const royal = regalia(scene, glow, clock, kit);
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);

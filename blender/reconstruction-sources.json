@@ -1,0 +1,54 @@
+{
+  "rough_wood-Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_diff_1k.jpg",
+    "sha256": "abc46d8e3163d911220f4ec3a4043b68d2b0c6d750513f80871211acfefb2a98"
+  },
+  "rough_wood-Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_rough_1k.jpg",
+    "sha256": "4e9ea9962a7e8b69057937e6723c4b0134b949c1ee5cdb5f3687a54113027b09"
+  },
+  "rough_wood-nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_nor_gl_1k.jpg",
+    "sha256": "3d1c6f098b66d93e52071b41834dd14a424d8cd2f7c4130c62dc062acfa65011"
+  },
+  "rough_wood-AO.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_ao_1k.jpg",
+    "sha256": "52c7b7fc1f9024f740598f4368520b933e674bee4187d1b37e67248935b9bb28"
+  },
+  "granite_wall-Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_wall/granite_wall_diff_1k.jpg",
+    "sha256": "a971fd7ad16322fb8731cfacb593224ceca24dd2eaf77724a5a84a1de50d17f1"
+  },
+  "granite_wall-Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_wall/granite_wall_rough_1k.jpg",
+    "sha256": "e158fffb5af9e30ec181237fe8063a33c7eaa6fe1b74518b35daec54a1b1f3b9"
+  },
+  "granite_wall-nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_wall/granite_wall_nor_gl_1k.jpg",
+    "sha256": "ff57f9aebe854895b5b69c44d8725451c06da59b32c15e9457df8994130a7c53"
+  },
+  "granite_wall-AO.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/granite_wall/granite_wall_ao_1k.jpg",
+    "sha256": "0947d83219edb6b3a14cf5ba772d7e83e911c0c3e41505e581838455b1793e7e"
+  },
+  "monastery_stone_floor-Diffuse.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_diff_1k.jpg",
+    "sha256": "8e52ec982469ce9da312cefe3126c1dff05b7150234971bc6dff6e31c3c584ae"
+  },
+  "monastery_stone_floor-Rough.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_rough_1k.jpg",
+    "sha256": "8d987222b727442c11c30cd4d8a32ed48f02e46683acd088d994baef5bf311a9"
+  },
+  "monastery_stone_floor-nor_gl.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_nor_gl_1k.jpg",
+    "sha256": "f2f1c3e8d52c1e3a49ef59695743872f2adaa57bc0d3f64b129ce988966162c1"
+  },
+  "monastery_stone_floor-AO.jpg": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/monastery_stone_floor/monastery_stone_floor_ao_1k.jpg",
+    "sha256": "c7b0d90cf7c33c683efc0dcebd55a3ecc2e700689aa96879ed86032f9f0598fc"
+  },
+  "mint-temple.glb": {
+    "url": "https://mint.gg/free-3d-models/download/meenakshi-temple-madurai.glb?direct=1",
+    "sha256": "67fa6264a65469903420b3b03e9770bd09733fa9826afc4859bb38e035f3df72"
+  }
+}

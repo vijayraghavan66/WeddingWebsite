@@ -61,3 +61,23 @@ test("licensed pillar GLB is compact and all compressed views decode", async () 
 	assert.equal(gltf.meshes.length, 1);
 	assert.equal(gltf.accessors[gltf.meshes[0].primitives[0].indices].count / 3, 26313);
 });
+test("reconstructed heritage modules are named, compact, and decode without errors", async () => {
+	const file = readFileSync(new URL("./assets/reconstruction/heritage-kit.meshopt.glb", import.meta.url));
+	assert.ok(file.length < 1_700_000);
+	const len = file.readUInt32LE(12);
+	const json = JSON.parse(file.toString("utf8",20,20+len));
+	const binary = file.subarray(28 + len);
+	const names = ["Pillar","Lamp","TowerCrown","DoorWood","DoorBrass","Jasmine","Lotus","GalleryStone","Paving"];
+	const triangles = [5200,2600,1945,3732,10500,80,432,108,108];
+	await MeshoptDecoder.ready;
+	for (const v of json.bufferViews) {
+		const c = v.extensions?.EXT_meshopt_compression;
+		if (c) MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,binary.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);
+	}
+	for (const [i,name] of names.entries()) {
+		const node = json.nodes.find(n=>n.name===name);
+		assert.ok(node, name);
+		const mesh = json.meshes[json.nodes[node.children[0]].mesh];
+		assert.equal(mesh.primitives.reduce((acc,p)=>acc+json.accessors[p.indices].count/3,0),triangles[i],name);
+	}
+});

@@ -1,9 +1,9 @@
-import { relief } from "./relief";
+import type { HeritageKit } from "./heritage";
 import { granite } from "./finish";
 import { flameBatch } from "./fire";
 import * as T from "three";
 
-export function temple(scene: T.Scene, clock: { value: number }) {
+export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit) {
 	scene.fog = new T.FogExp2(0x49383a, 0.0048);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
@@ -18,7 +18,7 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 	);
 	scene.add(sky);
 	const box = new T.BoxGeometry(),
-		frieze = box.clone(),
+		floorbox = box.clone(),
 		ball = new T.SphereGeometry(1, 7, 5),
 		statue = new T.SphereGeometry(1, 18, 12),
 		cap = new T.CylinderGeometry(0.5, 0.5, 1, 8),
@@ -53,8 +53,7 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 		if (!batches.has(shape)) batches.set(shape, []);
 		batches.get(shape)?.push([m, color]);
 	}
-	const reliefs = [0, 1, 2].map((v) => relief(v));
-	const distant = [0, 1, 2].map((v) => relief(v, 22));
+	const crowns: { mesh: T.Mesh; z: number }[] = [];
 	const stone = 0x9b8978,
 		red = 0x8e4837,
 		gold = 0xbb905d,
@@ -67,7 +66,7 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 			scale: new T.Vector3(sx * k, sy * k, sz * k),
 		});
 	}
-	function tower(x: number, z: number, a: number, scale: number, rear = false) {
+	function tower(x: number, z: number, a: number, scale: number) {
 		ox = x;
 		oz = z;
 		angle = a;
@@ -89,165 +88,19 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 				put(box, 0x392c2c, side * 4.8, y, 0, 5.25, 0.24, 5.85);
 		}
 		put(box, stone, 0, 6, 0, 15, 1.3, 6);
-		for (let i = 0; i < 10; i++) {
-			const w = 15 - i * 0.81,
-				d = 6 - i * 0.34,
-				y = 6.8 + i * 1.81;
-			put(box, blue, 0, y, 0, w + 0.55, 0.31, d + 0.58);
-			put(box, gold, 0, y + 0.16, 0, w + 0.29, 0.08, d + 0.35);
-			put(frieze, 0x624044, 0, y + 0.99, 0, w, 1.64, d);
-			for (const side of [-1, 1]) {
-				for (let j = -3; j <= 3; j++) {
-					const xx = (j * w) / 7;
-					const front = (side * d) / 2;
-					if (j !== 0) {
-						const span = w / 7;
-						if (rear && side === 1) {
-							const outer = Math.abs(j) === 3,
-								depth = outer ? 0.34 : j % 2 ? 0.15 : 0.05;
-							const pigment = [0x8a684a, 0x916451, 0x647475, 0xb38f64][
-								(i + Math.abs(j)) % 4
-							];
-							put(
-								box,
-								0x493635,
-								xx,
-								y + 0.91,
-								front + depth / 2,
-								span * 0.91,
-								1.36,
-								depth + 0.04,
-							);
-							put(
-								distant[(i + Math.abs(j)) % 3],
-								0xe9c9a8,
-								xx,
-								y + 0.84,
-								front + depth + 0.03,
-								span * 0.34,
-								0.455,
-								0.77,
-							);
-							for (const s of [-1, 1]) {
-								put(
-									cap,
-									pigment,
-									xx + s * span * 0.39,
-									y + 0.89,
-									front + depth,
-									0.12,
-									1.18,
-									0.16,
-								);
-								put(
-									box,
-									gold,
-									xx + s * span * 0.17,
-									y + 1.39,
-									front + depth,
-									span * 0.42,
-									0.089,
-									0.26,
-									-s * 0.46,
-								);
-							}
-							put(
-								box,
-								pigment,
-								xx,
-								y + 0.41,
-								front + depth,
-								span * 0.92,
-								0.115,
-								0.46,
-							);
-							put(tip, gold, xx, y + 1.6, front + depth, 0.19, 0.32, 0.24);
-						} else if (z === 27 && side === 1)
-							(() => {
-								const pigment = [0xc28f5f, 0x9d5a43, 0x68827a][(i + Math.abs(j)) % 3];
-								// Deep seated niche with a halo, crown, jewelry, folded legs and carved plinth.
-								put(box, 0x3b2d2c, xx, y + 0.91, front + 0.06, span * 0.78, 1.43, 0.17);
-								put(reliefs[(i + Math.abs(j)) % 3], 0xffffff, xx, y + 0.96, front + 0.16, span * 0.424, 0.63, 0.32);
-								put(halo, gold, xx, y + 1.08, front + 0.33, span * 0.53, 0.68, 0.28);
-								put(statue, pigment, xx, y + 0.98, front + 0.44, span * 0.27, 0.39, 0.2);
-								put(statue, pigment, xx, y + 0.58, front + 0.46, span * 0.31, 0.17, 0.22);
-								put(statue, pigment, xx, y + 1.31, front + 0.45, span * 0.18, 0.2, 0.18);
-								put(tip, gold, xx, y + 1.51, front + 0.45, span * 0.17, 0.25, 0.18);
-								for (const arm of [-1, 1]) {
-									put(statue, pigment, xx + arm * span * 0.2, y + 0.98, front + 0.46, span * 0.12, 0.28, 0.15, arm * 0.4);
-									put(statue, gold, xx + arm * span * 0.23, y + 0.78, front + 0.52, span * 0.07, 0.065, 0.06);
-									put(statue, cream, xx + arm * span * 0.075, y + 1.34, front + 0.56, span * 0.026, 0.035, 0.025);
-								}
-								for (let bead = -2; bead <= 2; bead++) {
-									put(statue, gold, xx + bead * span * 0.075, y + 0.82, front + 0.59, span * 0.035, 0.04, 0.035);
-								}
-								for (const eye of [-1,1]) {
-									put(statue, cream, xx+eye*span*0.055, y+1.34, front+0.595, span*0.024, 0.023, 0.018);
-									put(statue, 0x251a18, xx+eye*span*0.055, y+1.34, front+0.615, span*0.011, 0.014, 0.009);
-								}
-								put(statue, 0xb56a45, xx, y+1.285, front+0.617, span*0.025, 0.045, 0.023);
-								put(box, 0xb18a59, xx, y + 0.21, front + 0.16, span * 0.88, 0.14, 0.49);
-								put(tip, gold, xx, y + 0.12, front + 0.25, span * 0.22, 0.2, 0.17);
-							})();
-						else
-							put(ball, 0x927047, xx, y + 0.9, front, span * 0.42, 0.56, 0.16);
-						for (const sign of [-1, 1]) {
-							const px = xx + sign * span * 0.46;
-							put(cap, 0xac845a, px, y + 0.96, front, 0.12, 1.33, 0.19);
-							for (const h of [0.43, 1.44])
-								put(box, 0x866042, px, y + h, front, 0.21, 0.13, 0.28);
-						}
-					}
-					put(box, 0x554039, xx, y + 0.248, front, w / 7, 0.117, 0.66);
-					put(box, 0xa57b56, xx, y + 0.35, front, w / 7, 0.074, 0.44);
-					put(box, 0x51413b, xx, y + 1.619, front, w / 7, 0.132, 0.49);
-					put(box, 0x98714c, xx, y + 1.69, front, w / 7, 0.06, 0.61);
-				}
-				put(box, red, side * w * 0.49, y + 1, 0, 0.28, 1.78, d + 0.25);
-			}
-			for (const side of [-1, 1])
-				for (let n = -1; n <= 1; n++) {
-					const x = side * (w / 2 + 0.14),
-						z = n * d * 0.31;
-					put(ball, blue, x, y + 1.15, z, 0.26, 0.59, d * 0.15);
-					put(ball, red, x + side * 0.12, y + 0.92, z, 0.23, 0.42, 0.29);
-					put(ball, gold, x + side * 0.25, y + 1.15, z, 0.17, 0.22, 0.17);
-					put(box, cream, x, y + 0.45, z, 0.37, 0.12, d * 0.29);
-				}
-			if (rear) {
-				for (const s of [-1, 1]) {
-					put(box, 0x825239, s * w * 0.498, y + 0.86, 0, 0.54, 1.43, d + 0.35);
-					put(box, 0xba8c56, s * w * 0.506, y + 0.45, 0, 0.66, 0.12, d + 0.59);
-					put(tip, gold, s * w * 0.52, y + 1.32, d * 0.51, 0.57, 0.92, 0.59);
-					put(
-						ball,
-						0x95704c,
-						s * w * 0.52,
-						y + 0.93,
-						d * 0.51,
-						0.28,
-						0.28,
-						0.28,
-					);
-				}
-			}
-			put(box, 0x201b22, 0, y + 0.88, 0, 1.12, 1.38, d + 0.08);
-		}
-		if (rear) {
-			for (let j = -9; j <= 9; j++) {
-				put(cap, 0xb27f4c, j * 0.432, 25.46, 0, 3.31, 0.068, 3.31, Math.PI / 2);
-				put(ball, 0xb9854d, j * 0.432, 26.93, 0, 0.14, 0.16, 0.14);
-			}
-		}
-		put(box, gold, 0, 25, 0, 8.75, 0.38, 3.6);
-		put(cap, 0x79543c, 0, 25.37, 0, 3.2, 8.3, 3.2, Math.PI / 2);
-		for (let j = -4; j <= 4; j++) {
-			put(ball, gold, j * 0.95, 27, 0, 0.29, 0.39, 0.29);
-			put(tip, gold, j * 0.95, 27.47, 0, 0.23, 0.6, 0.23);
-		}
+		// Replace thousands of primitive reliefs with the textured CC0 tower
+		// crop. The original portal plinth and its opening remain unchanged.
+		const crown = kit.TowerCrown.clone();
+		const size = crown.geometry.boundingBox!.getSize(new T.Vector3());
+		crown.position.set(x, 5.30 * scale + (scale - 1) * 1.35, z);
+		crown.rotation.y = a;
+		crown.scale.set(15.45 * scale / size.x, 20.25 * scale / size.y, 6.4 * scale / size.z);
+		crown.castShadow = crown.receiveShadow = true;
+		scene.add(crown);
+		crowns.push({ mesh: crown, z });
 	}
 	tower(0, 27, 0, 1);
-	tower(1.75, -32, -0.13, 0.87, true);
+	tower(1.75, -32, -0.13, 0.87);
 	for (const s of [-1, 1]) tower(s * 29, 0, Math.PI / 2, 0.81);
 	k = 1;
 	ox = oz = 0;
@@ -271,10 +124,10 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 		}
 	}
 	angle = 0;
-	put(box, 0x62483d, 0, -1.25, 0, 240, 1, 240);
+	put(floorbox, 0xa89985, 0, -1.25, 0, 240, 1, 240);
 	for (const side of [-1, 1]) {
-		put(box, stone, side * 20, -0.45, 0, 22, 0.9, 56);
-		put(box, stone, 0, -0.45, side * 21, 18, 0.9, 14);
+		put(floorbox, 0xc6bba8, side * 20, -0.45, 0, 22, 0.9, 56);
+		put(floorbox, 0xc6bba8, 0, -0.45, side * 21, 18, 0.9, 14);
 		for (let i = 0; i < 6; i++) {
 			put(
 				box,
@@ -411,9 +264,26 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 			);
 		}
 	}
-	const frontCarvings = new T.Group(),
-		rearCarvings = new T.Group();
-	scene.add(frontCarvings, rearCarvings);
+	// The photographed PBR textures use world-aligned tiling so large walls
+	// and galleries never stretch a single texel across the architecture.
+	function tiled(source: T.MeshStandardMaterial, scale: number) {
+		const mat = source.clone();
+		for (const tex of [mat.map, mat.normalMap, mat.roughnessMap]) {
+			if (!tex) continue;
+			tex.wrapS = tex.wrapT = T.RepeatWrapping;
+			tex.needsUpdate = true;
+		}
+		mat.onBeforeCompile = (shader) => {
+			shader.vertexShader = shader.vertexShader.replace("#include <uv_vertex>", `#include <uv_vertex>
+				vec3 pos=(instanceMatrix*vec4(position,1.)).xyz;
+				vec3 n=abs(mat3(instanceMatrix)*normal);
+				vec2 tiledUv=(n.y>max(n.x,n.z)?pos.xz:(n.x>n.z?pos.zy:pos.xy))*${scale.toFixed(3)};
+				vMapUv=tiledUv;vNormalMapUv=tiledUv;vRoughnessMapUv=tiledUv;`);
+		};
+		mat.customProgramCacheKey = () => "heritage-tile-" + scale;
+		return mat;
+	}
+	const stonePBR=tiled(kit.GalleryStone.material,.48), floorPBR=tiled(kit.Paving.material,.36);
 	for (const [geo, instances] of batches) {
 		const zones = new Map<string, typeof instances>();
 		for (const entry of instances) {
@@ -423,12 +293,8 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat = granite();
-			if (
-				reliefs.includes(geo as T.PlaneGeometry) ||
-				distant.includes(geo as T.PlaneGeometry)
-			)
-				mat.vertexColors = true;
+			const mat = geo === floorbox ? floorPBR : geo === box ? stonePBR : granite();
+
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {
 				mesh.setMatrixAt(i, m);
@@ -436,18 +302,13 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 			});
 			mesh.castShadow = true;
 			mesh.receiveShadow = true;
-			if (mat.vertexColors) {
-				const front = items[0][0].elements[14] > 0;
-				(front ? frontCarvings : rearCarvings).add(mesh);
-			} else scene.add(mesh);
+			scene.add(mesh);
 		}
 	}
 	const fire = flameBatch(clock, scene, fires.length);
 	fires.forEach(({ position, scale }, i) => { fire.setAt(i, position, scale); });
 	fire.update();
 	return (u: number) => {
-		frontCarvings.visible = u < 0.286;
-		// Avoid drawing both dense relief sets together during the portal crossing.
-		rearCarvings.visible = u > 0.292;
+		for (const { mesh, z } of crowns) mesh.visible = z === 27 ? u < .286 : z < -20 ? u > .27 : true;
 	};
 }

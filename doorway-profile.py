@@ -7,6 +7,7 @@ parser.add_argument('builds',nargs='+')
 parser.add_argument('--chrome',default=None)
 parser.add_argument('--output',default='doorway-evidence')
 parser.add_argument('--poses',action='store_true',help='Measure exact camera poses with the instrumented test builds')
+parser.add_argument('--journey',action='store_true',help='Also capture all major journey chapters after the comparable doorway samples')
 parser.add_argument('--no-images',action='store_true',help='Avoid synchronous canvas readback on slow software renderers')
 args=parser.parse_args()
 out=pathlib.Path(args.output);out.mkdir(parents=True,exist_ok=True)
@@ -53,14 +54,14 @@ with sync_playwright() as pw:
   report={'renderer':renderer,'startup':page.evaluate('({...profile})'),'runs':[]}
   if args.poses:
    poses=[]
-   for i,u in enumerate([.18,.215,.245,.275,.29,.333,.39,.43,.55,.59,.39,.275,.215]):
-    result=page.evaluate("""([u,t,capture])=>{const before={...profile};const start=performance.now();const result=window.doorwayPose(u,t);let delta={};for(const key in before)delta[key]=profile[key]-before[key];const image=capture?document.querySelector('canvas').toDataURL('image/jpeg',.92):null;return {...result,...delta,readback_ms:performance.now()-start,image}}""",[u,2+i/30,not args.no_images and i<10 and u in [.18,.215,.245,.29,.333,.55,.59]])
+   for i,u in enumerate([.18,.215,.245,.275,.29,.333,.39,.43,.55,.59,.39,.275,.215]+([0,.08,.47,.72,.82,.92,.99] if args.journey else [])):
+    result=page.evaluate("""([u,t,capture])=>{const before={...profile};const start=performance.now();const result=window.doorwayPose(u,t);let delta={};for(const key in before)delta[key]=profile[key]-before[key];const image=capture?document.querySelector('canvas').toDataURL('image/jpeg',.92):null;return {...result,...delta,readback_ms:performance.now()-start,image}}""",[u,2+i/30,not args.no_images and ((i<10 and u in [.18,.215,.245,.29,.333,.55,.59]) or i>=13)])
     data=result.pop('image')
     if data:
      (out/f'{name}-{u:.3f}.jpg').write_bytes(base64.b64decode(data.split(',',1)[1]))
     poses.append({'u':u,**result});print(name,u,result,flush=True)
    report['poses']=poses
-   door=[x for x in poses if x['u']<=.43]
+   door=[x for x in poses[:13] if x['u']<=.43]
    times=sorted(x['ms'] for x in door)
    report['door_summary']={'n':len(door),'p95_ms':times[min(len(times)-1,int(.95*len(times)))],'max_ms':max(times),'mean_ms':statistics.mean(times),'mean_draw_calls':statistics.mean(x['draws'] for x in door),'mean_triangles':statistics.mean(x['triangles'] for x in door),'compile_events':sum(x['compile'] for x in door),'link_events':sum(x['link'] for x in door)}
    report['errors']=errors;(out/f'{name}.json').write_text(json.dumps(report,indent=2))

@@ -1,6 +1,6 @@
 # Reusable heritage assets
 
-## Heritage carved stone pillar (candidate, not mounted in scene)
+## Heritage carved stone pillar (source for the reconstruction kit)
 
 - Source: Indian Temple Pillar by Defoe Shamin, [Sketchfab](https://sketchfab.com/3d-models/indian-temple-pillar-26617ddcf7394310b13cc4ec6e32bca8).
 - License: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); adapted with decimation, normalized 3.65 m height, merged mesh, and JPEG repacking.
@@ -8,4 +8,32 @@
 - Optimization: Blender 4.3.2, `blender/optimize_pillar.py` yields a conventional 1,595,536-byte GLB. Then run `gltfpack -i assets/heritage-pillar.glb -o assets/heritage-pillar.meshopt.glb -c -kn -ke` (gltfpack 1.3.0).
 - Delivery: `heritage-pillar.meshopt.glb`, 506,360 bytes, 26,313 triangles, one mesh/material, 1024 × 1024 source color texture.
 - Loading: requires MeshoptDecoder (included by Three.js). Four compressed buffer views decoded successfully in Node. Source preview rendered with Blender Cycles CPU (400 × 640, 32 samples).
-- Limitations: scanned color texture only; no separate authored normal, roughness, metallic or AO texture. Candidate is not yet mounted in the wedding scene; integrating it before the doorway benchmark would confound geometry measurements.
+- Limitations: scanned color texture only; no separate authored normal, roughness, metallic or AO texture. A further decimated derivative is now mounted through the reconstruction kit below.
+
+## Heritage reconstruction kit (phase 1)
+
+`reconstruction/heritage-kit.meshopt.glb`: 1,575,112 bytes, nine reusable real mesh modules, 16 embedded images, meshopt geometry compression. Source atlases are at most 1024 px, newly prepared PBR maps 512 px. Materials use physically based shading; no baked scene GI or KTX2 claimed.
+
+| Module | Triangles | Source / adaptation |
+|---|---:|---|
+| Pillar | 5,200 | Defoe Shamin CC BY 4.0 scan; decimated, normalized |
+| Lamp | 2,600 | Temple oil lamp, Srinuart; existing licensed source (see external-models/CREDITS.md); reduced geometry |
+| TowerCrown | 1,945 | [Mint Meenakshi Temple](https://mint.gg/free-3d-models/meenakshi-temple-madurai), CC0; generated interpretation, cropped textured mesh, not photogrammetry |
+| DoorWood | 3,732 | Original beveled teak panel joinery, rails and stiles |
+| DoorBrass | 10,500 | Original ornamental relief, rivets and medallions; decimated |
+| Jasmine | 80 | Original five folded petals |
+| Lotus | 432 | Original layered petals |
+| GalleryStone | 108 | Original bevelled stone module |
+| Paving | 108 | Original bevelled floor module |
+
+Material sources: [Poly Haven rough wood](https://polyhaven.com/a/rough_wood) (Rob Tuytel), [granite wall](https://polyhaven.com/a/granite_wall) (Dimitrios Savva), [monastery stone floor](https://polyhaven.com/a/monastery_stone_floor) (Amal Kumar), [CC0](https://polyhaven.com/license). Diffuse, roughness, normal maps used; AO downloaded but not baked into scene lighting. Wood graded to an antique-teak-like appearance, not an identified teak scan.
+
+### Reproduce
+1. Install Blender 4.3+, Python Pillow and gltfpack.
+2. `python blender/fetch_reconstruction_sources.py /tmp/heritage-source` (SHA-256 pinned source files).
+3. `blender -b -t 3 --python blender/optimize_pillar.py`
+4. `blender -b -t 3 --python blender/reconstruct.py -- /tmp/heritage-source`
+5. `python blender/repack_kit.py assets/reconstruction/heritage-kit.glb /tmp/heritage-kit-repacked.glb`
+6. `gltfpack -i /tmp/heritage-kit-repacked.glb -o assets/reconstruction/heritage-kit.meshopt.glb -c -kn -ke`
+
+Step 4 produces editable `entrance-workshop.blend` and real Cycles reference renders (JPEG copies beside the optimized asset). The reference stage is an asset workshop and not a render of the entire browser environment. Existing pavilion, water shader and content remain in the interactive journey. The kit substitutes heritage details but is not a complete photogrammetric reconstruction.

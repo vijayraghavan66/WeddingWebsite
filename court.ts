@@ -1,4 +1,4 @@
-import { blossom } from "./blossom";
+import { floweringGeometry, type HeritageKit } from "./heritage";
 import { flameBatch } from "./fire";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -9,6 +9,7 @@ export async function courtyard(
 	scene: T.Scene,
 	clock: { value: number },
 	glow: T.Sprite,
+	kit: HeritageKit,
 ) {
 	const group = new T.Group();
 	scene.add(group);
@@ -117,8 +118,8 @@ export async function courtyard(
 	sun.shadow.autoUpdate = false;
 	sun.shadow.needsUpdate = true;
 	scene.add(sun);
-	const wood = 0x512314,
-		gold = 0xbd792d;
+	
+	const wood = 0x512314, gold = 0xbd792d;
 	const portraits = await Promise.all(
 		[memoryOne, memoryTwo, memoryThree].map((url) =>
 			new T.TextureLoader().loadAsync(url),
@@ -137,46 +138,13 @@ export async function courtyard(
 		baseRoll: number;
 		end: number;
 	}[] = [];
-	function turned(points: number[][]) {
-		return new T.LatheGeometry(
-			points.map(([x, y]) => new T.Vector2(x, y)),
-			24,
-		);
-	}
-	const pillar = turned([
-		[0.42, 0],
-		[0.42, 0.2],
-		[0.35, 0.25],
-		[0.31, 0.38],
-		[0.34, 0.44],
-		[0.25, 0.56],
-		[0.22, 1],
-		[0.16, 3.5],
-		[0.24, 3.58],
-		[0.28, 3.7],
-		[0.23, 3.8],
-		[0.42, 4],
-		[0.42, 4.2],
-	]);
-	const lamp = turned([
-		[0.27, 0],
-		[0.33, 0.035], [0.34, 0.075], [0.28, 0.105], [0.21, 0.15],
-		[0.16, 0.21], [0.11, 0.25], [0.075, 0.31], [0.055, 0.37],
-		[0.05, 0.49], [0.067, 0.54], [0.05, 0.59], [0.05, 0.87],
-		[0.065, 0.92], [0.09, 0.97], [0.15, 1.0], [0.25, 1.04],
-		[0.31, 1.09], [0.34, 1.14], [0.32, 1.17], [0.27, 1.16],
-		[0.2, 1.11], [0.14, 1.07], [0.075, 1.045], [0, 1.04],
-	]);
-	const bloom = blossom();
+	const pillar = kit.Pillar.geometry, lamp = kit.Lamp.geometry, lotus = kit.Lotus.geometry;
+	const bloom = floweringGeometry(kit);
 	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
 	const pathLights: { light: T.PointLight; phase: number }[] = [];
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
-		ring = new T.TorusGeometry(1, 0.09, 6, 28),
-		lip = new T.TorusGeometry(1, 0.035, 8, 40),
-		spout = new T.ConeGeometry(0.5, 1, 8),
 		oilSurface = new T.CircleGeometry(1, 32),
-		flute = new T.CylinderGeometry(0.006, 0.006, 1, 6),
 		wick = new T.CylinderGeometry(0.012, 0.016, 0.05, 7);
 	const batches = new Map<
 		T.BufferGeometry,
@@ -217,28 +185,15 @@ export async function courtyard(
 			contact.scale.set(1.9, 0.45, 1);
 			contact.position.set(x, -1.46, z + 0.23);
 			group.add(contact);
-			add(pillar, wood, x, -1.5, z);
+			add(pillar, 0xffffff, x, -1.5, z, 1, 1, 1, 0, side === 1 ? Math.PI : 0);
 			const lampX = side * 2.17;
-			add(lamp, gold, lampX, -1.5, z);
-			for (const [y, r] of [[-1.43, 0.29], [-1.35, 0.19], [-1.27, 0.075], [-1.12, 0.055], [-0.99, 0.05], [-0.63, 0.05], [-0.56, 0.08], [-0.46, 0.15]] as const)
-				add(ring, 0xd29a4b, lampX, y, z, r, r, r, Math.PI / 2);
-			for (let fluteIndex = 0; fluteIndex < 12; fluteIndex++) {
-				const a = fluteIndex * Math.PI / 6;
-				add(flute, 0xc18a43, lampX + Math.cos(a) * 0.054, -0.87, z + Math.sin(a) * 0.054, 1, 0.43, 1);
-			}
+			add(lamp, 0xffffff, lampX, -1.5, z);
 			add(oilSurface, 0x24160d, lampX, -0.405, z, 0.19, 0.19, 0.012, -Math.PI / 2);
-			add(lip, 0xe3b05c, lampX, -0.36, z, 0.325, 0.325, 0.325, -Math.PI / 2);
-			for (let beadIndex = 0; beadIndex < 20; beadIndex++) {
-				const a = beadIndex * Math.PI / 10;
-				add(bead, beadIndex % 4 ? 0xc99046 : 0xf0c979, lampX + Math.cos(a) * 0.31, -0.36, z + Math.sin(a) * 0.31, 0.022, 0.018, 0.022);
-			}
 			for (let wickIndex = 0; wickIndex < 5; wickIndex++) {
 				const a = wickIndex * Math.PI * 2 / 5 + Math.PI / 2,
-					spoutX = lampX + Math.cos(a) * 0.29,
-					spoutZ = z + Math.sin(a) * 0.29,
-					wickX = lampX + Math.cos(a) * 0.38,
-					wickZ = z + Math.sin(a) * 0.38;
-				add(spout, 0xb77932, spoutX, -0.39, spoutZ, 0.055, 0.105, 0.055, Math.PI / 2, a);
+					wickX = lampX + Math.cos(a) * 0.27,
+					wickZ = z + Math.sin(a) * 0.27;
+				
 				add(wick, 0x21150e, wickX, -0.365, wickZ, 1, 1, 1);
 				firePositions.push({ position: new T.Vector3(wickX, -0.34, wickZ), scale: new T.Vector3(0.82, 0.86, 0.82) });
 			}
@@ -289,22 +244,8 @@ export async function courtyard(
 			const x = side * (1.1 + 0.75 * Math.abs(Math.sin(j * 13))),
 				z = 4 - j * 0.9;
 			add(bead, 0x254e36, x, -1.62, z, 0.35, 0.025, 0.28);
-			for (let i = 0; i < 15; i++) {
-				const a = i * 2.4,
-					b = i * 0.009;
-				add(
-					bead,
-					i < 6 ? 0xffcab4 : 0xe85c79,
-					x + b * Math.sin(a),
-					-1.51,
-					z + b * Math.cos(a),
-					0.059,
-					0.16,
-					0.045,
-					0.3 + i * 0.064,
-					a,
-				);
-			}
+			add(lotus, 0xffffff, x, -1.60, z, .24, .20, .24, 0, j * 1.92);
+
 		}
 	}
 	// Sparse, low point lights create separate warm pools across the procession path.
@@ -432,38 +373,18 @@ export async function courtyard(
 			});
 		}
 	});
-	const grain = document.createElement("canvas");
-	grain.width = grain.height = 512;
-	const paint = grain.getContext("2d") as CanvasRenderingContext2D;
-	paint.fillStyle = "#ab927f";
-	paint.fillRect(0, 0, 512, 512);
-	// Hand-laid finish: fine mineral flecks beneath a few long, subtle grain lines.
-	for (let i = 0; i < 8200; i++) {
-		paint.fillStyle = i % 3 ? "#ead8c014" : "#28181218";
-		const x = Math.random() * 512, y = Math.random() * 512, size = 0.35 + Math.random() * 1.3;
-		paint.fillRect(x, y, size, size);
-	}
-	for (let i = 0; i < 390; i++) {
-		paint.strokeStyle = i % 2 ? "#fff5cc15" : "#260e061f";
-		const x = Math.random() * 512;
-		const y = Math.random() * 512;
-		paint.beginPath();
-		paint.moveTo(x, y);
-		paint.bezierCurveTo(x + 9, y + 34, x - 8, y + 82, x, y + 128);
-		paint.stroke();
-	}
-	const timber = new T.CanvasTexture(grain);
-	timber.colorSpace = T.SRGBColorSpace;
+
 	for (const [shape, items] of batches) {
-		const material = shape === oilSurface
+		const material = shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === oilSurface
 			? new T.MeshPhysicalMaterial({ color: 0x24160d, roughness: 0.2, metalness: 0.14, clearcoat: 0.5, side: T.DoubleSide })
 			: new T.MeshStandardMaterial({
 				vertexColors: shape === bloom,
-				map: shape === pillar || shape === box ? timber : null,
-				metalness: shape === lamp || shape === ring || shape === lip ? 0.72 : 0.08,
-				roughness: shape === lamp || shape === ring || shape === lip ? 0.3 : 0.55,
-				bumpMap: shape === pillar || shape === box || shape === lamp || shape === ring || shape === lip ? timber : null,
-				bumpScale: shape === lamp || shape === ring || shape === lip ? 0.0035 : 0.014,
+				map: shape === box ? kit.GalleryStone.material.map : null,
+				metalness: 0,
+				roughness: 0.73,
+				normalMap: shape === box ? kit.GalleryStone.material.normalMap : null,
+				roughnessMap: shape === box ? kit.GalleryStone.material.roughnessMap : null,
+				
 				side: T.DoubleSide,
 			});
 		const mesh = new T.InstancedMesh(
