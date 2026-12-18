@@ -569,7 +569,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 			}
 		}
 		const flameMeshes = flameBatch(clock, root, fires.length);
-		fires.forEach(({ position, scale }, i) => flameMeshes.setAt(i, position, scale));
+		fires.forEach(({ position, scale }, i) => { flameMeshes.setAt(i, position, scale); });
 		flameMeshes.update();
 	}
 	groups.forEach(build);

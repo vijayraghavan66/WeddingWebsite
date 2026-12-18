@@ -385,7 +385,7 @@ export async function stage(
 			await report(83);
 			const initialU = travel.u;
 			const initialTarget = target;
-			for (const checkpoint of [0.18, 0.22, 0.245, 0.275, 0.29, 0.32, 0.35, 0.40, 0.43, 0.55, 0.78, 0.92]) {
+			for (const checkpoint of [0.18, 0.22, 0.245, 0.26, 0.275, 0.29, 0.32, 0.335, 0.35, 0.40, 0.44, 0.55, 0.78, 0.92]) {
 				travel.u = target = checkpoint;
 				draw(false, true);
 				await r.compileAsync(scene, cam);
@@ -415,9 +415,9 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u, aimPoint));
 		architecture(u);
-		// The distant pavilion is occluded by the closed gate. Warm it at startup,
-		// but activate it only once the opening offers a line of sight.
-		dais.visible = u > 0.225;
+		// Prewarm the distant pavilion, but do not submit its high-detail geometry
+		// while the foreground doorway masks it.
+		dais.visible = u > 0.33;
 		royal(u, t);
 		toss(cam.position.z, ceremonyTime, reduced.matches || preparing);
 		innerCourt(u, cam.position.z);

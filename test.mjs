@@ -41,3 +41,23 @@ test("petal prewarming does not consume real entrance launches", () => {
 	assert.ok(mesh.instanceMatrix.version > version, "simulation resumes after the interval");
 	assert.ok(mesh.instanceMatrix.updateRanges.length > 0);
 });
+import { readFileSync } from "node:fs";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+test("licensed pillar GLB is compact and all compressed views decode", async () => {
+	const file = readFileSync(new URL("./assets/heritage-pillar.meshopt.glb", import.meta.url));
+	assert.ok(file.length < 550_000);
+	assert.equal(file.toString("ascii", 0, 4), "glTF");
+	const jsonBytes = file.readUInt32LE(12);
+	const gltf = JSON.parse(file.toString("utf8", 20, 20 + jsonBytes));
+	const binary = file.subarray(28 + jsonBytes);
+	await MeshoptDecoder.ready;
+	const compressed = gltf.bufferViews.filter(v => v.extensions?.EXT_meshopt_compression);
+	assert.equal(compressed.length, 4);
+	for (const v of compressed) {
+		const c = v.extensions.EXT_meshopt_compression;
+		MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count * c.byteStride),
+			c.count, c.byteStride, binary.subarray(c.byteOffset, c.byteOffset + c.byteLength), c.mode, c.filter);
+	}
+	assert.equal(gltf.meshes.length, 1);
+	assert.equal(gltf.accessors[gltf.meshes[0].primitives[0].indices].count / 3, 26313);
+});

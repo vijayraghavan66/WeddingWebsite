@@ -443,7 +443,7 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 		}
 	}
 	const fire = flameBatch(clock, scene, fires.length);
-	fires.forEach(({ position, scale }, i) => fire.setAt(i, position, scale));
+	fires.forEach(({ position, scale }, i) => { fire.setAt(i, position, scale); });
 	fire.update();
 	return (u: number) => {
 		frontCarvings.visible = u < 0.286;

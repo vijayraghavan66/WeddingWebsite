@@ -316,7 +316,7 @@ export async function courtyard(
 		pathLights.push({ light, phase: i * 1.7 + side });
 	}
 	const flames = flameBatch(clock, group, firePositions.length);
-	firePositions.forEach(({ position, scale }, i) => flames.setAt(i, position, scale));
+	firePositions.forEach(({ position, scale }, i) => { flames.setAt(i, position, scale); });
 	flames.update();
 	for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
@@ -481,7 +481,7 @@ export async function courtyard(
 	}
 
 	const playback = ((u: number, cameraZ: number) => {
-		group.visible = u > 0.215;
+		group.visible = u > 0.25;
 		// Hold the costly planar reflection until the guest has cleared the gate.
 		pond.visible = u > 0.43;
 		if (!pond.visible) sampled = -1;

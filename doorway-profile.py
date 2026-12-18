@@ -1,5 +1,5 @@
 """Compare two production builds with real Chromium WebGL calls and rAF intervals."""
-import argparse, json, pathlib, statistics, threading, functools
+import argparse, json, pathlib, statistics, threading, functools, base64
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 parser=argparse.ArgumentParser()
@@ -7,6 +7,7 @@ parser.add_argument('builds',nargs='+')
 parser.add_argument('--chrome',default=None)
 parser.add_argument('--output',default='doorway-evidence')
 parser.add_argument('--poses',action='store_true',help='Measure exact camera poses with the instrumented test builds')
+parser.add_argument('--no-images',action='store_true',help='Avoid synchronous canvas readback on slow software renderers')
 args=parser.parse_args()
 out=pathlib.Path(args.output);out.mkdir(parents=True,exist_ok=True)
 init="""(() => {
@@ -53,10 +54,11 @@ with sync_playwright() as pw:
   if args.poses:
    poses=[]
    for i,u in enumerate([.18,.215,.245,.275,.29,.333,.39,.43,.55,.59,.39,.275,.215]):
-    result=page.evaluate("""([u,t])=>{const before={...profile};const result=window.doorwayPose(u,t);let delta={};for(const key in before)delta[key]=profile[key]-before[key];return {...result,...delta}}""",[u,2+i/30])
+    result=page.evaluate("""([u,t,capture])=>{const before={...profile};const start=performance.now();const result=window.doorwayPose(u,t);let delta={};for(const key in before)delta[key]=profile[key]-before[key];const image=capture?document.querySelector('canvas').toDataURL('image/jpeg',.92):null;return {...result,...delta,readback_ms:performance.now()-start,image}}""",[u,2+i/30,not args.no_images and i<10 and u in [.18,.215,.245,.29,.333,.55,.59]])
+    data=result.pop('image')
+    if data:
+     (out/f'{name}-{u:.3f}.jpg').write_bytes(base64.b64decode(data.split(',',1)[1]))
     poses.append({'u':u,**result});print(name,u,result,flush=True)
-    if i<10 and u in [.18,.215,.245,.29,.333,.55,.59]:
-     page.screenshot(path=str(out/f'{name}-{u:.3f}.jpg'),quality=90,timeout=90000)
    report['poses']=poses
    door=[x for x in poses if x['u']<=.43]
    times=sorted(x['ms'] for x in door)
@@ -66,7 +68,7 @@ with sync_playwright() as pw:
    page.close();server.shutdown();server.server_close();continue
   for a,b in [(0.18,0.43),(0.43,0.18),(0.18,0.43)]:
    result=page.evaluate(sweep,[a,b,4000]);s=summary(result); print(name,a,b,s,flush=True);report['runs'].append({'from':a,'to':b,'summary':s,'raw':result})
-  for u in [.18,.215,.25,.29,.333,.39,.55,.59,.73]:
+  for u in ([] if args.no_images else [.18,.215,.25,.29,.333,.39,.55,.59,.73]):
    page.evaluate("(u)=>{const j=document.querySelector('#journey');j.scrollTop=u*(j.scrollHeight-j.clientHeight)}",u)
    page.wait_for_timeout(2000)
    page.screenshot(path=str(out/f'{name}-{u:.3f}.jpg'),quality=90,timeout=90000)

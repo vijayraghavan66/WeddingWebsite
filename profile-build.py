@@ -1,7 +1,12 @@
 import pathlib, subprocess, sys
-for root, out in [(pathlib.Path('../baseline').resolve(),'baseline-pose'), (pathlib.Path('../checkpoint').resolve(),'checkpoint-pose'), (pathlib.Path('.').resolve(),'fixed-pose')]:
+# Supply worktree=output-name pairs to avoid rebuilding an unchanged baseline.
+pairs = sys.argv[1:] or ["../baseline=baseline-pose", "../checkpoint=checkpoint-pose", ".=fixed-pose"]
+for pair in pairs:
+ directory, out = pair.rsplit("=", 1)
+ root = pathlib.Path(directory).resolve()
  p=root/'scene.ts'; original=p.read_text()
  hook='''\n\tif (new URLSearchParams(location.search).has("doorwayProfile")) {
+		r.setAnimationLoop(null);
 		Object.assign(window, { doorwayPose: (u: number, t: number) => {
 			r.setAnimationLoop(null);
 			travel.u = target = u;
