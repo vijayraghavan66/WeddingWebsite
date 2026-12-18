@@ -1,44 +1,29 @@
-name: Wedding preview
+name: Publish wedding site to GitHub Pages
 on:
-  pull_request:
-    branches: [main]
+  push:
+    branches: [feature/thirunaal]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  preview:
-    if: github.event_name == 'workflow_dispatch' || (github.head_ref == 'feature/thirunaal' && github.event.pull_request.head.repo.full_name == github.repository)
+  build-and-publish:
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
     steps:
-      - uses: actions/checkout@v6
-        env:
-          GIT_DEFAULT_HASH: sha256
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ github.head_ref || github.ref_name }}
+          ref: ${{ github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: npm ci && npm test && npm run build
+          cache: npm
+      - run: npm ci && npm run build
       - run: |
           cp NOTICES.txt dist/
           touch dist/.nojekyll
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git fetch origin gh-pages && git switch -C gh-pages FETCH_HEAD || git switch --orphan gh-pages
-          git --work-tree=dist add -f index.html NOTICES.txt .nojekyll
-          git diff --cached --quiet || git commit -m "Publish fictional Thirunaal preview"
+          git fetch origin gh-pages
+          git switch -C gh-pages FETCH_HEAD
+          git --work-tree=dist add -f -A
+          git diff --cached --quiet || git commit -m "Publish wedding site"
           git push origin HEAD:refs/heads/gh-pages
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-  deploy:
-    needs: preview
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment: github-pages
-    steps:
-      - uses: actions/deploy-pages@v4

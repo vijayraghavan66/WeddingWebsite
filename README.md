@@ -41,7 +41,7 @@ All bride/groom names, dates, family details, locations, and photos are placehol
 
 ## Running this implementation
 
-Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Run `npm run lint`, `npm test` and `npm run build` for release. Open dist/index.html directly or serve dist via any static HTTP server. The single-file build embeds all runtime resources and uses relative paths. Keep NOTICES.txt with redistributed copies. File URLs have browser-specific storage and clipboard restrictions and sharing omits local paths. JavaScript is required.
+Use Node 24 and npm. Run `npm ci`, then `npm run dev`. `npm run build` writes a compact `dist/index.html` with JavaScript and CSS inlined; the GLB, gallery images and fonts remain separate hashed assets in `dist/assets/` for caching and progressive network loading. Serve the full `dist/` directory over HTTP rather than opening the HTML with `file://`. Keep NOTICES.txt with redistributed copies. File URLs have browser-specific storage and clipboard restrictions and sharing omits local paths. JavaScript is required.
 
 For browser checks install Python Playwright and Chromium or set CHROME to the executable. Run `python smoke.py` after building. Screenshots go to ../royal. The test covers reduced-motion chapter poses at 1440×900 , 390×844 and 360×740, then a no-WebGL device at 320×568.
 
@@ -55,9 +55,15 @@ scene.ts handles GSAP camera paths, modeled hinged doors, petals, flame and anim
 
 Three.js (MIT), Cormorant Garamond and Noto Serif Tamil (OFL) notices are in NOTICES.txt. GSAP uses its standard license at https://gsap.com/standard-license/ . Artwork generated for this project. Original Web Audio synthesis.
 
+## Blender pavilion
+
+Open `assets/thirunaal-courtyard-vfx.blend` in Blender 5.3 or later to inspect and edit the full approach: a tiered gopuram with modeled niche figures, yali reliefs, weathered painted masonry, granite paving, silk awnings, a brocade aisle, brass lamps, and a detailed wedding mandapam with carved seats and a kolam carpet. `blender/create_pavilion.py` rebuilds the Blender file, the optimized `assets/ceremony-pavilion.glb` used by the website, and `assets/courtyard-hero.png`. The project uses original generated stone, rosewood, and silk textures packed into the blend file and GLB, plus CC BY 4.0 scans credited in `assets/external-models/CREDITS.md`. Run the script from the repository root with Blender's Python: `blender --background --python blender/create_pavilion.py`.
+
+The site loads the pavilion as a material-batched GLB. The GitHub Pages build inlines the JavaScript and CSS but keeps the pavilion GLB and gallery images as separate files so the page itself stays small and browsers can cache and load the assets independently. The wider gopuram approach remains in the Blender scene while the existing Three.js temple route supplies the animated walk-in. The composition draws on South Indian Dravidian and Vijayanagara mandapa features, including yali pillars and brick-and-lime gopuram construction. It is an original stylized interpretation rather than a measured reconstruction of a particular temple. Reference study: [UNESCO World Heritage Centre, Group of Monuments at Hampi](https://whc.unesco.org/en/list/241/) and [Wikimedia Commons, Yali pillars at Bhoganandishvara](https://commons.wikimedia.org/wiki/File:Yali_pillars1_at_Bhoganandishvara_group_of_temples_in_Chikkaballapur_district.jpg).
+
 ## Deployment
 
-The repository uses gh-pages at the branch root. The Wedding preview workflow builds on the feature PR and pushes the bundle to that branch. A push from the workflow token may need a subsequent authenticated branch commit to trigger branch-based hosting. The separate deploy-pages action may fail when Pages is configured for branch deployment. Check the public HTML after publishing. Do not include private content.
+GitHub Pages publishes the `gh-pages` branch from its root. The workflow builds the static site on each push to `feature/thirunaal`, copies the full `dist/` output and notices to that branch, then publishes it. In repository Settings → Pages, set the source to “Deploy from a branch”, choose `gh-pages` and `/ (root)`. The site URL is `https://vijayraghavan66.github.io/WeddingWebsite/`. This is a public site; keep invitation names, dates, addresses, photos and guest information as fictional placeholders until approved.
 
 ### Golden evening
 

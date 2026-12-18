@@ -19,8 +19,10 @@ export function temple(scene: T.Scene) {
 	const box = new T.BoxGeometry(),
 		frieze = box.clone(),
 		ball = new T.SphereGeometry(1, 7, 5),
+		statue = new T.SphereGeometry(1, 18, 12),
 		cap = new T.CylinderGeometry(0.5, 0.5, 1, 8),
 		tip = new T.ConeGeometry(0.5, 1, 10),
+		halo = new T.TorusGeometry(0.5, 0.09, 7, 20),
 		flame = ball.clone();
 	const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
 	let ox = 0,
@@ -152,16 +154,32 @@ export function temple(scene: T.Scene) {
 							);
 							put(tip, gold, xx, y + 1.6, front + depth, 0.19, 0.32, 0.24);
 						} else if (z === 27 && side === 1)
-							put(
-								reliefs[(i + Math.abs(j)) % 3],
-								0xffffff,
-								xx,
-								y + 0.96,
-								front + 0.02,
-								span * 0.424,
-								0.63,
-								1,
-							);
+							(() => {
+								const pigment = [0xc28f5f, 0x9d5a43, 0x68827a][(i + Math.abs(j)) % 3];
+								// Deep seated niche with a halo, crown, jewelry, folded legs and carved plinth.
+								put(box, 0x3b2d2c, xx, y + 0.91, front + 0.06, span * 0.78, 1.43, 0.17);
+								put(reliefs[(i + Math.abs(j)) % 3], 0xffffff, xx, y + 0.96, front + 0.16, span * 0.424, 0.63, 0.32);
+								put(halo, gold, xx, y + 1.08, front + 0.33, span * 0.53, 0.68, 0.28);
+								put(statue, pigment, xx, y + 0.98, front + 0.44, span * 0.27, 0.39, 0.2);
+								put(statue, pigment, xx, y + 0.58, front + 0.46, span * 0.31, 0.17, 0.22);
+								put(statue, pigment, xx, y + 1.31, front + 0.45, span * 0.18, 0.2, 0.18);
+								put(tip, gold, xx, y + 1.51, front + 0.45, span * 0.17, 0.25, 0.18);
+								for (const arm of [-1, 1]) {
+									put(statue, pigment, xx + arm * span * 0.2, y + 0.98, front + 0.46, span * 0.12, 0.28, 0.15, arm * 0.4);
+									put(statue, gold, xx + arm * span * 0.23, y + 0.78, front + 0.52, span * 0.07, 0.065, 0.06);
+									put(statue, cream, xx + arm * span * 0.075, y + 1.34, front + 0.56, span * 0.026, 0.035, 0.025);
+								}
+								for (let bead = -2; bead <= 2; bead++) {
+									put(statue, gold, xx + bead * span * 0.075, y + 0.82, front + 0.59, span * 0.035, 0.04, 0.035);
+								}
+								for (const eye of [-1,1]) {
+									put(statue, cream, xx+eye*span*0.055, y+1.34, front+0.595, span*0.024, 0.023, 0.018);
+									put(statue, 0x251a18, xx+eye*span*0.055, y+1.34, front+0.615, span*0.011, 0.014, 0.009);
+								}
+								put(statue, 0xb56a45, xx, y+1.285, front+0.617, span*0.025, 0.045, 0.023);
+								put(box, 0xb18a59, xx, y + 0.21, front + 0.16, span * 0.88, 0.14, 0.49);
+								put(tip, gold, xx, y + 0.12, front + 0.25, span * 0.22, 0.2, 0.17);
+							})();
 						else
 							put(ball, 0x927047, xx, y + 0.9, front, span * 0.42, 0.56, 0.16);
 						for (const sign of [-1, 1]) {
@@ -352,6 +370,19 @@ export function temple(scene: T.Scene) {
 			for (const y of [0.6, 1, 3.85, 4.12])
 				put(cap, gold, x, y, z, 0.85, 0.12, 0.85);
 			put(box, red, x, 4.5, z, 1.5, 0.5, 1.5);
+			// Temple-hall pillar faces carry a compact yali, rosette halo and bead borders.
+			put(box, 0x4b3c35, x, 2.27, z + 0.34, 0.82, 2.35, 0.16);
+			put(halo, gold, x, 2.87, z + 0.47, 0.64, 0.72, 0.24);
+			put(statue, 0x9b7958, x, 2.31, z + 0.53, 0.25, 0.38, 0.2);
+			put(statue, 0xa88a65, x, 2.72, z + 0.55, 0.31, 0.25, 0.19);
+			put(statue, 0xb99569, x, 3.04, z + 0.58, 0.26, 0.25, 0.2);
+			put(tip, 0xc39a62, x, 3.31, z + 0.59, 0.2, 0.35, 0.2);
+			for (const side of [-1, 1]) {
+				put(statue, 0x816b57, x + side * 0.22, 2.36, z + 0.54, 0.14, 0.38, 0.17, side * 0.5);
+				put(statue, 0xd0aa6c, x + side * 0.11, 3.08, z + 0.73, 0.035, 0.045, 0.025);
+			}
+			for (let bead = -3; bead <= 3; bead++)
+				put(ball, 0xc09b67, x + bead * 0.1, 1.12, z + 0.41, 0.035, 0.04, 0.03);
 		}
 		put(box, stone, side * 12, 4.91, -1, 2, 0.43, 24);
 		put(box, gold, side * 0.72, 0.94, -9, 1.35, 0.44, 1.2);

@@ -17,10 +17,47 @@ body {
 }
 canvas,
 #journey {
+	z-index: 2;
 	position: fixed;
 	inset: 0;
 	width: 100%;
 	height: 100%;
+}
+#cinemaFX {
+	position: fixed;
+	inset: 0;
+	z-index: 1;
+	--cinema-flare: 0;
+	--cinema-x: 50%;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse at var(--cinema-x) 49%, #ffbf7330 0, transparent 37%),
+		radial-gradient(ellipse at 50% 50%, transparent 42%, #08061052 100%);
+	mix-blend-mode: screen;
+	opacity: 0.58;
+}
+#cinemaFX::before,
+#cinemaFX::after {
+	content: "";
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	opacity: var(--cinema-flare);
+	transition: opacity 180ms ease-out;
+}
+#cinemaFX::before {
+	top: 49%;
+	width: 100vw;
+	height: 1px;
+	background: linear-gradient(90deg, transparent, #fff1ce, #ffc46b 50%, #fff1ce, transparent);
+	box-shadow: 0 0 14px 2px #ffb95d99, 0 0 54px 8px #e5783c66;
+}
+#cinemaFX::after {
+	top: 49%;
+	width: min(42vw, 560px);
+	height: 24vh;
+	background: radial-gradient(ellipse, #ffc46b31 0, transparent 68%);
+	filter: blur(11px);
 }
 #film {
 	display: grid;
@@ -98,7 +135,7 @@ section {
 	margin: auto auto 3vh;
 	max-width: 94vw;
 	text-shadow: 0 2px 14px #100915;
-	animation: show 1s both;
+	animation: show 900ms cubic-bezier(0.2, 0.72, 0.22, 1) both;
 }
 section:empty {
 	display: none;
@@ -177,7 +214,13 @@ textarea {
 @keyframes show {
 	from {
 		opacity: 0;
-		transform: translateY(18px);
+		transform: translateY(22px) scale(0.985);
+		filter: blur(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+		filter: blur(0);
 	}
 }
 @media (max-width: 750px) {
@@ -209,6 +252,10 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
 	section {
 		animation: none;
+	}
+	#cinemaFX::before,
+	#cinemaFX::after {
+		transition: none;
 	}
 }
 [data-page="2"] section {

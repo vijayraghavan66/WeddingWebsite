@@ -17,6 +17,10 @@ const get = (s: string) =>
 const journey = get("#journey");
 const main = get("main"),
 	canvas = document.querySelector("canvas") as HTMLCanvasElement;
+const cinemaFX = document.createElement("div");
+cinemaFX.id = "cinemaFX";
+cinemaFX.setAttribute("aria-hidden", "true");
+journey.before(cinemaFX);
 let play: Awaited<ReturnType<typeof stage>> | undefined;
 
 canvas.addEventListener("webglcontextlost", () => {
@@ -175,6 +179,12 @@ function sync() {
 				Math.max(1, journey.scrollHeight - journey.clientHeight),
 		),
 	);
+	const revealBeat = Math.max(
+		0,
+		...stops.slice(1, 7).map((stop) => Math.max(0, 1 - Math.abs(progress - stop) / 0.022)),
+	);
+	document.documentElement.style.setProperty("--cinema-flare", revealBeat.toFixed(3));
+	document.documentElement.style.setProperty("--cinema-x", (18 + progress * 64).toFixed(1) + "%");
 	let i = 0;
 	while (i < 7 && progress >= ranges[i + 1]) i++;
 	if (i !== page) {
@@ -307,7 +317,8 @@ void (async () => {
 	await milestone(0);
 	try {
 		play = await stage(canvas, milestone);
-	} catch {
+	} catch (error) {
+		console.error("Scene startup failed", error);
 		canvas.hidden = true;
 	}
 	await reveal();

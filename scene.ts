@@ -2,7 +2,9 @@ import { teak, eveningProbe } from "./wood";
 import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
-import { carving, mandapam } from "./ornament";
+import { carving } from "./ornament";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import pavilionData from "./assets/ceremony-pavilion.glb?url";
 import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
 import { courtyard } from "./court";
@@ -24,12 +26,27 @@ export async function stage(
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.16;
 	const architecture = temple(scene);
-	const dais = new T.Group();
-	scene.add(dais);
-	mandapam(dais);
-	await report(34);
 	const wood = teak();
 	const reflectedLight = eveningProbe(r);
+	const dais = new T.Group();
+	scene.add(dais);
+	const pavilion = await new GLTFLoader().loadAsync(pavilionData);
+	pavilion.scene.position.set(0, -1.35, -10.18);
+	pavilion.scene.traverse((object) => {
+		if (!(object instanceof T.Mesh)) return;
+		object.castShadow = true;
+		object.receiveShadow = true;
+		for (const material of Array.isArray(object.material)
+			? object.material
+			: [object.material]) {
+			if ("envMap" in material) {
+				material.envMap = reflectedLight;
+				material.envMapIntensity = 0.7;
+			}
+		}
+	});
+	dais.add(pavilion.scene);
+	await report(34);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
@@ -230,6 +247,9 @@ export async function stage(
 	const travel = { u: 0 };
 	let target = 0;
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
+	let adaptiveScale = 1;
+	let sampleTime = 0;
+	let sampleFrames = 0;
 	const quality = document.getElementById("quality") as HTMLButtonElement;
 	const gl = r.getContext();
 	const limit = Math.min(
@@ -239,6 +259,9 @@ export async function stage(
 	);
 	quality.onclick = () => {
 		ultra = !ultra;
+		adaptiveScale = 1;
+		sampleTime = 0;
+		sampleFrames = 0;
 		if (location.protocol !== "file:") {
 			const link = new URL(location.href);
 			if (ultra) link.searchParams.set("quality", "4k");
@@ -257,7 +280,14 @@ export async function stage(
 			78,
 		);
 		cam.updateProjectionMatrix();
-		const [w, h] = drawingSize(width, height, devicePixelRatio, ultra, limit);
+		const [w, h] = drawingSize(
+			width,
+			height,
+			devicePixelRatio,
+			ultra,
+			limit,
+			adaptiveScale,
+		);
 		if (canvas.width !== w || canvas.height !== h) r.setSize(w, h, false);
 		quality.setAttribute("aria-pressed", String(ultra));
 		quality.title = w + " × " + h;
@@ -368,6 +398,32 @@ export async function stage(
 		const dt = Math.min(0.05, (ms - last) * 0.001);
 		// One damped camera update per frame even during high-frequency trackpad input.
 		const delta = target - travel.u;
+		const frameInterval = ms - last;
+		if (frameInterval > 250) {
+			sampleTime = 0;
+			sampleFrames = 0;
+		} else if (!ultra && Math.abs(delta) > 0.000025) {
+			sampleTime += frameInterval;
+			sampleFrames++;
+			if (sampleTime >= 1600) {
+				const averageFrame = sampleTime / sampleFrames;
+				const nextScale =
+					averageFrame > 24
+						? Math.max(0.68, adaptiveScale - 0.18)
+						: averageFrame < 18
+							? Math.min(1, adaptiveScale + 0.18)
+							: adaptiveScale;
+				if (nextScale !== adaptiveScale) {
+					adaptiveScale = nextScale;
+					resizeBuffer();
+				}
+				sampleTime = 0;
+				sampleFrames = 0;
+			}
+		} else {
+			sampleTime = 0;
+			sampleFrames = 0;
+		}
 		travel.u =
 			Math.abs(delta) < 0.000025
 				? target

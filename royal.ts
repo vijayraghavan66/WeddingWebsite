@@ -41,7 +41,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		bumpMap: grain,
 		bumpScale: 0.008,
 	});
-	const groups = [new T.Group(), new T.Group(), new T.Group()];
+	const groups = [new T.Group(), new T.Group()];
 	scene.add(...groups);
 	function build(root: T.Group, zone: number) {
 		const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
@@ -414,36 +414,6 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 			for (const s of [-1, 1])
 				for (const x of [1.35, 1.42])
 					part(box, gold, s * x, -1.22, 19, 0.035, 0.02, 10);
-		} else {
-			arch(0, 0.59, -9.84, 1.46, 0.66);
-			for (const side of [-1, 1]) {
-				const x = side * 0.72;
-				flower(x, 1.31, -9.28, 0.151);
-				for (const d of [-1, 1]) {
-					part(shaft, gold, x + d * 0.54, 0.51, -9.35, 0.033, 1.46, 0.033);
-					part(sphere, gold, x + d * 0.54, 1.28, -9.35, 0.059, 0.124, 0.059);
-				}
-				for (let j = 0; j < 7; j++)
-					flower(x + (j - 3) * 0.16, -0.406, -8.37, 0.073);
-				for (const z of [-7.8, -5, 3])
-					for (let j = 0; j < 3; j++) {
-						const px = side * (1.52 + 0.25 * j),
-							h = 1.52 - 0.21 * j;
-						part(shaft, gold, px, (h + 2.57) / 2, z, 0.012, 2.57 - h, 0.012);
-						diya(px, h, z, 0.139);
-					}
-				for (let i = 0; i < 26; i++) {
-					const y = 0.81 + i * 0.044;
-					part(
-						sphere,
-						ivory,
-						side * (1.61 + 0.039 * Math.sin(i)),
-						y,
-						-9.6,
-						0.047,
-					);
-				}
-			}
 		}
 		for (const [geo, items] of batches) {
 			const mat =
@@ -492,6 +462,5 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 		}
 		groups[0].visible = u < 0.34;
 		groups[1].visible = u < 0.53;
-		groups[2].visible = u > 0.215;
 	};
 }
