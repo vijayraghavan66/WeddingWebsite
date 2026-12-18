@@ -1,12 +1,12 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import os
-Path("../renders").mkdir(exist_ok=True)
+Path("../royal").mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=['--enable-unsafe-swiftshader','--no-sandbox'])
     errors=[]
-    for w,h in [(1440,900),(390,844),(320,568)]:
-        p=browser.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',permissions=['clipboard-write','clipboard-read'])
+    for w,h in [(390,844),(360,740),(1440,900),(320,568)]:
+        p=browser.new_page(has_touch=w<700,is_mobile=w<700,viewport={'width':w,'height':h},reduced_motion='reduce',permissions=['clipboard-write','clipboard-read'])
         p.on("pageerror",lambda error:errors.append(str(error)))
         p.on("console",lambda msg:errors.append(msg.text[:500]) if msg.type=="error" and w!=320 else None)
         if w==320:p.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
@@ -16,7 +16,7 @@ with sync_playwright() as pw:
             if i:p.click('#advance')
             p.wait_for_selector(f'body[data-page="{i}"]')
             assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
-            if w>320:p.screenshot(path=f'../renders/{w}-{i}.jpg',quality=89)
+            if w>320:p.screenshot(path=f'../royal/{w}-{i}.jpg',quality=89)
             if i==6:
                 p.click('#story');assert p.locator('dialog article').count()==3
                 p.keyboard.press('Escape')
@@ -25,7 +25,7 @@ with sync_playwright() as pw:
                 p.click('#share')
         p.fill('textarea','wish');p.click('#next')
         assert p.evaluate('localStorage.getItem("thirunaal-wish")')=='wish'
-        if w>320:p.screenshot(path=f'../renders/{w}-8.jpg',quality=89)
+        if w>320:p.screenshot(path=f'../royal/{w}-8.jpg',quality=89)
         p.click('#skip');p.wait_for_selector('body[data-page="0"]')
         p.click('#skip');p.wait_for_selector('body[data-page="6"]')
         p.click('#sound');p.click('#sound')

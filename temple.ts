@@ -2,14 +2,14 @@ import { granite } from "./finish";
 import * as T from "three";
 
 export function temple(scene: T.Scene) {
-	scene.fog = new T.FogExp2(0xd6a18d, 0.01);
+	scene.fog = new T.FogExp2(0xe7a276, 0.0075);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.56,.19,-1.)));vec3 c=mix(vec3(1.,.54,.27),vec3(.045,.16,.34),smoothstep(.0,.55,d.y));c+=vec3(1.,.54,.18)*(.058/(s+.018)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
+			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));vec3 c=mix(vec3(1.,.48,.18),vec3(.026,.063,.166),smoothstep(.07,.72,d.y));c+=vec3(1.,.54,.18)*(.037/(s+.012)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
 		}),
@@ -89,7 +89,45 @@ export function temple(scene: T.Scene) {
 						const zz = side * (d / 2 + 0.08),
 							hue = [0x579994, 0xd57845, 0x47688a, 0xb95644][(i + j + 4) % 4];
 						put(box, blue, xx, y + 0.39, zz, w / 8, 0.23, 0.44);
-						put(ball, hue, xx, y + 0.93, zz, w / 27, 0.58, 0.28);
+						put(ball, hue, xx, y + 0.94, zz, w / 33, 0.33, 0.24);
+						put(tip, hue, xx, y + 0.74, zz, w / 16, 0.48, 0.5);
+						put(
+							ball,
+							gold,
+							xx,
+							y + 0.86,
+							zz + side * 0.04,
+							w / 35,
+							0.054,
+							0.24,
+						);
+						if (z === 27 && side === 1) {
+							for (let n = 0; n < 9; n++) {
+								const a = (n * Math.PI) / 8;
+								put(
+									ball,
+									n % 2 ? cream : gold,
+									xx + Math.cos(a) * w * 0.047,
+									y + 1.08 + 0.49 * Math.sin(a),
+									zz,
+									0.077,
+									0.11,
+									0.088,
+								);
+							}
+							put(ball, gold, xx, y + 1.11, zz + 0.21, 0.154, 0.069, 0.062);
+							for (const u of [-1, 1])
+								put(
+									ball,
+									gold,
+									xx + u * 0.15,
+									y + 1.28,
+									zz + 0.24,
+									0.035,
+									0.092,
+									0.04,
+								);
+						}
 						put(ball, cream, xx, y + 1.27, zz + side * 0.14, 0.176, 0.19, 0.18);
 						put(tip, gold, xx, y + 1.53, zz, 0.34, 0.38, 0.34);
 						for (const u of [-1, 1]) {
@@ -228,7 +266,7 @@ export function temple(scene: T.Scene) {
 	put(ball, gold, 0, 7.3, -8, 0.52, 0.77, 0.52);
 	for (let i = 0; i < 150; i++) {
 		const a = i * 2.4,
-			r = 65 + (i % 39);
+			r = 90 + (i % 39);
 		put(
 			ball,
 			0x544452,

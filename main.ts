@@ -62,7 +62,7 @@ const date = (i: number) =>
 	new Date(events[i].date + "T12:00").toLocaleDateString(t("en-IN", "ta-IN"), {
 		dateStyle: "long",
 	});
-const stops = [0, 0.118, 0.25, 0.39, 0.57, 0.72, 0.82, 0.972];
+const stops = [0, 0.106, 0.25, 0.39, 0.57, 0.72, 0.82, 0.972];
 const ranges = [0, 0.09, 0.21, 0.31, 0.47, 0.65, 0.76, 0.89];
 function render() {
 	document.body.classList.toggle("lit", lit);
@@ -89,7 +89,7 @@ function render() {
 		page === 7
 			? t("Back to the beginning", "மீண்டும் காண்க")
 			: page === 0
-				? t("Scroll to enter ↓", "உள்ளே செல்ல உருட்டவும் ↓")
+				? t("Scroll to enter ↓", "உள்ளே செல்லவும் ↓")
 				: page === 2
 					? t("Open the doors ↓", "கதவைத் திறக்கவும் ↓")
 					: page === 6
@@ -97,12 +97,12 @@ function render() {
 						: t("Continue ↓", "தொடர ↓");
 	const event = events[e];
 	const body = [
-		`<small>${t("A wedding invitation", "திருமண அழைப்பிதழ்")}</small><h1>${t("Thirunaal", "திருநாள்")}</h1><small>${date(1)}</small>`,
+		`<small>${t("A Royal Wedding", "திருமண அழைப்பிதழ்")}</small><h1>${t("Thirunaal", "திருநாள்")}</h1><small>${date(1)}</small>`,
 		"",
 		`<h1>${t("Vanakkam", "வணக்கம்")}</h1>`,
 		"",
 		`<small>${t("Together with our families", "எங்கள் குடும்பங்களுடன்")}</small><h1>${names[l]}</h1>`,
-		`<small>${family[l]}</small><p>${t("We’ve saved you a seat by the mandapam.", "எங்கள் திருமணத்திற்கு அன்புடன் அழைக்கிறோம்.")}</p>`,
+		`<small>${family[l]}</small><p>${t("With your blessings, we begin our life together.", "எங்கள் திருமணத்திற்கு அன்புடன் அழைக்கிறோம்.")}</p>`,
 		`<small>${family[l]}</small><h1>${names[l]}</h1>${events.map((x, i) => `<button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button>`).join("")}<p>${date(e)} · ${event.time} – ${event.end} IST<br>${venue[l]}</p>${map ? `<a href="${map}">↗ ${venue[l]}</a>` : t("Sample venue · Directions unavailable", "மாதிரி இடம் · வழித்தடம் இல்லை")}<div>${btn("calendar", t("Add to calendar", "நாட்காட்டி"))}${btn("share", t("Share invite", "பகிரவும்"))}${btn("story", t("Our story", "நம் கதை"))}</div>`,
 		`<h1>${lit ? t("Nandri", "நன்றி") : titles[7]}</h1>${lit ? `<p>${t("Your light joins ours.", "உங்கள் ஒளி எங்களுடன் இணைகிறது.")}</p>` : `<label>${t("Your wish for us (optional)", "உங்கள் வாழ்த்து (விருப்பம்)")}<textarea maxlength="500"></textarea></label><div>${t("Saved only on this device.", "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.")}</div>`}`,
 	];

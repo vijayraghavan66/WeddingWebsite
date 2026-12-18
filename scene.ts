@@ -1,3 +1,4 @@
+import { regalia } from "./royal";
 import { carving, mandapam } from "./ornament";
 import { atmosphere } from "./atmosphere";
 import { grain } from "./finish";
@@ -5,10 +6,6 @@ import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
 import { gsap } from "gsap";
-import court from "./court.webp";
-import door from "./door.webp";
-document.body.style.setProperty("--court", "url(" + court + ")");
-document.body.style.setProperty("--door", "url(" + door + ")");
 export function stage(canvas: HTMLCanvasElement) {
 	const r = new T.WebGLRenderer({ canvas, antialias: false }),
 		scene = new T.Scene(),
@@ -127,33 +124,40 @@ export function stage(canvas: HTMLCanvasElement) {
 		obj = new T.Object3D();
 	scene.add(petals);
 	petals.frustumCulled = false;
-	courtyard(scene, clock, glow);
+	const innerCourt = courtyard(scene, clock, glow);
 	const world = atmosphere(scene, glow);
+	const royal = regalia(scene, glow);
+	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
+	lantern.position.set(0, 3.5, 68);
+	scene.add(lantern);
+	const fill = new T.DirectionalLight(0xffd3a3, 1.85);
+	fill.position.set(14, 14, 34);
+	scene.add(fill);
 	let slow = false,
 		lit = false,
 		last = 0;
 	const path = new T.CatmullRomCurve3(
 		[
-			[31, 31, 61],
-			[13, 20, 49],
-			[3.5, 12, 38],
-			[0, 1.25, 31],
+			[0, 1.35, 73.2],
+			[0, 3.1, 54],
+			[2.8, 10.7, 39],
+			[0, 1.25, 35.7],
 			[0, 0.5, 24],
-			[0.35, 0.25, 18],
-			[1.32, 0.7, 12],
-			[0.3, -0.52, 6.8],
-			[-0.45, 0.1, 1.5],
-			[0, 0.12, -3.55],
-			[0, 0.2, -3.9],
+			[0, 0.19, 19],
+			[0.51, 0.6, 12],
+			[0, -0.22, 8.3],
+			[-0.23, 0.14, 2.3],
+			[0, 0.18, -2.7],
+			[0, 0.2, -3.2],
 			[0, 0.05, 4.75],
 			[0, 2.1, 12.3],
 		].map((v) => new T.Vector3(...v)),
 	);
 	const aim = new T.CatmullRomCurve3(
 		[
-			[0, 6, 10],
-			[0, 13, 26],
-			[0, 10, 27],
+			[0, 9.2, 27],
+			[0, 10.5, 26],
+			[0, 11, 27],
 			[0, 1.25, 26],
 			[0, 0.2, 12],
 			[0, 0, 2],
@@ -170,7 +174,11 @@ export function stage(canvas: HTMLCanvasElement) {
 	const ultra = new URLSearchParams(location.search).get("quality") === "4k";
 	function size() {
 		cam.aspect = innerWidth / innerHeight;
-		cam.fov = cam.aspect < 0.8 ? 70 : 54;
+		cam.fov = T.MathUtils.clamp(
+			(2 * Math.atan(0.335 / cam.aspect) * 180) / Math.PI,
+			57,
+			78,
+		);
 		cam.updateProjectionMatrix();
 		r.setPixelRatio(
 			ultra
@@ -184,7 +192,19 @@ export function stage(canvas: HTMLCanvasElement) {
 		const t = clock.value,
 			u = travel.u;
 		path.getPoint(u, cam.position);
+		const wide = T.MathUtils.smoothstep(cam.aspect, 0.57, 1.32);
+		cam.position.z += wide * 0.75 * (1 - T.MathUtils.smoothstep(u, 0, 0.08));
+		cam.position.x +=
+			wide *
+			1.2 *
+			T.MathUtils.smoothstep(u, 0.73, 0.78) *
+			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u));
+		royal(u, t);
+		innerCourt.visible = u > 0.244;
+		lantern.visible = u < 0.09;
+		lantern.intensity = 14 + 0.9 * Math.sin(t * 4.31);
+		fill.intensity = 2.05 - 1.7 * T.MathUtils.smoothstep(u, 0.17, 0.34);
 		world(t, u, lit);
 		r.toneMappingExposure =
 			1.17 +
@@ -214,7 +234,12 @@ export function stage(canvas: HTMLCanvasElement) {
 		r.render(scene, cam);
 	}
 	function frame(ms: number) {
-		if (reduced.matches || document.hidden || ms - last < 14) return;
+		if (
+			reduced.matches ||
+			document.hidden ||
+			ms - last < (travel.u === 0 ? 32 : 14)
+		)
+			return;
 		if (!ultra && !slow && last && ms - last > 130) {
 			slow = true;
 			r.setPixelRatio(Math.min(0.8, 900 / innerWidth));

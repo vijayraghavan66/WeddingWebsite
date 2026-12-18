@@ -1,0 +1,397 @@
+import * as T from "three";
+import { grain } from "./finish";
+
+// The procession and the dais share the same gilded, scalloped profile.
+export function regalia(scene: T.Scene, halo: T.Sprite) {
+	const gold = 0xffc267,
+		oxide = 0x8d431e,
+		wine = 0x7d1024,
+		ivory = 0xffedbe;
+	const sphere = new T.SphereGeometry(1, 8, 5),
+		box = new T.BoxGeometry(),
+		shaft = new T.CylinderGeometry(1, 1, 1, 12),
+		light = sphere.clone();
+	const shade = new T.LatheGeometry(
+		[
+			[0, 0.88],
+			[0.12, 0.84],
+			[0.22, 0.65],
+			[0.51, 0.47],
+			[0.94, 0.23],
+			[1.35, 0.14],
+			[1.42, 0.03],
+			[1.39, 0],
+		].map(([x, y]) => new T.Vector2(x, y)),
+		48,
+	);
+	const metal = new T.MeshStandardMaterial({
+		color: gold,
+		metalness: 0.4,
+		roughness: 0.31,
+		bumpMap: grain,
+		bumpScale: 0.003,
+	});
+	const velvet = new T.MeshStandardMaterial({
+		color: wine,
+		side: T.DoubleSide,
+		roughness: 0.7,
+		bumpMap: grain,
+		bumpScale: 0.008,
+	});
+	const groups = [new T.Group(), new T.Group(), new T.Group()];
+	scene.add(...groups);
+	function build(root: T.Group, zone: number) {
+		const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
+		const obj = new T.Object3D();
+		function part(
+			shape: T.BufferGeometry,
+			c: number,
+			x: number,
+			y: number,
+			z: number,
+			w: number,
+			h = w,
+			d = w,
+			rz = 0,
+		) {
+			obj.position.set(x, y, z);
+			obj.scale.set(w, h, d);
+			obj.rotation.z = rz;
+			obj.updateMatrix();
+			if (!batches.has(shape)) batches.set(shape, []);
+			batches.get(shape)?.push([obj.matrix.clone(), c]);
+		}
+		function flower(x: number, y: number, z: number, r: number) {
+			for (let i = 0; i < 10; i++) {
+				const a = (i * Math.PI) / 5;
+				part(
+					sphere,
+					i % 2 ? gold : 0xe29a44,
+					x + r * 0.58 * Math.cos(a),
+					y + r * 0.58 * Math.sin(a),
+					z,
+					r * 0.46,
+					r * 0.18,
+					0.022,
+					a,
+				);
+			}
+			part(sphere, 0xab2637, x, y, z + 0.025, r * 0.27);
+		}
+		function arch(x: number, y: number, z: number, r: number, stretch: number) {
+			const edge = (t: number, k: number) => {
+				const a = t * Math.PI,
+					scallop = 0.07 * Math.abs(Math.sin(9 * a));
+				return new T.Vector3(
+					x + Math.cos(a) * r * (k + scallop),
+					y +
+						Math.sin(a) * r * stretch * (k + scallop) +
+						r * 0.23 * Math.pow(Math.sin(a), 22),
+					z,
+				);
+			};
+			if (zone === 0) {
+				const trim = new T.Shape();
+				trim.moveTo(x + 24, y);
+				for (let j = 0; j <= 180; j++) {
+					const p = edge(j / 180, 1.103);
+					trim.lineTo(p.x, p.y);
+				}
+				trim.lineTo(x - 24, y);
+				trim.lineTo(x - 24, 13);
+				trim.lineTo(x + 24, 13);
+				trim.closePath();
+				const fascia = new T.Mesh(
+					new T.ExtrudeGeometry(trim, { depth: 0.18, bevelEnabled: false }),
+					new T.MeshStandardMaterial({
+						color: 0x491223,
+						side: T.DoubleSide,
+						bumpMap: grain,
+						bumpScale: 0.015,
+					}),
+				);
+				fascia.position.z = z - 0.22;
+				root.add(fascia);
+				for (const side of [-1, 1]) {
+					for (let i = 0; i < 8; i++) {
+						const cx = side * (0.28 + i * 0.48),
+							yy = 7.65 - 0.28 * i;
+						flower(cx, yy, z + 0.12, 0.155);
+						for (let j = 1; j <= 5; j++)
+							part(
+								sphere,
+								j === 5 ? gold : ivory,
+								cx,
+								yy + j * 0.082 + 0.13,
+								z + 0.1,
+								0.033,
+							);
+					}
+					for (let i = 0; i < 5; i++) {
+						const cx = side * (3.35 + i * 1.25);
+						for (let j = 0; j < 6; j++)
+							flower(cx, 0.12 + j * 1.14, z + 0.38, 0.32);
+					}
+				}
+			}
+			for (const [k, thickness, mat] of [
+				[1, 0.033, metal],
+				[1.095, 0.082, velvet],
+				[1.192, 0.044, metal],
+				[1.27, 0.021, metal],
+			] as const) {
+				const curve = new T.CatmullRomCurve3(
+					Array.from({ length: 109 }, (_, i) => edge(i / 108, k)),
+				);
+				root.add(
+					new T.Mesh(
+						new T.TubeGeometry(curve, 216, r * thickness, 8, false),
+						mat,
+					),
+				);
+			}
+			for (let i = 0; i <= 144; i++) {
+				const p = edge(i / 144, 1.102);
+				part(
+					sphere,
+					i % 4 ? gold : ivory,
+					p.x,
+					p.y,
+					p.z + 0.079 * r,
+					r * 0.018,
+				);
+				if (i % 16 === 8) flower(p.x, p.y, p.z + 0.105 * r, 0.095 * r);
+			}
+			for (const s of [-1, 1]) {
+				const pos = x + s * r * 1.117;
+				const h = y + 1.38;
+				part(shaft, oxide, pos, y - h / 2, z, 0.132 * r, h, 0.132 * r);
+				for (const a of [-1, 0, 1])
+					part(
+						shaft,
+						gold,
+						pos + a * 0.08 * r,
+						y - h / 2,
+						z + 0.113 * r,
+						0.011 * r,
+						h,
+						0.011 * r,
+					);
+				for (const f of [0, 0.05, 0.12, 0.85, 0.94, 1])
+					part(shaft, gold, pos, y - f * h, z, 0.168 * r, r * 0.043, 0.168 * r);
+			}
+		}
+		function diya(x: number, y: number, z: number, r: number) {
+			part(shaft, gold, x, y, z, r, 0.04, r);
+			part(sphere, oxide, x, y - 0.07, z, r * 0.96, r * 0.46, r * 0.96);
+			part(light, 0xffedaf, x, y + 0.14, z, 0.041, 0.129, 0.041);
+			const g = halo.clone();
+			g.position.set(x, y + 0.125, z + 0.04);
+			g.scale.setScalar(1.04);
+			root.add(g);
+		}
+		function umbrella(x: number, y: number, z: number, k: number) {
+			part(shaft, gold, x, y - (y + 1.3) / 2, z, 0.04, y + 1.3, 0.04);
+			part(shade, wine, x, y, z, k, k, k);
+			part(sphere, gold, x, y + 0.95 * k, z, 0.1 * k, 0.21 * k, 0.1 * k);
+			for (let i = 0; i < 64; i++) {
+				const a = (i * Math.PI) / 32,
+					dx = 1.39 * k * Math.cos(a),
+					dz = 1.39 * k * Math.sin(a);
+				part(
+					sphere,
+					gold,
+					x + dx,
+					y + 0.045 * k,
+					z + dz,
+					0.087 * k,
+					0.07 * k,
+					0.087 * k,
+				);
+				part(
+					sphere,
+					i % 2 ? gold : ivory,
+					x + dx,
+					y - 0.115 * k,
+					z + dz,
+					0.032 * k,
+					(i % 2 ? 0.12 : 0.2) * k,
+					0.032 * k,
+				);
+				if (i % 4 === 0)
+					for (let j = 1; j < 12; j++) {
+						const u = j / 12;
+						part(
+							sphere,
+							gold,
+							x + dx * u,
+							y + k * (0.13 + 0.65 * (1 - u) ** 1.65),
+							z + dz * u,
+							0.027 * k,
+						);
+					}
+			}
+		}
+		if (zone === 0) {
+			arch(0, 3.7, 57, 2.03, 1.18);
+			for (const s of [-1, 1]) {
+				part(box, 0x411622, s * 12.38, 3, 57, 20, 9, 0.57);
+				const cloth = new T.PlaneGeometry(1, 1, 80, 44);
+				const uv = cloth.attributes.uv,
+					p = cloth.attributes.position;
+				for (let v = 0; v < p.count; v++) {
+					const a = uv.getX(v),
+						b = uv.getY(v);
+					const tie = Math.exp(-((b - 0.37) ** 2) * 23);
+					p.setXYZ(
+						v,
+						s * (3.1 + 1.8 * tie + (1 - b) * 0.73 + a * 0.93 * (6 - 3 * tie)),
+						b * 10 - 1.37,
+						57.62 + 0.15 * Math.cos(a * 78 + b * 2) + 0.13 * Math.sin(a * 20),
+					);
+				}
+				cloth.computeVertexNormals();
+				const silk = new T.MeshStandardMaterial({
+					color: 0x63091d,
+					roughness: 0.62,
+					bumpMap: grain,
+					bumpScale: 0.007,
+					side: T.DoubleSide,
+				});
+				silk.onBeforeCompile = (shader) => {
+					shader.fragmentShader = shader.fragmentShader.replace(
+						"#include <color_fragment>",
+						`#include <color_fragment>
+float x=vBumpMapUv.x;
+float thread=step(.984,cos(120.*x)*cos(210.*vBumpMapUv.y));
+float jacquard=step(x,.014)+step(abs(x-.027),.003)+step(abs(x-.05),.007)*step(.0,cos(vBumpMapUv.y*195.));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thread,0.,1.));`,
+					);
+				};
+				root.add(new T.Mesh(cloth, silk));
+				for (let i = 0; i < 4; i++) {
+					const px = s * (3.48 + i * 1.43),
+						y = 3.5 - Math.cos(i * 3) * 0.9;
+					part(shaft, gold, px, (y + 9) / 2, 58.32, 0.016, 9 - y, 0.016);
+					for (let n = 0; n < 22; n++)
+						part(sphere, gold, px, y + n * 0.21, 58.32, 0.04, 0.067, 0.04);
+					diya(px, y, 58.32, 0.39);
+				}
+				for (let i = 0; i < 15; i++)
+					part(
+						shaft,
+						i % 3 ? oxide : gold,
+						s * (2.6 + i * 0.32),
+						3,
+						57.34,
+						0.043,
+						9,
+						0.041,
+					);
+				for (let i = 0; i < 3; i++) {
+					const x = s * (1.62 + i * 0.29),
+						h = 2.97 - i * 0.61;
+					part(shaft, gold, x, (h + 5.5) / 2, 56.9, 0.013, 5.5 - h, 0.013);
+					for (let j = 0; j < 9; j++)
+						part(sphere, gold, x, h + 0.21 * j, 56.9, 0.036, 0.055, 0.036);
+					diya(x, h, 56.9, 0.21);
+				}
+				for (let i = 0; i < 8; i++) {
+					const z = 53 - 4 * i;
+					umbrella(s * 4.9, 2.1, z, 1.14);
+					part(shaft, oxide, s * 2.22, -0.86, z, 0.085, 0.94, 0.085);
+					diya(s * 2.22, -0.36, z, 0.27);
+				}
+				for (let i = 0; i < 80; i++) {
+					const z = 21 + i * 0.53;
+					part(light, 0xffd278, s * 1.65, -1.21, z, 0.036, 0.081, 0.036);
+				}
+				for (const u of [1.22, 1.32, 1.44])
+					part(box, gold, s * u, -1.277, 42.5, 0.032, 0.014, 45);
+			}
+			part(box, 0x742130, 0, -1.31, 42.5, 3, 0.05, 45);
+		} else if (zone === 1) {
+			for (const s of [-1, 1]) {
+				umbrella(s * 3.65, 2.05, 29.8, 0.94);
+				for (let j = 0; j < 6; j++)
+					diya(s * (2.61 + j * 0.35), -0.25 + j * 0.24, 30, 0.166);
+				for (let j = 0; j < 4; j++) {
+					const z = 23 - j * 3;
+					part(box, wine, s * 3.46, 0.71, z, 1.09, 3.78, 0.075);
+					for (const d of [-0.47, 0.47])
+						part(box, gold, s * 3.46 + d, 0.71, z + 0.055, 0.04, 3.78, 0.02);
+					flower(s * 3.46, 1, z + 0.1, 0.41);
+				}
+			}
+			part(box, wine, 0, -1.25, 19, 3, 0.025, 10);
+			for (const s of [-1, 1])
+				for (const x of [1.35, 1.42])
+					part(box, gold, s * x, -1.22, 19, 0.035, 0.02, 10);
+		} else {
+			arch(0, 0.59, -9.84, 1.46, 0.66);
+			for (const side of [-1, 1]) {
+				const x = side * 0.72;
+				flower(x, 1.31, -9.28, 0.151);
+				for (const d of [-1, 1]) {
+					part(shaft, gold, x + d * 0.54, 0.51, -9.35, 0.033, 1.46, 0.033);
+					part(sphere, gold, x + d * 0.54, 1.28, -9.35, 0.059, 0.124, 0.059);
+				}
+				for (let j = 0; j < 7; j++)
+					flower(x + (j - 3) * 0.16, -0.406, -8.37, 0.073);
+				for (const z of [-7.8, -5, 3])
+					for (let j = 0; j < 3; j++) {
+						const px = side * (1.52 + 0.25 * j),
+							h = 1.52 - 0.21 * j;
+						part(shaft, gold, px, (h + 2.57) / 2, z, 0.012, 2.57 - h, 0.012);
+						diya(px, h, z, 0.139);
+					}
+				for (let i = 0; i < 26; i++) {
+					const y = 0.81 + i * 0.044;
+					part(
+						sphere,
+						ivory,
+						side * (1.61 + 0.039 * Math.sin(i)),
+						y,
+						-9.6,
+						0.047,
+					);
+				}
+			}
+		}
+		for (const [geo, items] of batches) {
+			const mat =
+				geo === light
+					? new T.MeshBasicMaterial({ toneMapped: false })
+					: new T.MeshStandardMaterial({
+							side: T.DoubleSide,
+							roughness: geo === shade ? 0.72 : 0.39,
+							metalness: geo === shade ? 0.04 : 0.26,
+							bumpMap: grain,
+							bumpScale: 0.004,
+						});
+			const mesh = new T.InstancedMesh(geo, mat, items.length);
+			items.forEach(([m, c], i) => {
+				mesh.setMatrixAt(i, m);
+				mesh.setColorAt(i, new T.Color(c));
+			});
+			root.add(mesh);
+		}
+	}
+	groups.forEach(build);
+	groups[0].position.z = 8;
+	return (u: number, t: number) => {
+		for (const [i, g] of groups.entries()) {
+			if (!g.visible) continue;
+			for (const child of g.children)
+				if (child instanceof T.Sprite)
+					child.scale.setScalar(
+						1.03 +
+							0.13 * Math.sin(t * 6 + child.position.x * 5 + i) +
+							0.07 * Math.cos(t * 13 + child.position.z),
+					);
+		}
+		groups[0].visible = u < 0.27;
+		groups[1].visible = u < 0.53;
+		groups[2].visible = u > 0.215;
+	};
+}

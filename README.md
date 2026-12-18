@@ -43,7 +43,7 @@ All bride/groom names, dates, family details, locations, and photos are placehol
 
 Use Node 24 and npm. Run `npm ci`, then `npm run dev`. Run `npm run lint`, `npm test` and `npm run build` for release. Open dist/index.html directly or serve dist via any static HTTP server. The single-file build embeds all runtime resources and uses relative paths. Keep NOTICES.txt with redistributed copies. File URLs have browser-specific storage and clipboard restrictions and sharing omits local paths. JavaScript is required.
 
-For browser checks install Python Playwright and Chromium or set CHROME to the executable. Run `python smoke.py` after building. Screenshots go to ../renders. The test covers reduced-motion chapter poses at 1440×900 and 390×844, then a no-WebGL device at 320×568.
+For browser checks install Python Playwright and Chromium or set CHROME to the executable. Run `python smoke.py` after building. Screenshots go to ../royal. The test covers reduced-motion chapter poses at 1440×900 , 390×844 and 360×740, then a no-WebGL device at 320×568.
 
 ## Experience and customization
 
@@ -51,7 +51,7 @@ Scroll, swipe or use the left and right arrows to follow the camera. Escape jump
 
 main.ts owns accessible HTML, audio and chapter state. The latest nonempty wish replaces thirunaal-wish in localStorage on this browser. No network submission. A future opt-in service could accept POST /blessings with JSON {message, consent:true}, validate length and consent, rate limit and return 201 only after storage. Obtain approval before connecting it.
 
-scene.ts handles GSAP camera paths, modeled hinged doors, petals, flame and animation budget. court.ts batches procedural pillars, torus trim, lamps, flowers and garlands, with a rippled planar reflection. This is a directed path through a modeled foreground. The architecture and door ornaments are geometry. Generated still art is limited to the optional memories and fallback. No scan assets or third-party photography. The WebGL temple uses modeled gopurams, a stepped tank, a procedural sky and a raised wedding stage. The old still backgrounds remain for non-WebGL devices. No collision simulation. Low frame rates can reduce render resolution. Reduced motion uses still poses. Without WebGL the invitation uses still art and textual confirmation. Test on target phones before release.
+scene.ts handles GSAP camera paths, modeled hinged doors, petals, flame and animation budget. court.ts batches procedural pillars, torus trim, lamps, flowers and garlands, with a rippled planar reflection. This is a directed path through a modeled foreground. The architecture and door ornaments are geometry. Generated still art is limited to the optional memories. The fallback uses WebGL captures. No scan assets or third-party photography. The WebGL temple uses modeled gopurams, a stepped tank, a procedural sky and a raised wedding stage. Devices without WebGL show one rendered view per chapter. No collision simulation. Low frame rates can reduce render resolution. Reduced motion uses still poses. Without WebGL the invitation uses still art and textual confirmation. Test on target phones before release.
 
 Three.js (MIT), Cormorant Garamond and Noto Serif Tamil (OFL) notices are in NOTICES.txt. GSAP uses its standard license at https://gsap.com/standard-license/ . Artwork generated for this project. Original Web Audio synthesis.
 
@@ -64,3 +64,9 @@ The repository uses gh-pages at the branch root. The Wedding preview workflow bu
 temple.ts builds an original stylized Tamil temple complex. ornament.ts models the door relief and platform flowers. finish.ts generates tileable stone grain and bump textures. atmosphere.ts animates silk, floating lamps, motes, birds and bells. Rebuild the checked-in cast bell mesh with `blender -b -t 2 -P bell.py` from this directory using Blender 4.3.2.
 
 Append ?quality=4k to fit the drawing buffer inside 3840 × 2160 preserving viewport aspect. Frame rate depends on GPU, viewport and browser. The renderer uses a static sun shadow map and real-time fill lighting. Performance on physical devices and 60 FPS at 4K are unverified.
+
+### Royal procession
+
+royal.ts models the scalloped ceremonial arch, silk side panels, lamps, parasols, processional route and throne canopy. The portrait route opens at the outer arch facing the gopuram. CSS accounts for safe areas, narrow screens and the mobile browser toolbar. The main route uses native vertical scrolling and supports touch. Optional story imagery remains behind Our story.
+
+The pose0.webp through pose8.webp files are static renders for browsers without WebGL. To refresh these after scene changes, build, run `python fallback.py` with Pillow and Playwright installed, then build again. Keep the shipped poses for the first build.
