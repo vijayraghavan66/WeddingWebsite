@@ -447,6 +447,7 @@ export function temple(scene: T.Scene, clock: { value: number }) {
 	fire.update();
 	return (u: number) => {
 		frontCarvings.visible = u < 0.286;
-		rearCarvings.visible = u > 0.232;
+		// Avoid drawing both dense relief sets together during the portal crossing.
+		rearCarvings.visible = u > 0.292;
 	};
 }

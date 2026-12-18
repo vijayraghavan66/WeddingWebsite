@@ -481,7 +481,8 @@ export async function courtyard(
 
 	const playback = ((u: number, cameraZ: number) => {
 		group.visible = u > 0.25;
-		pond.visible = u > 0.266;
+		// Hold the costly planar reflection until the guest has cleared the gate.
+		pond.visible = u > 0.42;
 		for (const photo of hangingPhotos) {
 			const stillAhead = u < photo.end;
 			const wake = Math.exp(-(((cameraZ - photo.z - 1) / 2.3) ** 2));

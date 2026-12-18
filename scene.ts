@@ -363,13 +363,23 @@ export async function stage(
 	async function prepare() {
 		resizeBuffer();
 		await report(68);
-		const target = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
-		r.setRenderTarget(target);
+		const warmTarget = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
+		r.setRenderTarget(warmTarget);
 		r.compile(scene, cam);
 		await report(83);
 		draw(true);
+		// Compile and upload the view the guest reaches at the portal while the
+		// 16×16 warmup target is active, rather than on the first doorway frame.
+		const initialU = travel.u;
+		const initialTarget = target;
+		travel.u = target = 0.36;
+		draw();
+		r.compile(scene, cam);
+		travel.u = initialU;
+		target = initialTarget;
+		draw();
 		r.setRenderTarget(null);
-		target.dispose();
+		warmTarget.dispose();
 		await report(94);
 		r.compile(scene, cam);
 		draw();
@@ -388,7 +398,8 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u));
 		architecture(u);
-		dais.visible = u > 0.245;
+		// Keep the pavilion off the doorway frames; reveal it as the gate finishes opening.
+		dais.visible = u > 0.33;
 		royal(u, t);
 		toss(cam.position.z, ceremonyTime, reduced.matches);
 		innerCourt(u, cam.position.z);
