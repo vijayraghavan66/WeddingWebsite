@@ -14,6 +14,21 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		box = new T.BoxGeometry(),
 		shaft = new T.CylinderGeometry(1, 1, 1, 12),
 		light = sphere.clone();
+	const carvedLeafShape = new T.Shape();
+	carvedLeafShape.moveTo(0, 0);
+	carvedLeafShape.bezierCurveTo(0.18, 0.13, 0.58, 0.36, 1, 0);
+	carvedLeafShape.bezierCurveTo(0.58, -0.36, 0.18, -0.13, 0, 0);
+	const carvedLeaf = new T.ExtrudeGeometry(carvedLeafShape, {
+		depth: 0.04,
+		bevelEnabled: true,
+		bevelSegments: 2,
+		bevelSize: 0.025,
+		bevelThickness: 0.018,
+		curveSegments: 12,
+	});
+	const rosetteDisc = new T.CircleGeometry(1, 48);
+	const rosetteRing = new T.TorusGeometry(1, 0.035, 8, 48);
+	const vein = new T.BoxGeometry(1, 0.018, 0.018);
 	const shade = new T.LatheGeometry(
 		[
 			[0, 0.88],
@@ -87,6 +102,61 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 			}
 			part(sphere, 0xab2637, x, y, z + 0.025, r * 0.27);
 		}
+		function carvedRosette(x: number, y: number, z: number, r: number) {
+			// Layered repoussé petals, chased veins, beadwork and a deep central boss.
+			part(rosetteDisc, 0x481b19, x, y, z + 0.085, r * 1.06, r * 1.06, 0.02);
+			part(rosetteRing, 0xb7792e, x, y, z + 0.13, r * 1.04, r * 1.04, 0.72);
+			part(rosetteRing, 0xf0c576, x, y, z + 0.16, r * 0.88, r * 0.88, 0.42);
+			for (let i = 0; i < 16; i++) {
+				const a = (i * Math.PI) / 8;
+				part(
+					carvedLeaf,
+					i % 4 === 0 ? 0xf1c474 : i % 2 ? 0xb96d2d : 0xd99a43,
+					x + Math.cos(a) * r * 0.12,
+					y + Math.sin(a) * r * 0.12,
+					z + 0.17,
+					r * 0.68,
+					r * 0.59,
+					1,
+					a,
+				);
+				part(
+					vein,
+					0xf2d394,
+					x + Math.cos(a) * r * 0.33,
+					y + Math.sin(a) * r * 0.33,
+					z + 0.235,
+					r * 0.36,
+					r * 0.026,
+					0.7,
+					a,
+				);
+				const inner = a + Math.PI / 16;
+				part(
+					carvedLeaf,
+					i % 2 ? 0xe9bb68 : 0xc78338,
+					x + Math.cos(inner) * r * 0.1,
+					y + Math.sin(inner) * r * 0.1,
+					z + 0.225,
+					r * 0.49,
+					r * 0.39,
+					0.78,
+					inner,
+				);
+				part(
+					sphere,
+					i % 2 ? 0xefd39a : 0x8e4a25,
+					x + Math.cos(a) * r * 0.99,
+					y + Math.sin(a) * r * 0.99,
+					z + 0.21,
+					r * 0.047,
+					r * 0.047,
+					r * 0.032,
+				);
+			}
+			part(sphere, 0x751f26, x, y, z + 0.3, r * 0.23, r * 0.23, r * 0.11);
+			part(sphere, 0xe9bd68, x, y, z + 0.34, r * 0.115, r * 0.115, r * 0.075);
+		}
 		function arch(x: number, y: number, z: number, r: number, stretch: number) {
 			const edge = (t: number, k: number) => {
 				const a = t * Math.PI,
@@ -95,7 +165,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 					x + Math.cos(a) * r * (k + scallop),
 					y +
 						Math.sin(a) * r * stretch * (k + scallop) +
-						r * 0.23 * Math.pow(Math.sin(a), 22),
+						r * 0.23 * Math.sin(a) ** 22,
 					z,
 				);
 			};
@@ -407,7 +477,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 					part(box, wine, s * 3.46, 0.71, z, 1.09, 3.78, 0.075);
 					for (const d of [-0.47, 0.47])
 						part(box, gold, s * 3.46 + d, 0.71, z + 0.055, 0.04, 3.78, 0.02);
-					flower(s * 3.46, 1, z + 0.1, 0.41);
+					carvedRosette(s * 3.46, 1, z + 0.1, 0.41);
 				}
 			}
 			part(box, wine, 0, -1.25, 19, 3, 0.025, 10);

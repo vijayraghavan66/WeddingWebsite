@@ -130,7 +130,9 @@ export async function courtyard(
 		object: T.Group;
 		cord: T.Mesh;
 		z: number;
-		sway: number;
+		phase: number;
+		baseYaw: number;
+		baseRoll: number;
 		end: number;
 	}[] = [];
 	function turned(points: number[][]) {
@@ -297,7 +299,10 @@ export async function courtyard(
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
 	// Matte Polaroid paper and little wooden pegs hang directly from the flower strings.
-	const paper = new T.MeshStandardMaterial({ color: 0xfff7e9, roughness: 0.82 });
+	const paper = new T.MeshStandardMaterial({
+		color: 0xfff7e9,
+		roughness: 0.82,
+	});
 	const pegWood = new T.MeshStandardMaterial({
 		color: 0x83532d,
 		roughness: 0.72,
@@ -322,61 +327,86 @@ export async function courtyard(
 	);
 	const boxMesh = (w: number, h: number, d: number, material: T.Material) =>
 		new T.Mesh(new T.BoxGeometry(w, h, d), material);
-	// Three unique prints hang close to the processional path, in sequence through the hall.
-	// Each leaves the frame shortly after the viewer passes it; none enter the mandapam.
-	const photoStops = [23, 20, 17];
-	const photoPasses = [0.39, 0.43, 0.47];
-	photoStops.forEach((z, index) => {
-		const side = index % 2 ? 1 : -1;
-		const x = side * 1.36;
-		// A short vertical tie suspends each print from the floral cross-string above it.
-		const cord = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.66, 7), photoTwine);
-		cord.position.set(x, 2.19, z + 0.37);
-		cord.castShadow = true;
-		cord.visible = true;
-		group.add(cord);
-		// Keep the print forward-facing, just outside the carpet's walking line.
-		const photo = new T.Group();
-		photo.userData.photoIndex = index;
-		photo.position.set(x, 1.85, z + 0.37);
-		photo.rotation.z = (index % 2 ? -1 : 1) * 0.018;
-		photo.rotation.y = -side * 0.11;
-		photo.visible = true;
-		// A compact portrait print hangs just off the processional path at eye level.
-		const card = new T.Group();
-		card.userData.photoIndex = index;
-		card.position.y = -0.7;
-		photo.add(card);
-		photo.userData.card = card;
-		card.add(boxMesh(1.04, 1.34, 0.045, paper));
-		const print = new T.Mesh(
-			new T.PlaneGeometry(0.87, 0.82),
-			printMaterials[index],
-		);
-		print.position.set(0, 0.13, 0.029);
-		card.add(print);
-		// Split wooden peg and brass spring sit on the print's top edge.
-		card.add(boxMesh(0.18, 0.14, 0.095, pegWood).translateY(0.59));
-		for (const sideOffset of [-0.036, 0.036]) {
-			card.add(boxMesh(0.05, 0.16, 0.045, pegWood).translateX(sideOffset).translateY(0.55));
-		}
-		const spring = new T.Mesh(new T.TorusGeometry(0.025, 0.008, 7, 14), pegBrass);
-		spring.position.set(0, 0.53, 0.055);
-		card.add(spring);
-		photo.traverse((part) => {
-			if (part instanceof T.Mesh) {
-				part.castShadow = true;
-				part.receiveShadow = true;
+	// Eight prints are already hung when the entrance opens: two at each real garland span.
+	// They are visible as the entrance opens and leave only after the camera passes their row.
+	const photoRows = [
+		{ z: 23, end: 0.36 },
+		{ z: 20, end: 0.41 },
+		{ z: 17, end: 0.46 },
+		{ z: 14, end: 0.51 },
+	];
+	const portraitIndices = [0, 1, 1, 2, 2, 0, 0, 2];
+	photoRows.forEach(({ z, end }, row) => {
+		for (let pair = 0; pair < 2; pair++) {
+			const index = row * 2 + pair;
+			const portraitIndex = portraitIndices[index];
+			const side = pair ? 1 : -1;
+			const x = side * 1.08;
+			const lineU = Math.abs(x) / 2.8;
+			const garlandY = 2.54 - 0.59 * 4 * lineU * (1 - lineU);
+			const cardTopY = 1.85 - 0.7 + 1.34 / 2;
+			const cordLength = Math.max(0.09, garlandY - cardTopY);
+			// A real short tie joins the hanging peg to the sagging flower line above it.
+			const cord = new T.Mesh(
+				new T.CylinderGeometry(0.009, 0.009, 1, 7),
+				photoTwine,
+			);
+			cord.scale.y = cordLength;
+			cord.position.set(x, (garlandY + cardTopY) / 2, z + 0.36);
+			cord.castShadow = true;
+			cord.visible = true;
+			group.add(cord);
+			// Keep the print forward-facing, just outside the carpet's walking line.
+			const photo = new T.Group();
+			photo.userData.photoIndex = portraitIndex;
+			photo.position.set(x, 1.85, z + 0.37);
+			photo.rotation.y = -side * 0.11;
+			photo.visible = true;
+			// A compact portrait print hangs just off the processional path at eye level.
+			const card = new T.Group();
+			card.userData.photoIndex = portraitIndex;
+			card.position.y = -0.7;
+			photo.add(card);
+			photo.userData.card = card;
+			card.add(boxMesh(1.04, 1.34, 0.045, paper));
+			const print = new T.Mesh(
+				new T.PlaneGeometry(0.87, 0.82),
+				printMaterials[portraitIndex],
+			);
+			print.position.set(0, 0.13, 0.029);
+			card.add(print);
+			// Split wooden peg and brass spring sit on the print's top edge.
+			card.add(boxMesh(0.18, 0.14, 0.095, pegWood).translateY(0.59));
+			for (const sideOffset of [-0.036, 0.036]) {
+				card.add(
+					boxMesh(0.05, 0.16, 0.045, pegWood)
+						.translateX(sideOffset)
+						.translateY(0.55),
+				);
 			}
-		});
-		group.add(photo);
-		hangingPhotos.push({
-			object: photo,
-			cord,
-			z,
-			sway: photo.rotation.z,
-			end: photoPasses[index],
-		});
+			const spring = new T.Mesh(
+				new T.TorusGeometry(0.025, 0.008, 7, 14),
+				pegBrass,
+			);
+			spring.position.set(0, 0.53, 0.055);
+			card.add(spring);
+			photo.traverse((part) => {
+				if (part instanceof T.Mesh) {
+					part.castShadow = true;
+					part.receiveShadow = true;
+				}
+			});
+			group.add(photo);
+			hangingPhotos.push({
+				object: photo,
+				cord,
+				z,
+				phase: index * 1.71,
+				baseYaw: photo.rotation.y,
+				baseRoll: side * 0.012,
+				end,
+			});
+		}
 	});
 	const grain = document.createElement("canvas");
 	grain.width = grain.height = 512;
@@ -415,18 +445,30 @@ export async function courtyard(
 		group.add(mesh);
 	}
 
-	const playback = ((u: number) => {
+	const playback = ((u: number, cameraZ: number) => {
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
-		for (const [index, photo] of hangingPhotos.entries()) {
+		for (const photo of hangingPhotos) {
 			const stillAhead = u < photo.end;
-			photo.object.visible = u >= 0.3 && stillAhead;
-			photo.cord.visible = u >= 0.3 && stillAhead;
+			const wake = Math.exp(-(((cameraZ - photo.z - 1) / 2.3) ** 2));
+			// They are in the scene while the doors open; motion is only a soft, physical swing.
+			photo.object.visible = u >= 0.245 && stillAhead;
+			photo.cord.visible = u >= 0.245 && stillAhead;
 			photo.object.rotation.z =
-				photo.sway + 0.024 * Math.sin(clock.value * 1.05 + index * 1.7);
+				photo.baseRoll +
+				0.036 * Math.sin(clock.value * 1.12 + photo.phase) +
+				0.012 * Math.sin(clock.value * 2.1 + photo.phase * 1.3) +
+				wake * 0.07 * Math.sin(clock.value * 2.3 + photo.phase);
+			photo.object.rotation.y =
+				photo.baseYaw +
+				0.032 * Math.sin(clock.value * 0.78 + photo.phase) +
+				wake * 0.1 * Math.sin(clock.value * 1.8 + photo.phase);
+			photo.object.rotation.x =
+				0.01 * Math.sin(clock.value * 1.56 + photo.phase) +
+				wake * 0.025 * Math.sin(clock.value * 2.6 + photo.phase);
 		}
 		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
-	}) as ((u: number) => void) & { photoTargets: T.Group[] };
+	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);
 	return playback;
 }

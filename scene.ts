@@ -201,7 +201,7 @@ export async function stage(
 			for (const y of [bounds.min.y, bounds.max.y])
 				for (const z of [bounds.min.z, bounds.max.z])
 					corners.push(new T.Vector3(x, y, z));
-		corners.forEach((corner) => corner.project(cam));
+		for (const corner of corners) corner.project(cam);
 		const left = Math.min(...corners.map((p) => (p.x * 0.5 + 0.5) * innerWidth));
 		const right = Math.max(...corners.map((p) => (p.x * 0.5 + 0.5) * innerWidth));
 		const top = Math.min(...corners.map((p) => (-p.y * 0.5 + 0.5) * innerHeight));
@@ -350,7 +350,7 @@ export async function stage(
 		);
 		if (canvas.width !== w || canvas.height !== h) r.setSize(w, h, false);
 		quality.setAttribute("aria-pressed", String(ultra));
-		quality.title = w + " × " + h;
+		quality.title = `${w} × ${h}`;
 	}
 	function size() {
 		resizeBuffer();
@@ -389,7 +389,7 @@ export async function stage(
 		dais.visible = u > 0.245;
 		royal(u, t);
 		toss(cam.position.z, ceremonyTime, reduced.matches);
-		innerCourt(u);
+		innerCourt(u, cam.position.z);
 		lantern.intensity =
 			(14 + 0.9 * Math.sin(t * 4.31)) *
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
