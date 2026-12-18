@@ -81,3 +81,15 @@ test("reconstructed heritage modules are named, compact, and decode without erro
 		assert.equal(mesh.primitives.reduce((acc,p)=>acc+json.accessors[p.indices].count/3,0),triangles[i],name);
 	}
 });
+import { bakeHeritageGeometry } from "./heritage-geometry.ts";
+test("world-space transforms preserve quantized meshopt geometry", () => {
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute("position",new THREE.BufferAttribute(new Int16Array([-32767,0,32767,32767,0,-32767]),3,true));
+	geometry.setAttribute("normal",new THREE.BufferAttribute(new Int8Array([0,127,0,0,127,0]),3,true));
+	const matrix = new THREE.Matrix4().makeScale(2,3,4).setPosition(12,8,-20);
+	const baked=bakeHeritageGeometry(geometry,matrix);
+	assert.deepEqual(Array.from(baked.getAttribute("position").array),[10,8,-16,14,8,-24]);
+	assert.deepEqual(Array.from(baked.getAttribute("normal").array),[0,1,0,0,1,0]);
+	assert.ok(baked.getAttribute("position").array instanceof Float32Array);
+	assert.ok(geometry.getAttribute("position").array instanceof Int16Array);
+});

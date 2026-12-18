@@ -1,4 +1,5 @@
 import * as T from "three";
+import { bakeHeritageGeometry } from "./heritage-geometry";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import kitUrl from "./assets/reconstruction/heritage-kit.meshopt.glb?url";
@@ -17,25 +18,7 @@ export async function loadHeritage(): Promise<HeritageKit> {
 		let source: T.Mesh | undefined;
 		root?.traverse((o) => { if (o instanceof T.Mesh) source = o; });
 		if (!source || Array.isArray(source.material)) throw new Error("Missing heritage module: " + name);
-		const geometry = source.geometry.clone();
-		// Meshopt quantizes position/normal attributes to integer arrays. Applying
-		// a world matrix in place would clamp transformed coordinates back into
-		// the quantized range, producing stretched or collapsed meshes.
-		for (const name of ["position", "normal", "tangent"]) {
-			const attr = geometry.getAttribute(name);
-			if (!attr) continue;
-			const values = new Float32Array(attr.count * attr.itemSize);
-			for (let i = 0; i < attr.count; i++) {
-				values[i * attr.itemSize] = attr.getX(i);
-				values[i * attr.itemSize + 1] = attr.getY(i);
-				values[i * attr.itemSize + 2] = attr.getZ(i);
-				if (attr.itemSize === 4) values[i * attr.itemSize + 3] = attr.getW(i);
-			}
-			geometry.setAttribute(name, new T.BufferAttribute(values, attr.itemSize));
-		}
-		geometry.applyMatrix4(source.matrixWorld);
-		geometry.computeBoundingBox();
-		geometry.computeBoundingSphere();
+		const geometry = bakeHeritageGeometry(source.geometry, source.matrixWorld);
 		const material = source.material as T.MeshStandardMaterial;
 		const mesh = new T.Mesh(geometry, material);
 		mesh.name = name;
