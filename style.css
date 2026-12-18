@@ -262,6 +262,7 @@ textarea {
 		transition: none;
 	}
 }
+
 [data-page="2"] section {
 	margin-bottom: 0;
 }
@@ -682,7 +683,7 @@ body[data-page="6"] .paper p:lang(ta) {
 .paper button:focus-visible {
 	outline: 2px solid #89242c;
 }
-.paper > div:not(.crest):not([role]) {
+.paper > div:not(.crest):not([role]):not(.invite-families):not(.invite-events):not(.invite-venue):not(.invite-actions) {
 	margin: 12px 1% 0;
 	border-top: 1px solid #a5693388;
 	display: flex;
@@ -756,7 +757,7 @@ body[data-page="6"] .paper button {
 	.paper {
 		padding: 16px 12px 12px;
 	}
-	.paper > div:not(.crest):not([role]) {
+	.paper > div:not(.crest):not([role]):not(.invite-families):not(.invite-events):not(.invite-venue):not(.invite-actions) {
 		margin-top: 4px;
 	}
 }
@@ -1007,4 +1008,318 @@ body.cinema-loading.scene-ready canvas {
 	.load-emblem span {
 		animation: none;
 	}
+}
+
+
+/* Invitation-led art direction: silk crimson, heirloom gold, warm ivory. */
+:root {
+	--silk: #641323;
+	--silk-shadow: #350913;
+	--foil: #d9ad68;
+	--ivory: #f2e5d8;
+}
+button,
+a {
+	transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease, transform 220ms ease;
+}
+button:focus-visible,
+a:focus-visible {
+	outline: 1px solid #f0d39b;
+	outline-offset: 4px;
+}
+#film {
+	background: linear-gradient(180deg, #210b13a6 0%, transparent 16%, transparent 52%, #1b0810a8 88%, #18070eef 100%);
+}
+header button,
+footer button {
+	font-family: "Cormorant Garamond", Georgia, serif;
+	font-size: 16px;
+	letter-spacing: 0.035em;
+}
+#skip,
+#advance {
+	text-shadow: 0 1px 9px #16050b;
+}
+#place,
+small {
+	color: #f1d7a7;
+}
+#line {
+	background: linear-gradient(90deg, #a5673c, #f1d99e 55%, #b88149);
+	box-shadow: 0 0 14px #e3b86d70;
+}
+[data-page="0"] #film {
+	background: linear-gradient(180deg, #230911a0 0%, transparent 18%, transparent 48%, #2a0b16b8 69%, #240711f5 100%);
+}
+[data-page="0"] h1 {
+	font-size: clamp(56px, 10vmin, 132px);
+	letter-spacing: -0.025em;
+	text-shadow: 0 5px 28px #20030b, 0 1px 1px #fff2d9a0;
+}
+[data-page="0"] section:before {
+	content: "❧  ✦  ❧";
+	color: #e9c580;
+	font-size: 21px;
+	text-shadow: 0 0 18px #ffcb756e;
+}
+[data-page="0"] small {
+	color: #f3d8a4;
+}
+[data-page="0"] #advance {
+	background: #45101cb3;
+	border-color: #e2bf83;
+	box-shadow: 0 8px 34px #17050d70, inset 0 0 0 1px #fff1d520;
+}
+[data-page="0"] #advance:hover {
+	background: #6a1b2a;
+	transform: translateY(-2px);
+}
+
+/* The invitation is treated like the printed silk card, not an app panel. */
+body[data-page="6"] main {
+	padding: 28px clamp(16px, 5vw, 72px);
+	background: radial-gradient(ellipse at 70% 54%, #31091446, transparent 62%), linear-gradient(90deg, #10070c18, #1a080fa8 53%, #14070c9c);
+}
+body[data-page="6"] header,
+body[data-page="6"] footer {
+	padding-block: 1vh;
+}
+body[data-page="6"] section {
+	width: min(100%, 680px);
+	filter: drop-shadow(0 22px 38px #15040bb0);
+}
+.paper {
+	position: relative;
+	padding: clamp(20px, 2.7vw, 34px) clamp(20px, 4vw, 46px) 20px;
+	color: var(--ivory);
+	background-color: #721627;
+	background-image:
+		radial-gradient(ellipse at 50% 0%, #a73b472b, transparent 48%),
+		repeating-linear-gradient(2deg, #ffffff05 0 1px, transparent 1px 4px),
+		repeating-linear-gradient(92deg, #20050c14 0 1px, transparent 1px 5px),
+		linear-gradient(115deg, #4f101e, #781a2b 44%, #5b111f 100%);
+	box-shadow: inset 0 0 38px #27060e70, inset 0 0 0 1px #e7c38642;
+	outline: 1px solid #dbb36e;
+	outline-offset: -10px;
+}
+.paper::before,
+.paper::after {
+	content: "✦  ❧  ✦";
+	position: absolute;
+	left: 50%;
+	transform: translateX(-50%);
+	color: #e0b75f;
+	font: 17px/1 Georgia, serif;
+	letter-spacing: 0.65em;
+	white-space: nowrap;
+	text-shadow: 0 0 12px #f5d48b54;
+}
+.paper::before { top: 18px; }
+.paper::after { bottom: 13px; }
+.crest {
+	position: relative;
+	margin: 0 auto 15px;
+	color: #e8c374;
+	font-size: 23px;
+	letter-spacing: 0.3em;
+}
+body[data-page="6"] .paper h1 {
+	margin: 8px auto 12px;
+	color: #f3d286;
+	font: italic 500 clamp(46px, 7.2vw, 76px)/1 "Cormorant Garamond", Georgia, serif;
+	letter-spacing: -0.035em;
+	text-shadow: 0 2px 16px #26060b;
+}
+body[data-page="6"] .paper > small {
+	display: block;
+	max-width: 480px;
+	margin: 8px auto;
+	color: #f0dfd0;
+	font: 500 11px/1.8 "Cormorant Garamond", Georgia, serif;
+	letter-spacing: 0.13em;
+}
+.invite-families {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 12px;
+	margin: 12px auto 14px;
+	padding: 8px 0;
+	border-top: 1px solid #d5ac6a6b;
+	border-bottom: 1px solid #d5ac6a6b;
+}
+.invite-families > div { min-width: 0; }
+.invite-families small {
+	display: block;
+	margin-bottom: 3px;
+	color: #e0b873 !important;
+	font: 500 9px/1.4 Arial, sans-serif !important;
+	letter-spacing: 0.12em !important;
+}
+body[data-page="6"] .invite-families p {
+	margin: 0;
+	color: #f0dfd0;
+	font: 500 15px/1.35 "Cormorant Garamond", Georgia, serif;
+}
+.invite-families i {
+	color: #e1bd7b;
+	font-style: normal;
+}
+body[data-page="6"] .invite-blessing {
+	max-width: 480px;
+	margin: 12px auto 14px;
+	color: #f4e6da;
+	font: 400 16px/1.3 "Cormorant Garamond", Georgia, serif;
+}
+.invite-events {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 12px;
+	margin: 14px 0 12px;
+}
+.invite-event {
+	padding: 11px 8px 12px;
+	border-top: 1px solid #d9b373;
+	border-bottom: 1px solid #d9b37370;
+	background: linear-gradient(90deg, transparent, #28071024, transparent);
+	transition: background 220ms ease, transform 220ms ease;
+}
+.invite-event.selected {
+	background: linear-gradient(110deg, #3d0b15a3, #8f2e3450, #3d0b15a3);
+	transform: translateY(-2px);
+}
+.paper .invite-event button {
+	min-height: auto;
+	padding: 2px 6px 5px;
+	color: #edcc8a;
+	font: italic 500 21px/1.2 "Cormorant Garamond", Georgia, serif;
+}
+.invite-event strong,
+.invite-event span {
+	display: block;
+	color: #f6e9dc;
+	font-family: "Cormorant Garamond", Georgia, serif;
+}
+.invite-event strong {
+	font-size: 17px;
+	font-weight: 500;
+}
+.invite-event span {
+	margin-top: 2px;
+	color: #e1c8b3;
+	font-size: 14px;
+}
+.invite-venue {
+	margin: 10px auto 0;
+	padding: 0 10px;
+	display: block;
+}
+.invite-venue > span {
+	display: block;
+	color: #eac67e;
+	font-size: 24px;
+	line-height: 1.2;
+}
+.invite-venue strong {
+	color: #f1d08d;
+	font: 500 24px/1.2 "Cormorant Garamond", Georgia, serif;
+}
+body[data-page="6"] .invite-venue p {
+	max-width: 450px;
+	margin: 3px auto 0;
+	color: #f2e2d5;
+	font: 400 14px/1.25 "Cormorant Garamond", Georgia, serif;
+}
+.paper .invite-venue a {
+	display: inline-block;
+	min-height: 34px;
+	padding: 6px;
+	color: #efcf8f;
+	font: 500 14px/1.3 "Cormorant Garamond", Georgia, serif;
+	text-decoration: underline;
+	text-decoration-color: #cda76e88;
+	text-underline-offset: 4px;
+}
+.paper .invite-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	margin: 12px auto 5px;
+	padding-top: 9px;
+	border-top: 1px solid #d5ac6a6b;
+}
+.paper .invite-actions button {
+	min-height: 40px;
+	padding: 8px 12px;
+	border: 1px solid #ddb66e8c;
+	border-radius: 2px;
+	color: #f3dcae;
+	font: 500 13px/1.2 "Cormorant Garamond", Georgia, serif;
+}
+.paper .invite-actions button:hover {
+	background: #f2d79b19;
+	border-color: #f2d79b;
+}
+.invite-signoff {
+	margin-top: 11px !important;
+	color: #e7c58d !important;
+	font-size: 10px !important;
+	letter-spacing: 0.12em !important;
+}
+.rod {
+	background-color: #66300e;
+	box-shadow: 0 5px 13px #1b060ac7;
+}
+
+/* Loader details echo the gold foil and restrained lettering of the card. */
+#loading::before {
+	background:
+		radial-gradient(ellipse at 50% 45%, #8a2935 0, #5a1221 42%, #2c0913 100%),
+		repeating-linear-gradient(3deg, #ffffff06 0 1px, transparent 1px 5px);
+}
+.load-top small {
+	color: #f2d28e;
+	font-style: italic;
+	letter-spacing: 0.075em;
+}
+.load-top small i {
+	color: #d4ac68;
+	font-size: 0.7em;
+	font-style: normal;
+}
+.load-top > div {
+	color: #f0e0d3;
+	font-family: "Cormorant Garamond", Georgia, serif;
+	font-size: 10px;
+	letter-spacing: 0.22em;
+}
+.load-emblem i {
+	border-color: #d6b374a8;
+	border-right-color: #f2d28e;
+}
+.load-emblem b {
+	background: repeating-conic-gradient(from 0deg, #e6c68b99 0deg 1deg, transparent 1deg 30deg);
+}
+.load-emblem span {
+	background: radial-gradient(circle, #fff1ce 0, #e6b86e 35%, #ba563d 70%, transparent 100%);
+}
+#progress-label { color: #ead7bf; }
+#progress-track { background: #eddcb733; }
+#progress-track i { background: linear-gradient(90deg, #a34737, #f1d293); }
+
+@media (max-width: 650px) {
+	body[data-page="6"] main { padding: 18px 14px 24px; }
+	.paper { padding: 20px 16px 15px; }
+	.invite-families { gap: 8px; }
+	body[data-page="6"] .invite-families p { font-size: 13px; }
+	body[data-page="6"] .paper h1 { font-size: clamp(48px, 13vw, 64px); }
+	body[data-page="6"] .paper > small { font-size: 10px; }
+	body[data-page="6"] .invite-blessing { margin: 9px auto 11px; font-size: 16px; }
+	.invite-event strong { font-size: 15px; }
+	.invite-event span { font-size: 12px; }
+	.paper .invite-actions button { flex: 1 1 43%; }
+	.invite-venue { margin-top: 7px; }
+	.invite-families { margin-block: 8px 10px; padding-block: 7px; }
+	.invite-events { gap: 8px; margin-block: 10px 9px; }
 }

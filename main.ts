@@ -10,6 +10,7 @@ import {
 	memories,
 	names,
 	family,
+	parents,
 	events,
 	venue,
 	map,
@@ -130,7 +131,10 @@ get("#sound").onclick = () => {
 };
 const date = (i: number) =>
 	new Date(events[i].date + "T12:00").toLocaleDateString(t("en-IN", "ta-IN"), {
-		dateStyle: "long",
+		weekday: "long",
+		day: "numeric",
+		month: "long",
+		year: "numeric",
 	});
 const stops = [0, 0.106, 0.25, 0.39, 0.57, 0.72, 0.82, 0.972];
 const ranges = [0, 0.09, 0.21, 0.31, 0.47, 0.65, 0.76, 0.89];
@@ -166,15 +170,14 @@ function render() {
 					: page === 6
 						? t("Light a lamp ↓", "விளக்கேற்ற ↓")
 						: t("Continue ↓", "தொடர ↓");
-	const event = events[e];
 	const body = [
-		`<small>${t("A Royal Wedding", "திருமண அழைப்பிதழ்")}</small><h1>${t("Thirunaal", "திருநாள்")}</h1><small>${date(1)}</small>`,
+		`<small>${t("Together with their families", "குடும்பத்தினருடன்")}</small><h1>${names[l]}</h1><small>${t("7 & 8 February 2027 · Chennai", "7 & 8 பிப்ரவரி 2027 · சென்னை")}</small>`,
 		"",
 		`<h1>${t("Vanakkam", "வணக்கம்")}</h1>`,
 		"",
 		`<small>${t("Together with our families", "எங்கள் குடும்பங்களுடன்")}</small><h1>${names[l]}</h1>`,
 		`<small>${family[l]}</small><p>${t("With your blessings, we begin our life together.", "எங்கள் திருமணத்திற்கு அன்புடன் அழைக்கிறோம்.")}</p>`,
-		`<small>${family[l]}</small><h1>${names[l]}</h1>${events.map((x, i) => `<button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button>`).join("")}<p>${date(e)} · ${event.time} – ${event.end} IST<br>${venue[l]}</p>${map ? `<a href="${map}">↗ ${venue[l]}</a>` : t("Sample venue · Directions unavailable", "மாதிரி இடம் · வழித்தடம் இல்லை")}<div>${btn("calendar", t("Add to calendar", "நாட்காட்டி"))}${btn("share", t("Share invite", "பகிரவும்"))}${btn("story", t("Our story", "நம் கதை"))}</div>`,
+		`<small>${t("We warmly invite you to join us in celebrating and blessing the wedding of", "எங்கள் திருமண விழாவில் கலந்து கொண்டு மணமக்களை வாழ்த்த அன்புடன் அழைக்கிறோம்")}</small><h1>${names[l]}</h1><div class="invite-families"><div><small>${t("Groom's family", "மணமகன் குடும்பம்")}</small><p>${parents[l][0]}</p></div><i aria-hidden="true">✦</i><div><small>${t("Bride's family", "மணமகள் குடும்பம்")}</small><p>${parents[l][1]}</p></div></div><p class="invite-blessing">${t("Your gracious presence, love and blessings will make the occasion truly special.", "தங்களின் அன்பான வருகையும் ஆசியும் இவ்விழாவை சிறப்பாக்கும்.")}</p><div class="invite-events">${events.map((x, i) => `<article class="invite-event${i === e ? " selected" : ""}"><button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button><strong>${date(i)}</strong><span>${x.displayTime[l]}</span></article>`).join("")}</div><div class="invite-venue"><span aria-hidden="true">⌖</span><strong>KSB Royal Palace</strong><p>${t("Kundrathur Main Road, Kolacheri, Tamil Nadu – 600069", "குன்றத்தூர் மெயின் ரோடு, கொலச்சேரி, தமிழ்நாடு – 600069")}</p><a href="${map}" target="_blank" rel="noreferrer">${t("Open venue directions ↗", "இடத்திற்கான வழியைப் பார்க்க ↗")}</a></div><div class="invite-actions">${btn("calendar", t("Add selected date to calendar", "தேர்ந்தெடுத்த நாளைச் சேமிக்க"))}${btn("share", t("Share invitation", "அழைப்பைப் பகிரவும்"))}</div>`,
 		`<h1>${lit ? t("Nandri", "நன்றி") : titles[7]}</h1>${lit ? `<p>${t("Your light joins ours.", "உங்கள் ஒளி எங்களுடன் இணைகிறது.")}</p>` : `<label>${t("Your wish for us (optional)", "உங்கள் வாழ்த்து (விருப்பம்)")}<textarea maxlength="500"></textarea></label><div>${t("Saved only on this device.", "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.")}</div>`}`,
 	];
 	const opening = page === 6 && !main.querySelector(".paper");
@@ -331,7 +334,7 @@ document.addEventListener("click", async (ev) => {
 			const text = [
 				names[l],
 				date(e),
-				events[e].time + " IST",
+					events[e].displayTime[l],
 				venue[l],
 				location.protocol === "file:" ? "" : location.href,
 			].join(" ");

@@ -1,11 +1,11 @@
 # Thirunaal — cinematic family wedding invitation
 
-Original creative project, inspired by the ambition of immersive Three.js wedding experiences, not a recreation of another creator's site or assets.
+Original creative project for Akash and Kavya's February 2027 wedding invitation. It is an original interpretation of the supplied printed invite, not a recreation of another creator's site or assets.
 
 ## Product goal
 Build a genuinely interactive, visually extraordinary South Indian wedding invitation, hosted as a static GitHub Pages project. Make a downloadable standalone HTML preview as well. The experience should feel like a thoughtfully directed short film that the guest can explore. Prioritize actual visual quality, emotion, usability, and performance over feature counts.
 
-All bride/groom names, dates, family details, locations, and photos are placeholders until the family provides and explicitly approves publication. This repository is public. Do not commit real personal information, credentials, guest replies, private photos, or API keys. Use only original assets or properly licensed assets with attribution. No paid services.
+The couple, family, ceremony, and venue details in `content.ts` are transcribed from the invitation provided for this project. The hanging gallery photos are illustrative samples; replace them with couple-approved photographs before sharing. This repository is public. Do not commit credentials, guest replies, other private photos, or API keys. Use only original assets or properly licensed assets with attribution. No paid services.
 
 ## Art direction
 - Original setting: an elegant heritage courtyard at blue hour, carved timber doorway, jasmine and silk textiles, warm brass lights, calm water and a lotus garden, followed by a sunlit mandapam. Not the reference creator's temple tour, layout, couple, or assets.
@@ -47,7 +47,7 @@ For browser checks install Python Playwright and Chromium or set CHROME to the e
 
 ## Experience and customization
 
-Scroll, swipe or use the left and right arrows to follow the camera. Escape jumps to the invitation. The footer advances one scene. Open Our story for the optional memories. Enable sound for a synthesized drone. Select an event before exporting or sharing. Dates use local Indian wall time. Edit the bilingual text arrays, contacts, sample venue, trusted map URL and two events in content.ts (reception followed by wedding). Use plain trusted text only. Update the document title in index.html if needed. The gallery expects three equal horizontal panels in story.webp. No real family data is included.
+Scroll, swipe or use the left and right arrows to follow the camera. Escape jumps to the invitation. The footer advances one scene. Open Our story for the optional memories. Enable sound for a synthesized drone. Select an event before exporting or sharing. Dates use Indian Standard Time. Edit the bilingual copy, parent names, venue search link, and two ceremony entries in `content.ts` (reception followed by muhurtham). Use plain trusted text only. Update the document title and description in `index.html` if needed. Replace the three sample photos and their captions before sharing a personalized gallery.
 
 main.ts owns accessible HTML, audio and chapter state. The latest nonempty wish replaces thirunaal-wish in localStorage on this browser. No network submission. A future opt-in service could accept POST /blessings with JSON {message, consent:true}, validate length and consent, rate limit and return 201 only after storage. Obtain approval before connecting it.
 

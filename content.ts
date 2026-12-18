@@ -1,21 +1,38 @@
-export const names = ["Meera & Kavin", "மீரா & கவின்"],
-	family = ["The Raman & Sundar families", "ராமன் மற்றும் சுந்தர் குடும்பங்கள்"],
-	venue = ["Malligai Illam, Chennai", "மல்லிகை இல்லம், சென்னை"],
-	map = "";
+export const names = ["Akash & Kavya", "ஆகாஷ் & காவ்யா"],
+	family = ["The families of Akash & Kavya", "ஆகாஷ் மற்றும் காவ்யாவின் குடும்பத்தினர்"],
+	venue = [
+		"KSB Royal Palace, Kundrathur Main Road, Kolacheri, Tamil Nadu – 600069",
+		"KSB ராயல் பேலஸ், குன்றத்தூர் மெயின் ரோடு, கொலச்சேரி, தமிழ்நாடு – 600069",
+	],
+	map = "https://www.google.com/maps/search/?api=1&query=KSB+Royal+Palace%2C+Kundrathur+Main+Road%2C+Kolacheri%2C+Tamil+Nadu+600069",
+	parents = [
+		[
+			"Son of Smt. G. Chitra & Sri T. Ganesh",
+			"Daughter of Smt. S. Padmapriya & C.S. Sridhar",
+		],
+		[
+			"திருமதி G. சித்ரா மற்றும் திரு T. கணேஷ் அவர்களின் மகன்",
+			"திருமதி S. பத்மப்ரியா மற்றும் C. S. ஸ்ரீதர் அவர்களின் மகள்",
+		],
+	];
+
 export const events = [
 	{
 		title: ["Reception", "வரவேற்பு"],
-		date: "2027-02-13",
+		date: "2027-02-07",
 		time: "18:30",
-		end: "21:00",
+		end: "",
+		displayTime: ["6:30 PM onwards", "மாலை 6:30 மணி முதல்"],
 	},
 	{
 		title: ["Muhurtham", "முகூர்த்தம்"],
-		date: "2027-02-14",
-		time: "07:30",
-		end: "09:00",
+		date: "2027-02-08",
+		time: "09:00",
+		end: "10:30",
+		displayTime: ["9:00–10:30 AM", "காலை 9:00–10:30 மணி"],
 	},
 ];
+
 export const memories = [
 	[
 		"Beneath the maala",
@@ -36,6 +53,7 @@ export const memories = [
 		"குடும்பத்தினர் கூடவும் விளக்குகள் ஏற்றப்படவும் முன் பகிர்ந்த ஒரு பார்வை.",
 	],
 ];
+
 export function calendar(i: number) {
 	const e = events[i],
 		stamp = (t: string) => (e.date + "T" + t + "00").replace(/[-:]/g, "");
@@ -47,7 +65,7 @@ export function calendar(i: number) {
 		"UID:" + stamp(e.time) + "@thirunaal.example",
 		"DTSTAMP:" + new Date().toISOString().replace(/[-:]|\.\d+/g, ""),
 		"DTSTART;TZID=Asia/Kolkata:" + stamp(e.time),
-		"DTEND;TZID=Asia/Kolkata:" + stamp(e.end),
+		...(e.end ? ["DTEND;TZID=Asia/Kolkata:" + stamp(e.end)] : []),
 		"SUMMARY:" + names[0] + " - " + e.title[0],
 		"LOCATION:" + venue[0].replaceAll(",", "\\,"),
 		"END:VEVENT",
