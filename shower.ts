@@ -51,6 +51,8 @@ export function shower(scene: T.Scene) {
 	});
 	const launches = Array(12).fill(-100);
 	let previous = 76;
+	let lastUpdate = -Infinity;
+	const settled = new Int8Array(mesh.count).fill(-1);
 	return (z: number, t: number, still: boolean) => {
 		mesh.visible = z > 25 && z < 72;
 		if (!mesh.visible) {
@@ -65,19 +67,32 @@ export function shower(scene: T.Scene) {
 				z < previous &&
 				(previous - z > distance + 10 || t - launches[j] > 2.8)
 			)
+				{
 				launches[j] = t - (distance < 6 ? 0.58 : 0.05);
+				settled.fill(-1, j * 100, (j + 1) * 100);
+			}
 		}
 		previous = z;
+		if (!still && t - lastUpdate < 1 / 30) return;
+		lastUpdate = t;
+		let changed = false;
 		data.forEach(({ side, z: base, delay, lift, reach, phase, r, spin }, i) => {
 			const row = Math.floor(i / 100);
 			const age = still || i % 5 === 0 ? 4 : (t - launches[row]) * 0.84 - delay;
 			if (age < 0 || (launches[row] === -100 && !still && i % 5 !== 0)) {
-				mesh.setMatrixAt(i, hidden);
+				if (settled[i] !== 0) {
+					mesh.setMatrixAt(i, hidden);
+					settled[i] = 0;
+					changed = true;
+				}
 				return;
 			}
 			const peak = Math.sqrt((lift - 1.04) / 4.9),
 				fall = 0.94 + lift * 0.16 + 0.28 * Math.sin(phase),
 				duration = peak + fall;
+			if (age >= duration && settled[i] === 1) return;
+			settled[i] = age >= duration ? 1 : -1;
+			changed = true;
 			const a = Math.min(age, duration),
 				f = a / duration,
 				air = 1 - T.MathUtils.smoothstep(f, 0.83, 1);
@@ -102,7 +117,7 @@ export function shower(scene: T.Scene) {
 			o.updateMatrix();
 			mesh.setMatrixAt(i, o.matrix);
 		});
-		mesh.instanceMatrix.needsUpdate = true;
+		if (changed) mesh.instanceMatrix.needsUpdate = true;
 	};
 }
 const hidden = new T.Matrix4().makeTranslation(0, -32, 0);
