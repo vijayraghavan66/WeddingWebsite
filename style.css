@@ -7,7 +7,7 @@ html {
 }
 body {
 	margin: 0;
-	height: 1150vh;
+	height: 100%;
 	color: #fff6dc;
 	font:
 		14px / 1.5 Arial,
@@ -16,7 +16,7 @@ body {
 	text-align: center;
 }
 canvas,
-#film {
+#journey {
 	position: fixed;
 	inset: 0;
 	width: 100%;
@@ -270,7 +270,7 @@ dialog p {
 }
 /* Portrait framing and safe areas */
 body {
-	height: 990svh;
+	overflow: hidden;
 	overscroll-behavior-y: none;
 }
 #film {
@@ -667,4 +667,34 @@ body:has(canvas[hidden]) #quality {
 	#sound {
 		padding-inline: 4px;
 	}
+}
+
+html,
+body {
+	height: 100%;
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+#journey {
+	overflow-x: hidden;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	height: 100dvh;
+}
+#journey::-webkit-scrollbar {
+	display: none;
+}
+#journey::after {
+	display: block;
+	content: "";
+	height: 890svh;
+}
+#film {
+	position: sticky;
+	top: 0;
+	width: 100%;
+}
+body:has(dialog[open]) #journey {
+	overflow: hidden;
 }

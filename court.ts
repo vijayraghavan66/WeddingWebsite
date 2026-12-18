@@ -19,13 +19,31 @@ export function courtyard(
 	pond.rotation.x = -Math.PI / 2;
 	pond.position.y = -1.65;
 	group.add(pond);
+	// The projected reflection is independent of the ripple shader.
+	const refresh = pond.onBeforeRender.bind(pond);
+	const view = new T.Matrix4(),
+		projection = new T.Matrix4();
+	let sampled = -1;
+	pond.onBeforeRender = (renderer, world, camera, geo, mat, batch) => {
+		if (
+			clock.value !== 0 &&
+			clock.value - sampled < 0.18 &&
+			view.equals(camera.matrixWorld) &&
+			projection.equals(camera.projectionMatrix)
+		)
+			return;
+		view.copy(camera.matrixWorld);
+		projection.copy(camera.projectionMatrix);
+		sampled = clock.value;
+		refresh(renderer, world, camera, geo, mat, batch);
+	};
 	const water = pond.material as T.ShaderMaterial;
 	water.uniforms.time = clock;
 	water.fragmentShader =
 		"uniform float time;\n" +
 		water.fragmentShader.replace(
 			"texture2DProj( tDiffuse, vUv )",
-			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0015,.005)*sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time))`,
+			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0018,.0038)*(sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time)+.32*sin(dot(vUv.xy/vUv.w,vec2(79.,577.))-time*1.4)))`,
 		);
 	const sun = new T.DirectionalLight(0xffc184, 3.55);
 	sun.position.set(-39, 25, -33);
@@ -44,7 +62,7 @@ export function courtyard(
 	sun.shadow.bias = -0.00025;
 	sun.shadow.autoUpdate = false;
 	sun.shadow.needsUpdate = true;
-	group.add(sun);
+	scene.add(sun);
 	const wood = 0x512314,
 		gold = 0xbd792d;
 	function turned(points: number[][]) {
@@ -246,5 +264,14 @@ export function courtyard(
 		mesh.receiveShadow = true;
 		group.add(mesh);
 	}
-	return group;
+	let entered = false;
+	return (u: number) => {
+		group.visible = u > 0.25;
+		pond.visible = u > 0.266;
+		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
+		if (group.visible && !entered) {
+			sun.shadow.needsUpdate = true;
+			entered = true;
+		}
+	};
 }

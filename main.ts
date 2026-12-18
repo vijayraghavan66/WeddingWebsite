@@ -13,6 +13,7 @@ import {
 } from "./content";
 const get = (s: string) =>
 	document.querySelector<HTMLElement>(s) as HTMLElement;
+const journey = get("#journey");
 const main = get("main"),
 	canvas = document.querySelector("canvas") as HTMLCanvasElement;
 let play: ReturnType<typeof stage> | undefined;
@@ -173,8 +174,8 @@ function sync() {
 		1,
 		Math.max(
 			0,
-			scrollY /
-				Math.max(1, document.documentElement.scrollHeight - innerHeight),
+			journey.scrollTop /
+				Math.max(1, journey.scrollHeight - journey.clientHeight),
 		),
 	);
 	let i = 0;
@@ -189,13 +190,21 @@ function sync() {
 	play?.(u, lit);
 }
 function go(i: number) {
-	window.scrollTo({
-		top: stops[i] * (document.documentElement.scrollHeight - innerHeight),
+	journey.scrollTo({
+		top: stops[i] * (journey.scrollHeight - journey.clientHeight),
 		behavior: reduced.matches ? "instant" : "smooth",
 	});
 }
-addEventListener("scroll", sync, { passive: true });
-addEventListener("resize", sync);
+journey.addEventListener("scroll", sync, { passive: true });
+let previousRange = journey.scrollHeight - journey.clientHeight;
+addEventListener("resize", () => {
+	const range = journey.scrollHeight - journey.clientHeight;
+	if (range !== previousRange) {
+		previousRange = range;
+		journey.scrollTop = progress * range;
+	}
+	sync();
+});
 document.addEventListener("click", async (ev) => {
 	const b = (ev.target as HTMLElement).closest("button");
 	if (!b) return;
@@ -277,11 +286,20 @@ document.addEventListener("click", async (ev) => {
 });
 document.onkeydown = (ev) => {
 	if (document.querySelector("dialog[open]")) return;
-	if (document.querySelector("dialog[open]")) return;
 	if (ev.target instanceof HTMLTextAreaElement || ev.altKey || ev.metaKey)
 		return;
-	if (ev.key === "ArrowLeft") go(Math.max(0, page - 1));
-	if (ev.key === "ArrowRight") go(Math.min(7, page + 1));
+	if (ev.ctrlKey || ev.shiftKey) return;
+	const step = ["ArrowDown", "ArrowRight", "PageDown"].includes(ev.key)
+		? 1
+		: ["ArrowUp", "ArrowLeft", "PageUp"].includes(ev.key)
+			? -1
+			: 0;
+	if (step || ev.key === "Home" || ev.key === "End") {
+		ev.preventDefault();
+		go(
+			step ? Math.min(7, Math.max(0, page + step)) : ev.key === "Home" ? 0 : 7,
+		);
+	}
 	if (ev.key === "Escape") go(6);
 };
 render();

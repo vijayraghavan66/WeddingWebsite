@@ -1,7 +1,7 @@
 import * as T from "three";
 // Nested lotus whorls, beaded halo and fluted spandrels cut into one relief.
-export function relief(variant: number) {
-	const geo = new T.PlaneGeometry(2, 2, 38, 38),
+export function relief(variant: number, segments = 38) {
+	const geo = new T.PlaneGeometry(2, 2, segments, segments),
 		p = geo.attributes.position;
 	const colors = [];
 	for (let i = 0; i < p.count; i++) {

@@ -78,3 +78,9 @@ The approach now stays near eye level. The lotus relief meshes in relief.ts use 
 ### Invitation scroll and floral details
 
 At the invitation chapter, the DOM invitation unfurls between two rollers. The animation runs once on entry. Changing events or language keeps the sheet open. Reduced motion opens it immediately. Paper text and controls remain accessible when WebGL is unavailable. The garlands use instanced petal geometry from blossom.ts. The distant tower has a separate sculpted facade, fluted crest and projecting niches. The design is fictional and stylized.
+
+### Scrolling and performance
+
+The outer document stays fixed. The internal journey uses native momentum scrolling, a sticky viewport, and a single damped camera target. Use swipe, mouse wheel, chapter buttons, arrows, Page Up/Down, Home or End. Pinch zoom remains available. Reduced motion uses chapter stops. Render resolution remains independent of frame time.
+
+Run python input.py for isolated input and scroll containment checks, and python motion.py dist/index.html for the WebGL benchmark. Set CHROME to override the Playwright browser path. The benchmark prints chapter, mean frame interval in ms over six requestAnimationFrame intervals, approximate draw calls and triangle submissions per interval including shadow and reflection passes. These are short software-renderer samples and are not predictions of phone FPS. The geometry changes retain detailed near carvings and use a lower tessellation for the distant tower, plus instanced hardware and small trim. The pond reuses a reflection for up to 180 ms when stationary while ripples continue.

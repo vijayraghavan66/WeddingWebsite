@@ -18,8 +18,10 @@ export function stage(canvas: HTMLCanvasElement) {
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.16;
-	temple(scene);
-	mandapam(scene);
+	const architecture = temple(scene);
+	const dais = new T.Group();
+	scene.add(dais);
+	mandapam(dais);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
@@ -35,6 +37,8 @@ export function stage(canvas: HTMLCanvasElement) {
 				metalness: 0.54,
 				roughness: 0.32,
 			});
+		const rail = new T.BoxGeometry();
+		const hardware: T.Matrix4[] = [];
 		function slab(
 			x: number,
 			y: number,
@@ -44,6 +48,12 @@ export function stage(canvas: HTMLCanvasElement) {
 			d: number,
 			mat: T.Material,
 		) {
+			if (mat === metal) {
+				hardware.push(
+					new T.Matrix4().makeScale(w, h, d).setPosition(-side * x, y, z),
+				);
+				return;
+			}
 			const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat);
 			m.position.set(-side * x, y, z);
 			pivot.add(m);
@@ -53,12 +63,26 @@ export function stage(canvas: HTMLCanvasElement) {
 			slab(1.14, j * 1.03 + 0.1, 0.12, 2.28, 0.09, 0.12, metal);
 		for (let j = 0; j < 4; j++)
 			slab(0.1 + j * 0.69, 2.67, 0.11, 0.08, 5.34, 0.14, metal);
+		const rails = new T.InstancedMesh(rail, metal, hardware.length);
+		hardware.forEach((matrix, i) => {
+			rails.setMatrixAt(i, matrix);
+		});
+		const studs = new T.InstancedMesh(
+			new T.SphereGeometry(0.088, 16, 10),
+			metal,
+			15,
+		);
 		for (let j = 0; j < 5; j++)
-			for (let i = 0; i < 3; i++) {
-				const stud = new T.Mesh(new T.SphereGeometry(0.088, 16, 10), metal);
-				stud.position.set(-side * (0.45 + i * 0.69), 0.62 + j * 1.03, 0.16);
-				pivot.add(stud);
-			}
+			for (let i = 0; i < 3; i++)
+				studs.setMatrixAt(
+					j * 3 + i,
+					new T.Matrix4().makeTranslation(
+						-side * (0.45 + i * 0.69),
+						0.62 + j * 1.03,
+						0.16,
+					),
+				);
+		pivot.add(rails, studs);
 		carving(pivot, side);
 		return pivot;
 	});
@@ -97,7 +121,8 @@ export function stage(canvas: HTMLCanvasElement) {
 	);
 	fire.position.y = 0.52;
 	flame.position.y = 0.4;
-	lamp.add(fire, flame);
+	scene.add(fire);
+	lamp.add(flame);
 	const c = document.createElement("canvas");
 	c.width = c.height = 128;
 	const ctx = c.getContext("2d") as CanvasRenderingContext2D,
@@ -191,6 +216,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		].map((v) => new T.Vector3(...v)),
 	);
 	const travel = { u: 0 };
+	let target = 0;
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
 	const quality = document.getElementById("quality") as HTMLButtonElement;
 	const gl = r.getContext();
@@ -237,11 +263,14 @@ export function stage(canvas: HTMLCanvasElement) {
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u));
+		architecture(u);
+		dais.visible = u > 0.245;
 		royal(u, t);
 		toss(cam.position.z, ceremonyTime, reduced.matches);
-		innerCourt.visible = u > 0.244;
-		lantern.visible = u < 0.09;
-		lantern.intensity = 14 + 0.9 * Math.sin(t * 4.31);
+		innerCourt(u);
+		lantern.intensity =
+			(14 + 0.9 * Math.sin(t * 4.31)) *
+			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1));
 		fill.intensity = 3.2 - 2.85 * T.MathUtils.smoothstep(u, 0.17, 0.34);
 		world(t, u, lit);
 		r.toneMappingExposure =
@@ -251,34 +280,46 @@ export function stage(canvas: HTMLCanvasElement) {
 		doors.forEach((d, i) => {
 			d.rotation.y =
 				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.25, 0.309);
-			d.visible = u < 0.55;
+			d.visible = u < 0.36;
 		});
 		lamp.visible = u > 0.88 && lit;
 		lamp.position.set(0.15 * Math.sin(t), -1.64 + 0.04 * Math.sin(t * 2), 1.75);
 		flame.scale.set(0.068, 0.19 + 0.025 * Math.sin(t * 12), 0.068);
-		fire.intensity = 3 + Math.sin(t * 9) * 0.4;
-		for (let i = 0; i < 80; i++) {
-			obj.position.set(
-				7 * Math.sin(i * 34) + 0.45 * Math.sin(t + i),
-				6 - ((i * 7.73 + t * 0.48) % 12),
-				Math.cos(i * 78) * 4,
-			);
-			obj.rotation.set(i + t, i * 3 + t * 0.7, i);
-			obj.scale.set(0.045, 0.09, 0.012);
-			obj.updateMatrix();
-			petals.setMatrixAt(i, obj.matrix);
+		fire.position.copy(lamp.position);
+		fire.position.y += 0.52;
+		fire.intensity = lamp.visible ? 3 + Math.sin(t * 9) * 0.4 : 0;
+		petals.visible = u > 0.25;
+		if (petals.visible) {
+			for (let i = 0; i < 80; i++) {
+				obj.position.set(
+					7 * Math.sin(i * 34) + 0.45 * Math.sin(t + i),
+					6 - ((i * 7.73 + t * 0.48) % 12),
+					Math.cos(i * 78) * 4,
+				);
+				obj.rotation.set(i + t, i * 3 + t * 0.7, i);
+				obj.scale.set(0.045, 0.09, 0.012);
+				obj.updateMatrix();
+				petals.setMatrixAt(i, obj.matrix);
+			}
+			petals.instanceMatrix.needsUpdate = true;
 		}
-		petals.instanceMatrix.needsUpdate = true;
 		r.render(scene, cam);
 	}
 	function frame(ms: number) {
 		if (
 			reduced.matches ||
 			document.hidden ||
-			ms - last < (travel.u === 0 ? 32 : 14)
+			ms - last < (travel.u === target ? 31 : 12)
 		)
 			return;
-		ceremonyTime += Math.min(0.17, (ms - last) * 0.001);
+		const dt = Math.min(0.1, (ms - last) * 0.001);
+		// One damped camera update per frame even during high-frequency trackpad input.
+		const delta = target - travel.u;
+		travel.u =
+			Math.abs(delta) < 0.000025
+				? target
+				: gsap.utils.interpolate(travel.u, target, 1 - Math.exp(-dt * 15));
+		ceremonyTime += dt;
 		last = ms;
 		clock.value = ms * 0.001;
 		draw();
@@ -288,11 +329,11 @@ export function stage(canvas: HTMLCanvasElement) {
 	r.setAnimationLoop(frame);
 	return (u: number, on: boolean) => {
 		lit = on;
+		target = u;
 		if (reduced.matches) {
 			travel.u = u;
 			draw();
 			return;
 		}
-		gsap.to(travel, { u, duration: 0.48, ease: "power2.out", overwrite: true });
 	};
 }

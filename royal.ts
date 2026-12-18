@@ -9,6 +9,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		wine = 0x7d1024,
 		ivory = 0xffedbe;
 	const bloom = blossom();
+	const trimBead = new T.IcosahedronGeometry(1, 0);
 	const sphere = new T.SphereGeometry(1, 8, 5),
 		box = new T.BoxGeometry(),
 		shaft = new T.CylinderGeometry(1, 1, 1, 12),
@@ -58,6 +59,8 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		) {
 			obj.position.set(x, y, z);
 			obj.scale.set(w, h, d);
+			if (shape === sphere && Math.max(w, h, d) < 0.09 && c === gold)
+				shape = trimBead;
 			if (shape === sphere && c === ivory) {
 				shape = bloom;
 				rz = x * 42 + y * 37;
@@ -199,13 +202,13 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		function umbrella(x: number, y: number, z: number, k: number) {
 			part(shaft, gold, x, y - (y + 1.3) / 2, z, 0.04, y + 1.3, 0.04);
 			part(shade, wine, x, y, z, k, k, k);
-			part(sphere, gold, x, y + 0.95 * k, z, 0.1 * k, 0.21 * k, 0.1 * k);
+			part(trimBead, gold, x, y + 0.95 * k, z, 0.1 * k, 0.21 * k, 0.1 * k);
 			for (let i = 0; i < 64; i++) {
 				const a = (i * Math.PI) / 32,
 					dx = 1.39 * k * Math.cos(a),
 					dz = 1.39 * k * Math.sin(a);
 				part(
-					sphere,
+					trimBead,
 					gold,
 					x + dx,
 					y + 0.045 * k,
@@ -215,7 +218,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 					0.087 * k,
 				);
 				part(
-					sphere,
+					trimBead,
 					i % 2 ? gold : ivory,
 					x + dx,
 					y - 0.115 * k,
@@ -228,7 +231,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 					for (let j = 1; j < 12; j++) {
 						const u = j / 12;
 						part(
-							sphere,
+							trimBead,
 							gold,
 							x + dx * u,
 							y + k * (0.13 + 0.65 * (1 - u) ** 1.65),
@@ -454,12 +457,24 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 							bumpMap: grain,
 							bumpScale: 0.004,
 						});
-			const mesh = new T.InstancedMesh(geo, mat, items.length);
-			items.forEach(([m, c], i) => {
-				mesh.setMatrixAt(i, m);
-				mesh.setColorAt(i, new T.Color(c));
-			});
-			root.add(mesh);
+			// Separate arch and aisle batches so objects behind the guest leave the frustum.
+			const bands = new Map<number, typeof items>();
+			for (const item of items) {
+				const key =
+					zone === 0 && items.length > 150
+						? Math.floor(item[0].elements[14] / 10)
+						: 0;
+				if (!bands.has(key)) bands.set(key, []);
+				bands.get(key)?.push(item);
+			}
+			for (const batch of bands.values()) {
+				const mesh = new T.InstancedMesh(geo, mat, batch.length);
+				batch.forEach(([m, c], i) => {
+					mesh.setMatrixAt(i, m);
+					mesh.setColorAt(i, new T.Color(c));
+				});
+				root.add(mesh);
+			}
 		}
 	}
 	groups.forEach(build);

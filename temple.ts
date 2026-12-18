@@ -49,7 +49,8 @@ export function temple(scene: T.Scene) {
 		if (!batches.has(shape)) batches.set(shape, []);
 		batches.get(shape)?.push([m, color]);
 	}
-	const reliefs = [0, 1, 2].map(relief);
+	const reliefs = [0, 1, 2].map((v) => relief(v));
+	const distant = [0, 1, 2].map((v) => relief(v, 22));
 	const stone = 0x89868b,
 		red = 0x8e4837,
 		gold = 0xbb905d,
@@ -107,7 +108,7 @@ export function temple(scene: T.Scene) {
 								depth + 0.04,
 							);
 							put(
-								reliefs[(i + Math.abs(j)) % 3],
+								distant[(i + Math.abs(j)) % 3],
 								0xe9c9a8,
 								xx,
 								y + 0.84,
@@ -370,6 +371,9 @@ export function temple(scene: T.Scene) {
 			);
 		}
 	}
+	const frontCarvings = new T.Group(),
+		rearCarvings = new T.Group();
+	scene.add(frontCarvings, rearCarvings);
 	for (const [geo, instances] of batches) {
 		const zones = new Map<string, typeof instances>();
 		for (const entry of instances) {
@@ -380,7 +384,11 @@ export function temple(scene: T.Scene) {
 		}
 		for (const items of zones.values()) {
 			const mat = geo === flame ? new T.MeshBasicMaterial() : granite();
-			if (reliefs.includes(geo as T.PlaneGeometry)) mat.vertexColors = true;
+			if (
+				reliefs.includes(geo as T.PlaneGeometry) ||
+				distant.includes(geo as T.PlaneGeometry)
+			)
+				mat.vertexColors = true;
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {
 				mesh.setMatrixAt(i, m);
@@ -388,7 +396,14 @@ export function temple(scene: T.Scene) {
 			});
 			mesh.castShadow = geo !== flame;
 			mesh.receiveShadow = true;
-			scene.add(mesh);
+			if (mat.vertexColors) {
+				const front = items[0][0].elements[14] > 0;
+				(front ? frontCarvings : rearCarvings).add(mesh);
+			} else scene.add(mesh);
 		}
 	}
+	return (u: number) => {
+		frontCarvings.visible = u < 0.286;
+		rearCarvings.visible = u > 0.232;
+	};
 }

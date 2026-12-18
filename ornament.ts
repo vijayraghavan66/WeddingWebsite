@@ -75,7 +75,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.93,.49,.115),clamp(.85*stripe+.57*st
 		);
 	};
 }
-export function mandapam(scene: T.Scene) {
+export function mandapam(scene: T.Group) {
 	const sphere = new T.SphereGeometry(1, 7, 5),
 		groups = new Map<number, T.Matrix4[]>();
 	const brass = 0xffc566;
