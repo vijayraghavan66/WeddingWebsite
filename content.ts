@@ -1,5 +1,5 @@
-export const names = ["Akash & Kavya", "ஆகாஷ் & காவ்யா"],
-	family = ["The families of Akash & Kavya", "ஆகாஷ் மற்றும் காவ்யாவின் குடும்பத்தினர்"],
+export const names = ["Aakash & Kavya", "ஆகாஷ் & காவ்யா"],
+	family = ["The families of Aakash & Kavya", "ஆகாஷ் மற்றும் காவ்யாவின் குடும்பத்தினர்"],
 	venue = [
 		"KSB Royal Palace, Kundrathur Main Road, Kolacheri, Tamil Nadu – 600069",
 		"KSB ராயல் பேலஸ், குன்றத்தூர் மெயின் ரோடு, கொலச்சேரி, தமிழ்நாடு – 600069",

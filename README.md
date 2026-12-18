@@ -1,6 +1,6 @@
 # Thirunaal — cinematic family wedding invitation
 
-Original creative project for Akash and Kavya's February 2027 wedding invitation. It is an original interpretation of the supplied printed invite, not a recreation of another creator's site or assets.
+Original creative project for Aakash and Kavya's February 2027 wedding invitation. It is an original interpretation of the supplied printed invite, not a recreation of another creator's site or assets.
 
 ## Product goal
 Build a genuinely interactive, visually extraordinary South Indian wedding invitation, hosted as a static GitHub Pages project. Make a downloadable standalone HTML preview as well. The experience should feel like a thoughtfully directed short film that the guest can explore. Prioritize actual visual quality, emotion, usability, and performance over feature counts.
