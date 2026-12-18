@@ -12,7 +12,7 @@ export function courtyard(
 		textureWidth: res,
 		textureHeight: res,
 		multisample: 0,
-		color: 0x62667a,
+		color: 0x566a77,
 		clipBias: 0.001,
 	});
 	pond.rotation.x = -Math.PI / 2;
@@ -26,8 +26,8 @@ export function courtyard(
 			"texture2DProj( tDiffuse, vUv )",
 			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0015,.005)*sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time))`,
 		);
-	const sun = new T.DirectionalLight(0xffcf99, 2.2);
-	sun.position.set(-32, 38, 21);
+	const sun = new T.DirectionalLight(0xffc184, 3.55);
+	sun.position.set(-39, 25, -33);
 	sun.castShadow = true;
 	sun.shadow.mapSize.set(2048, 2048);
 	Object.assign(sun.shadow.camera, {
@@ -115,8 +115,11 @@ export function courtyard(
 	}
 	for (const side of [-1, 1]) {
 		add(box, 0x493533, side * 4.7, -1.63, -3, 5, 0.32, 16);
-		for (const z of [3, -1, -5, -8]) {
+		for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 			const x = side * 2.8;
+			if (z > 10) {
+				add(box, 0x69564d, side * 2.8, -1.22, z, 1.05, 0.36, 1.05);
+			}
 			const contact = glow.clone();
 			contact.material = glow.material.clone();
 			contact.material.blending = T.NormalBlending;
@@ -189,7 +192,7 @@ export function courtyard(
 			}
 		}
 	}
-	for (const z of [3, -1, -5, -8]) {
+	for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
@@ -214,6 +217,8 @@ export function courtyard(
 				map: shape === pillar || shape === box ? timber : null,
 				metalness: shape === lamp || shape === ring ? 0.65 : 0.08,
 				roughness: 0.39,
+				bumpMap: shape === pillar || shape === box ? timber : null,
+				bumpScale: 0.012,
 				side: T.DoubleSide,
 			}),
 			items.length,

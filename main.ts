@@ -3,12 +3,12 @@ import "@fontsource/noto-serif-tamil/tamil-400.css";
 import "./style.css";
 import { stage } from "./scene";
 import {
+	memories,
 	names,
 	family,
 	events,
 	venue,
 	map,
-	memories,
 	calendar,
 } from "./content";
 const get = (s: string) =>
@@ -27,7 +27,7 @@ canvas.addEventListener("webglcontextlost", () => {
 });
 let page = 0,
 	l = 0,
-	m = 0,
+	progress = 0,
 	e = 0,
 	lit = false,
 	draft = "",
@@ -62,95 +62,110 @@ const date = (i: number) =>
 	new Date(events[i].date + "T12:00").toLocaleDateString(t("en-IN", "ta-IN"), {
 		dateStyle: "long",
 	});
+const stops = [0, 0.118, 0.25, 0.39, 0.57, 0.72, 0.82, 0.972];
+const ranges = [0, 0.09, 0.21, 0.31, 0.47, 0.65, 0.76, 0.89];
 function render() {
 	document.body.classList.toggle("lit", lit);
-	get("#walk").setAttribute(
-		"aria-label",
-		t("Move through courtyard", "முற்றத்தில் நகர்க"),
-	);
-	document.body.classList.remove("explore");
-	get("#view").hidden = !play;
-	get("#view").textContent = t("Explore", "காண்க");
 	document.documentElement.lang = t("en", "ta");
 	document.body.dataset.page = String(page);
 	get("#lang").textContent = t("தமிழ்", "English");
-	sound();
-	get("#back").textContent = page ? "← " + t("Back", "பின்") : "";
-	get("#back").hidden = !page;
 	get("#skip").textContent =
-		page >= 3 ? t("Home", "முகப்பு") : t("Invitation", "அழைப்பிதழ்") + " ↗";
+		page >= 6
+			? t("Return to entrance", "முகப்பு")
+			: t("Skip to invitation", "அழைப்பிதழ்");
+	sound();
 	const titles = [
-		t("Entrance", "வாசல்"),
-		names[l],
-		t("Our story", "நம் கதை"),
-		t("Celebrations", "விழாக்கள்"),
+		t("The temple", "திருக்கோவில்"),
+		t("Gopuram", "கோபுரம்"),
+		t("The threshold", "திருவாசல்"),
+		t("Hall of pillars", "தூண் மண்டபம்"),
+		t("Lotus tank", "பொற்றாமரைக் குளம்"),
+		t("Mandapam", "மணமேடை"),
+		t("Invitation", "அழைப்பிதழ்"),
 		t("Blessings", "வாழ்த்துகள்"),
 	];
-	get("nav").innerHTML = titles
-		.map(
-			(s, i) =>
-				`<button aria-label="${s}" aria-current="${i === page}" data-i="${i}"></button>`,
-		)
-		.join("");
-	const event = events[e],
-		memory = memories[m];
-	const next = [
-		t("Open invitation", "உள்ளே வருக"),
-		titles[2],
-		m < 2 ? t("Next memory", "அடுத்த நினைவு") : titles[3],
-		t("Leave a blessing", "வாழ்த்துங்கள்"),
-		t("Light a lamp", "விளக்கேற்றுங்கள்"),
-	];
+	get("#place").textContent = titles[page];
+	get("#advance").textContent =
+		page === 7
+			? t("Back to the beginning", "மீண்டும் காண்க")
+			: page === 0
+				? t("Scroll to enter ↓", "உள்ளே செல்ல உருட்டவும் ↓")
+				: page === 2
+					? t("Open the doors ↓", "கதவைத் திறக்கவும் ↓")
+					: page === 6
+						? t("Light a lamp ↓", "விளக்கேற்ற ↓")
+						: t("Continue ↓", "தொடர ↓");
+	const event = events[e];
 	const body = [
 		`<small>${t("A wedding invitation", "திருமண அழைப்பிதழ்")}</small><h1>${t("Thirunaal", "திருநாள்")}</h1><small>${date(1)}</small>`,
-		`<small>${t("Together with our families", "எங்கள் குடும்பங்களுடன்")}</small><h1>${names[l]}</h1><p>${t("Join us as we begin our life together.", "எங்கள் திருமணத்தில் கலந்துகொள்ள அன்புடன் அழைக்கிறோம்.")}</p>`,
-		`<div class="photo" style="background-position:${m * 50}% center" role="img" aria-label="${memory[l]}"></div><small>${titles[2]} · 0${m + 1} / 03</small><h1>${memory[l]}</h1><p>${memory[2 + l]}</p>`,
-		`<small>${family[l]}</small><h1>${names[l]}</h1>${events.map((x, i) => `<button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button>`).join("")}<p>${date(e)} · ${event.time} – ${event.end} IST<br>${venue[l]}</p>${map ? `<a href="${map}">↗ ${venue[l]}</a>` : t("Sample venue · Directions unavailable", "மாதிரி இடம் · வழித்தடம் இல்லை")}<div>${btn("calendar", t("Add to calendar", "நாட்காட்டி"))}${btn("share", t("Share invite", "பகிரவும்"))}</div>`,
-		`<h1>${lit ? t("Nandri", "நன்றி") : titles[4]}</h1>${lit ? `<p>${t("Your light joins ours.", "உங்கள் ஒளி எங்களுடன் இணைகிறது.")}</p>` : `<label>${t("Your wish for us (optional)", "உங்கள் வாழ்த்து (விருப்பம்)")}<textarea maxlength="500"></textarea></label><div>${t("Saved only on this device.", "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.")}</div>`}`,
+		"",
+		`<h1>${t("Vanakkam", "வணக்கம்")}</h1>`,
+		"",
+		`<small>${t("Together with our families", "எங்கள் குடும்பங்களுடன்")}</small><h1>${names[l]}</h1>`,
+		`<small>${family[l]}</small><p>${t("We’ve saved you a seat by the mandapam.", "எங்கள் திருமணத்திற்கு அன்புடன் அழைக்கிறோம்.")}</p>`,
+		`<small>${family[l]}</small><h1>${names[l]}</h1>${events.map((x, i) => `<button data-event="${i}" aria-pressed="${i === e}">${x.title[l]}</button>`).join("")}<p>${date(e)} · ${event.time} – ${event.end} IST<br>${venue[l]}</p>${map ? `<a href="${map}">↗ ${venue[l]}</a>` : t("Sample venue · Directions unavailable", "மாதிரி இடம் · வழித்தடம் இல்லை")}<div>${btn("calendar", t("Add to calendar", "நாட்காட்டி"))}${btn("share", t("Share invite", "பகிரவும்"))}${btn("story", t("Our story", "நம் கதை"))}</div>`,
+		`<h1>${lit ? t("Nandri", "நன்றி") : titles[7]}</h1>${lit ? `<p>${t("Your light joins ours.", "உங்கள் ஒளி எங்களுடன் இணைகிறது.")}</p>` : `<label>${t("Your wish for us (optional)", "உங்கள் வாழ்த்து (விருப்பம்)")}<textarea maxlength="500"></textarea></label><div>${t("Saved only on this device.", "இந்தச் சாதனத்தில் மட்டும் சேமிக்கப்படும்.")}</div>`}`,
 	];
-	main.innerHTML = `<section>${body[page]}<div role="status"></div>${page === 4 && lit ? "" : btn("next", next[page] + " &nbsp; →")}</section>`;
-	if (page === 4 && !lit) {
+	main.innerHTML = `<section>${body[page]}<div role="status"></div>${page === 7 && !lit ? btn("next", t("Light the lamps", "விளக்கேற்றுங்கள்")) : ""}</section>`;
+	if (page === 7 && !lit) {
 		const input = get("textarea") as HTMLTextAreaElement;
 		input.value = draft;
 		input.oninput = () => (draft = input.value);
 	}
 	main.scrollTop = 0;
-	main.focus();
-	play?.(page, lit);
 }
-function go(i: number) {
-	page = i;
-	if (page !== 2) m = 0;
-	render();
-}
-function forward() {
-	if (page === 2 && m < 2) {
-		m++;
-		render();
-	} else if (page < 4) go(page + 1);
-	else if (!lit) {
-		lit = true;
-		render();
-		try {
-			if (draft.trim()) localStorage.setItem("thirunaal-wish", draft);
-		} catch {
-			get("[role=status]").textContent = t(
-				"Storage unavailable",
-				"சேமிக்க இயலவில்லை",
-			);
-		}
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+function chime() {
+	if (!audio) return;
+	for (const [pitch, gain, decay] of [
+		[440, 0.065, 3],
+		[882, 0.023, 2],
+		[1191, 0.014, 1.3],
+		[1758, 0.008, 0.85],
+	]) {
+		const osc = audio.createOscillator(),
+			level = audio.createGain(),
+			now = audio.currentTime;
+		osc.frequency.value = pitch;
+		level.gain.setValueAtTime(0.0001, now);
+		level.gain.exponentialRampToValueAtTime(gain, now + 0.018);
+		level.gain.exponentialRampToValueAtTime(0.0001, now + decay);
+		osc.connect(level).connect(audio.destination);
+		osc.start();
+		osc.stop(now + decay);
 	}
 }
-function back() {
-	if (page === 2 && m) {
-		m--;
+function sync() {
+	progress = Math.min(
+		1,
+		Math.max(
+			0,
+			scrollY /
+				Math.max(1, document.documentElement.scrollHeight - innerHeight),
+		),
+	);
+	let i = 0;
+	while (i < 7 && progress >= ranges[i + 1]) i++;
+	if (i !== page) {
+		if (i === 3 && page === 2) chime();
+		page = i;
 		render();
-	} else go(Math.max(0, page - 1));
+	}
+	get("#line").style.transform = "scaleX(" + progress + ")";
+	const u = reduced.matches ? stops[page] : progress;
+	play?.(u, lit);
 }
+function go(i: number) {
+	window.scrollTo({
+		top: stops[i] * (document.documentElement.scrollHeight - innerHeight),
+		behavior: reduced.matches ? "instant" : "smooth",
+	});
+}
+addEventListener("scroll", sync, { passive: true });
+addEventListener("resize", sync);
 document.addEventListener("click", async (ev) => {
 	const b = (ev.target as HTMLElement).closest("button");
 	if (!b) return;
-	if (b.dataset.i) return go(Number(b.dataset.i));
 	if (b.dataset.event) {
 		e = Number(b.dataset.event);
 		render();
@@ -162,18 +177,42 @@ document.addEventListener("click", async (ev) => {
 			l = 1 - l;
 			render();
 			break;
-		case "home":
-			go(0);
-			break;
 		case "skip":
-			go(page >= 3 ? 0 : 3);
+			go(page >= 6 ? 0 : 6);
 			break;
-		case "back":
-			back();
+		case "advance":
+			go((page + 1) % 8);
 			break;
-		case "next":
-			forward();
+		case "next": {
+			lit = true;
+			chime();
+			render();
+			sync();
+			try {
+				if (draft.trim()) localStorage.setItem("thirunaal-wish", draft);
+			} catch {
+				get("[role=status]").textContent = t(
+					"Storage unavailable",
+					"சேமிக்க இயலவில்லை",
+				);
+			}
 			break;
+		}
+		case "story": {
+			const dialog = document.createElement("dialog");
+			dialog.innerHTML =
+				`<form method="dialog"><button>${t("Close", "மூடு")} ×</button></form>` +
+				memories
+					.map(
+						(memo, i) =>
+							`<article><div class="photo" style="background-position:${i * 50}% center"></div><h2>${memo[l]}</h2><p>${memo[2 + l]}</p></article>`,
+					)
+					.join("");
+			document.body.append(dialog);
+			dialog.onclose = () => dialog.remove();
+			dialog.showModal();
+			break;
+		}
 		case "calendar": {
 			const a = document.createElement("a");
 			a.download = "wedding.ics";
@@ -204,21 +243,13 @@ document.addEventListener("click", async (ev) => {
 	}
 });
 document.onkeydown = (ev) => {
-	if (
-		ev.target instanceof HTMLInputElement ||
-		ev.target instanceof HTMLTextAreaElement ||
-		ev.altKey ||
-		ev.metaKey
-	)
+	if (document.querySelector("dialog[open]")) return;
+	if (document.querySelector("dialog[open]")) return;
+	if (ev.target instanceof HTMLTextAreaElement || ev.altKey || ev.metaKey)
 		return;
-	if (ev.key === "ArrowLeft") back();
-	if (ev.key === "ArrowRight" && page < 4) forward();
-	if (ev.key === "Escape") go(3);
+	if (ev.key === "ArrowLeft") go(Math.max(0, page - 1));
+	if (ev.key === "ArrowRight") go(Math.min(7, page + 1));
+	if (ev.key === "Escape") go(6);
 };
 render();
-get("#view").onclick = () => {
-	get("#view").textContent = document.body.classList.toggle("explore")
-		? t("Return", "திரும்ப")
-		: t("Explore", "காண்க");
-	if (!document.body.classList.contains("explore")) play?.(page, lit);
-};
+sync();

@@ -1,7 +1,8 @@
+import { granite } from "./finish";
 import * as T from "three";
 
 export function temple(scene: T.Scene) {
-	scene.fog = new T.FogExp2(0xf5ba90, 0.012);
+	scene.fog = new T.FogExp2(0xd6a18d, 0.01);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -47,11 +48,11 @@ export function temple(scene: T.Scene) {
 		if (!batches.has(shape)) batches.set(shape, []);
 		batches.get(shape)?.push([m, color]);
 	}
-	const stone = 0x715952,
-		red = 0xa13e28,
+	const stone = 0x89868b,
+		red = 0xa3483c,
 		gold = 0xebaa47,
 		cream = 0xffd598,
-		blue = 0x256374;
+		blue = 0x37858a;
 	function tower(x: number, z: number, a: number, scale: number) {
 		ox = x;
 		oz = z;
@@ -80,7 +81,7 @@ export function temple(scene: T.Scene) {
 				y = 6.8 + i * 1.81;
 			put(box, blue, 0, y, 0, w + 0.55, 0.31, d + 0.58);
 			put(box, gold, 0, y + 0.16, 0, w + 0.29, 0.08, d + 0.35);
-			put(frieze, 0x432f32, 0, y + 0.99, 0, w, 1.64, d);
+			put(frieze, 0x624044, 0, y + 0.99, 0, w, 1.64, d);
 			for (const side of [-1, 1]) {
 				for (let j = -3; j <= 3; j++) {
 					const xx = (j * w) / 7;
@@ -309,10 +310,7 @@ export function temple(scene: T.Scene) {
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat =
-				geo === flame
-					? new T.MeshBasicMaterial()
-					: new T.MeshStandardMaterial({ roughness: 0.78 });
+			const mat = geo === flame ? new T.MeshBasicMaterial() : granite();
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {
 				mesh.setMatrixAt(i, m);

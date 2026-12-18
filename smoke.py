@@ -1,29 +1,34 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
+import os
+Path("../renders").mkdir(exist_ok=True)
 with sync_playwright() as pw:
- b=pw.chromium.launch(executable_path=__import__("os").getenv("CHROME"),args=['--enable-unsafe-swiftshader','--no-sandbox'])
- for w,h in [(1440,900),(390,844),(320,568)]:
-  p=b.new_page(viewport={'width':w,'height':h},reduced_motion='reduce' if w!=390 else 'no-preference',permissions=['clipboard-write','clipboard-read'])
-  p.on('pageerror',lambda e: print('error',e))
-  p.on('console',lambda m: print(m.text[:350]) if m.type=='error' else None)
-  if w==320:p.add_init_script('HTMLCanvasElement.prototype.getContext=()=>null')
-  p.goto(Path('dist/index.html').resolve().as_uri() if w==390 else 'http://localhost:8733/WeddingWebsite/')
-  p.wait_for_selector('#next')
-  print(w,p.evaluate('[performance.now(),document.querySelector("canvas").hidden]'))
-  def shot(i):
-   p.wait_for_timeout(8100 if w==390 else 650)
-   assert p.evaluate('document.body.scrollWidth<=innerWidth')
-   if w>320:p.screenshot(path=f'../{w}-{i}.jpg',quality=88)
-  shot(0)
-  click=p.click
-  click('#next');shot(1);click("#view") if w>320 else None;shot(5);p.locator("#walk").press("ArrowRight") if w>320 else None;click("#view") if w>320 else None
-  if w==390:print('RAF',p.evaluate('''async()=>{let t=performance.now();for(let i=0;i<12;i++)await new Promise(requestAnimationFrame);return 12000/(performance.now()-t)}'''))
-  click('#sound');click('#sound');click('#next');shot(2)
-  p.keyboard.press('ArrowRight');click('#back')
-  for _ in range(3):click('#next')
-  click('[data-event="1"]');click('#lang');shot(3)
-  with p.expect_download():click('#calendar')
-  click('#share');click('#next');p.fill('textarea','wish');click('#next');shot(4)
-  assert p.evaluate('localStorage.getItem("thirunaal-wish")')=='wish'
-  click('#home');click('#skip');click('[data-i="2"]');p.keyboard.press('Escape');assert p.locator('#calendar').count()
-  p.close()
+    browser=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=['--enable-unsafe-swiftshader','--no-sandbox'])
+    errors=[]
+    for w,h in [(1440,900),(390,844),(320,568)]:
+        p=browser.new_page(viewport={'width':w,'height':h},reduced_motion='reduce',permissions=['clipboard-write','clipboard-read'])
+        p.on("pageerror",lambda error:errors.append(str(error)))
+        p.on("console",lambda msg:errors.append(msg.text[:500]) if msg.type=="error" and w!=320 else None)
+        if w==320:p.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
+        p.goto(Path('dist/index.html').resolve().as_uri())
+        assert p.locator('canvas').is_visible()==(w!=320)
+        for i in range(8):
+            if i:p.click('#advance')
+            p.wait_for_selector(f'body[data-page="{i}"]')
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+            if w>320:p.screenshot(path=f'../renders/{w}-{i}.jpg',quality=89)
+            if i==6:
+                p.click('#story');assert p.locator('dialog article').count()==3
+                p.keyboard.press('Escape')
+                p.click('[data-event="1"]');p.click('#lang')
+                with p.expect_download():p.click('#calendar')
+                p.click('#share')
+        p.fill('textarea','wish');p.click('#next')
+        assert p.evaluate('localStorage.getItem("thirunaal-wish")')=='wish'
+        if w>320:p.screenshot(path=f'../renders/{w}-8.jpg',quality=89)
+        p.click('#skip');p.wait_for_selector('body[data-page="0"]')
+        p.click('#skip');p.wait_for_selector('body[data-page="6"]')
+        p.click('#sound');p.click('#sound')
+        print(w,errors,flush=True)
+        p.close()
+    assert not errors

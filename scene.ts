@@ -1,3 +1,6 @@
+import { carving, mandapam } from "./ornament";
+import { atmosphere } from "./atmosphere";
+import { grain } from "./finish";
 import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
@@ -17,12 +20,22 @@ export function stage(canvas: HTMLCanvasElement) {
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.16;
 	temple(scene);
+	mandapam(scene);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
 		scene.add(pivot);
-		const timber = new T.MeshStandardMaterial({ color: 0x592810 }),
-			metal = new T.MeshStandardMaterial({ color: 0xe69733, metalness: 0.48 });
+		const timber = new T.MeshStandardMaterial({
+				color: 0x63321b,
+				map: grain,
+				bumpMap: grain,
+				bumpScale: 0.017,
+			}),
+			metal = new T.MeshStandardMaterial({
+				color: 0xc28a4c,
+				metalness: 0.54,
+				roughness: 0.32,
+			});
 		function slab(
 			x: number,
 			y: number,
@@ -43,10 +56,11 @@ export function stage(canvas: HTMLCanvasElement) {
 			slab(0.1 + j * 0.69, 2.67, 0.11, 0.08, 5.34, 0.14, metal);
 		for (let j = 0; j < 5; j++)
 			for (let i = 0; i < 3; i++) {
-				const stud = new T.Mesh(new T.SphereGeometry(0.13, 10, 8), metal);
+				const stud = new T.Mesh(new T.SphereGeometry(0.088, 16, 10), metal);
 				stud.position.set(-side * (0.45 + i * 0.69), 0.62 + j * 1.03, 0.16);
 				pivot.add(stud);
 			}
+		carving(pivot, side);
 		return pivot;
 	});
 	const brass = new T.MeshStandardMaterial({
@@ -55,7 +69,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		roughness: 0.29,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xffefd8, 0x683f46, 1.25));
+	scene.add(new T.HemisphereLight(0xb9d5ff, 0x996052, 1.57));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xff892d, 3, 4);
 	lamp.add(
@@ -113,56 +127,47 @@ export function stage(canvas: HTMLCanvasElement) {
 		obj = new T.Object3D();
 	scene.add(petals);
 	petals.frustumCulled = false;
-	const hall = courtyard(scene, clock, glow);
-	const look = { x: 0, y: 0 };
-	addEventListener("pointermove", (ev) => {
-		if (page && !reduced.matches) {
-			look.x = (ev.clientX / innerWidth - 0.5) * 0.52;
-			look.y = (ev.clientY / innerHeight - 0.5) * 0.18;
-		}
-	});
-	let moving = false,
-		slow = false;
-	let page = 0,
+	courtyard(scene, clock, glow);
+	const world = atmosphere(scene, glow);
+	let slow = false,
 		lit = false,
 		last = 0;
 	const path = new T.CatmullRomCurve3(
 		[
-			[36, 30, 62],
-			[12, 17, 59],
-			[0, 5, 42],
-			[0, 1.1, 31],
-			[0, 1, 23],
-			[1.5, 2.3, 14],
-			[0, 0.35, 7],
-			[0, 0.1, 2],
-			[0, 0.15, -3],
+			[31, 31, 61],
+			[13, 20, 49],
+			[3.5, 12, 38],
+			[0, 1.25, 31],
+			[0, 0.5, 24],
+			[0.35, 0.25, 18],
+			[1.32, 0.7, 12],
+			[0.3, -0.52, 6.8],
+			[-0.45, 0.1, 1.5],
+			[0, 0.12, -3.55],
+			[0, 0.2, -3.9],
+			[0, 0.05, 4.75],
+			[0, 2.1, 12.3],
 		].map((v) => new T.Vector3(...v)),
 	);
 	const aim = new T.CatmullRomCurve3(
 		[
-			[0, 4, 5],
-			[0, 8, 24],
-			[0, 5, 26],
-			[0, 1, 24],
-			[0, 1, 0],
-			[0, 1, -6],
-			[0, 0.2, -6],
-			[0, 0.4, -8],
-			[0, 0.8, -9],
+			[0, 6, 10],
+			[0, 13, 26],
+			[0, 10, 27],
+			[0, 1.25, 26],
+			[0, 0.2, 12],
+			[0, 0, 2],
+			[0, 0.32, -5],
+			[0, -0.37, -3],
+			[0, 0.45, -8],
+			[0, 0.32, -9],
+			[0, 0.32, -9],
+			[0, -0.65, 1.75],
+			[0, -0.65, 4],
 		].map((v) => new T.Vector3(...v)),
 	);
 	const travel = { u: 0 };
-	const quality = document.createElement("button");
-	quality.textContent = "4K";
-	quality.setAttribute("aria-label", "4K rendering");
-	document.querySelector("aside")?.prepend(quality);
-	let ultra = false;
-	quality.onclick = () => {
-		ultra = !ultra;
-		quality.setAttribute("aria-pressed", String(ultra));
-		size();
-	};
+	const ultra = new URLSearchParams(location.search).get("quality") === "4k";
 	function size() {
 		cam.aspect = innerWidth / innerHeight;
 		cam.fov = cam.aspect < 0.8 ? 70 : 54;
@@ -180,15 +185,17 @@ export function stage(canvas: HTMLCanvasElement) {
 			u = travel.u;
 		path.getPoint(u, cam.position);
 		cam.lookAt(aim.getPoint(u));
-		cam.rotateY(-look.x * 0.39);
-		cam.rotateX(-look.y);
-		hall.visible = true;
+		world(t, u, lit);
+		r.toneMappingExposure =
+			1.17 +
+			0.24 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
+			0.28 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		doors.forEach((d, i) => {
 			d.rotation.y =
-				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.31, 0.425);
+				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.25, 0.309);
 			d.visible = u < 0.55;
 		});
-		lamp.visible = page === 4 && lit;
+		lamp.visible = u > 0.88 && lit;
 		lamp.position.set(0.15 * Math.sin(t), -1.64 + 0.04 * Math.sin(t * 2), 1.75);
 		flame.scale.set(0.068, 0.19 + 0.025 * Math.sin(t * 12), 0.068);
 		fire.intensity = 3 + Math.sin(t * 9) * 0.4;
@@ -207,8 +214,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		r.render(scene, cam);
 	}
 	function frame(ms: number) {
-		if (reduced.matches || document.hidden || (!moving && ms - last < 15))
-			return;
+		if (reduced.matches || document.hidden || ms - last < 14) return;
 		if (!ultra && !slow && last && ms - last > 130) {
 			slow = true;
 			r.setPixelRatio(Math.min(0.8, 900 / innerWidth));
@@ -220,29 +226,13 @@ export function stage(canvas: HTMLCanvasElement) {
 	size();
 	addEventListener("resize", size);
 	r.setAnimationLoop(frame);
-	const walk = document.querySelector("#walk") as HTMLInputElement;
-	walk.oninput = () => {
-		gsap.killTweensOf(travel);
-		moving = false;
-		travel.u = Number(walk.value) / 100;
-		draw();
-	};
-	return (index: number, on: boolean) => {
-		page = index;
+	return (u: number, on: boolean) => {
 		lit = on;
-		const u = [0, 0.625, 0.75, 1, 0.75][index];
-		walk.value = String(u * 100);
-		moving = true;
-		gsap.to(travel, {
-			u,
-			duration: reduced.matches ? 0 : Math.abs(travel.u - u) * 12,
-			ease: "sine.inOut",
-			overwrite: true,
-			onComplete: () => {
-				moving = false;
-				draw();
-			},
-		});
-		draw();
+		if (reduced.matches) {
+			travel.u = u;
+			draw();
+			return;
+		}
+		gsap.to(travel, { u, duration: 0.48, ease: "power2.out", overwrite: true });
 	};
 }
