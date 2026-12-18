@@ -131,7 +131,6 @@ export async function courtyard(
 		cord: T.Mesh;
 		z: number;
 		sway: number;
-		start: number;
 		end: number;
 	}[] = [];
 	function turned(points: number[][]) {
@@ -326,11 +325,7 @@ export async function courtyard(
 	// Three unique prints hang close to the processional path, in sequence through the hall.
 	// Each leaves the frame shortly after the viewer passes it; none enter the mandapam.
 	const photoStops = [23, 20, 17];
-	const photoMoments = [
-		[0.3, 0.38],
-		[0.34, 0.42],
-		[0.38, 0.46],
-	];
+	const photoPasses = [0.39, 0.43, 0.47];
 	photoStops.forEach((z, index) => {
 		const side = index % 2 ? 1 : -1;
 		const x = side * 1.36;
@@ -375,8 +370,13 @@ export async function courtyard(
 			}
 		});
 		group.add(photo);
-		const [start, end] = photoMoments[index];
-		hangingPhotos.push({ object: photo, cord, z, sway: photo.rotation.z, start, end });
+		hangingPhotos.push({
+			object: photo,
+			cord,
+			z,
+			sway: photo.rotation.z,
+			end: photoPasses[index],
+		});
 	});
 	const grain = document.createElement("canvas");
 	grain.width = grain.height = 512;
@@ -419,13 +419,9 @@ export async function courtyard(
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
 		for (const [index, photo] of hangingPhotos.entries()) {
-			const approach = T.MathUtils.smoothstep(u, photo.start, photo.start + 0.018);
-			const pass = 1 - T.MathUtils.smoothstep(u, photo.end - 0.02, photo.end);
-			const visibility = approach * pass;
-			photo.object.visible = visibility > 0.015;
-			photo.object.scale.setScalar(visibility);
-			photo.cord.visible = visibility > 0.015;
-			photo.cord.scale.y = visibility;
+			const stillAhead = u < photo.end;
+			photo.object.visible = u >= 0.3 && stillAhead;
+			photo.cord.visible = u >= 0.3 && stillAhead;
 			photo.object.rotation.z =
 				photo.sway + 0.024 * Math.sin(clock.value * 1.05 + index * 1.7);
 		}
