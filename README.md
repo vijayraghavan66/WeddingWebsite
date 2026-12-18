@@ -81,6 +81,8 @@ The pose0.webp through pose8.webp files are static renders for browsers without 
 
 The approach now stays near eye level. The lotus relief meshes in relief.ts use sculpted radial profiles and vertex shading. The entrance light uses a static shadow map. shower.ts controls twelve groups of instanced petals. Forward movement triggers staggered throws with gravity, lateral drift, spin and a rest pose. Reduced motion shows settled petals. Devices without WebGL see the corresponding stills. This is a stylized interpretation of temple architecture, with no claim of archaeological accuracy.
 
+The Hall of Pillars contains three fictional AI-generated sample wedding photographs in glazed timber and brass frames. The frames hang from visible cleats beneath the flower garlands and reveal in sequence along the camera path. Replace `assets/photos/sample-story-01.webp` through `sample-story-03.webp` and the sample captions in `content.ts` with approved couple photographs before sharing a personalized invitation. The repository is public.
+
 ### Invitation scroll and floral details
 
 At the invitation chapter, the DOM invitation unfurls between two rollers. The animation runs once on entry. Changing events or language keeps the sheet open. Reduced motion opens it immediately. Paper text and controls remain accessible when WebGL is unavailable. The garlands use instanced petal geometry from blossom.ts. The distant tower has a separate sculpted facade, fluted crest and projecting niches. The design is fictional and stylized.

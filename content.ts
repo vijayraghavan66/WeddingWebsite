@@ -18,22 +18,22 @@ export const events = [
 ];
 export const memories = [
 	[
-		"One umbrella",
-		"ஒரு குடை",
-		"It rained after the concert. We walked the long way home under one umbrella.",
-		"கச்சேரி முடிந்ததும் மழை. ஒரே குடையில் நீண்ட பாதையைத் தேர்ந்தெடுத்தோம்.",
+		"Beneath the maala",
+		"மாலையின் கீழ்",
+		"A quiet moment beneath jasmine and marigold, just before the celebration began.",
+		"கொண்டாட்டம் தொடங்கும் முன் மல்லிகை மற்றும் சாமந்தியின் கீழ் ஒரு இனிய தருணம்.",
 	],
 	[
-		"Two cups",
-		"இரண்டு கோப்பைகள்",
-		"Sunday coffee became a ritual. Appa started leaving two tumblers out.",
-		"ஞாயிறு காபி வழக்கமானது. அப்பா இரண்டு தம்ளர்களை எடுத்து வைக்கத் தொடங்கினார்.",
+		"After the rain",
+		"மழைக்குப் பின்",
+		"A rain-washed courtyard, a slower walk, and nowhere else to be.",
+		"மழை நனைந்த முற்றம், மெதுவான நடை, செல்ல வேறு இடமில்லை.",
 	],
 	[
-		"One home",
-		"ஒரு வீடு",
-		"By the time we told our families, they had already picked the flowers. Jasmine, of course.",
-		"நாங்கள் சொல்லும் முன்பே இரு வீட்டாரும் பூவைத் தேர்ந்தெடுத்துவிட்டனர். மல்லிகைதான்.",
+		"Before the vows",
+		"உறுதிமொழிக்கு முன்",
+		"One last glance before the families gathered and the lamps were lit.",
+		"குடும்பத்தினர் கூடவும் விளக்குகள் ஏற்றப்படவும் முன் பகிர்ந்த ஒரு பார்வை.",
 	],
 ];
 export function calendar(i: number) {

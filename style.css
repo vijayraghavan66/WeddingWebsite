@@ -311,9 +311,17 @@ dialog p {
 .photo {
 	width: 154px;
 	height: 196px;
-	background: url(./story.webp) no-repeat;
-	background-size: 300% auto;
+	display: block;
+	object-fit: cover;
+	border: 4px solid #b79054;
+	box-shadow: 0 7px 24px #0009;
 	margin: auto;
+}
+.sample-note {
+	font: 10px / 1.5 Arial, sans-serif;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: #e6c991;
 }
 /* Portrait framing and safe areas */
 body {

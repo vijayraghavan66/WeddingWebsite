@@ -23,7 +23,19 @@ export function temple(scene: T.Scene) {
 		cap = new T.CylinderGeometry(0.5, 0.5, 1, 8),
 		tip = new T.ConeGeometry(0.5, 1, 10),
 		halo = new T.TorusGeometry(0.5, 0.09, 7, 20),
-		flame = ball.clone();
+		foliage = new T.SphereGeometry(1, 18, 12),
+		flame = new T.LatheGeometry(
+			[
+				[0, 0],
+				[0.34, 0.07],
+				[0.47, 0.2],
+				[0.35, 0.42],
+				[0.22, 0.64],
+				[0.11, 0.83],
+				[0, 1],
+			].map(([x, y]) => new T.Vector2(x, y)),
+			16,
+		);
 	const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
 	let ox = 0,
 		oz = 0,
@@ -334,17 +346,17 @@ export function temple(scene: T.Scene) {
 			x = Math.sin(a) * r,
 			z = Math.cos(a) * r;
 		if (Math.abs(x) < 10 && z > 0) continue;
-		put(cap, stone, x, 3, z, 0.38, 7, 0.38);
+			put(cap, 0x49372f, x, 3, z, 0.38, 7, 0.38);
 		for (let j = 0; j < 6; j++)
 			put(
-				ball,
-				[0x284235, 0x354b2e, 0x283930][j % 3],
-				x + Math.sin(j) * 2,
-				5 + Math.sin(i * 32) * 2 + j * 0.39,
-				z + Math.cos(j) * 2,
+				foliage,
+				[0x3d5940, 0x4b6142, 0x344b3b][(j + i) % 3],
+				x + Math.sin(j * 1.13) * 2.05,
+				5 + Math.sin(i * 32) * 2 + j * 0.34,
+				z + Math.cos(j * 1.13) * 2.05,
+				2.8 + 0.14 * Math.sin(i + j),
+				2.25 + 0.12 * Math.cos(i * 3 + j),
 				2.7,
-				2,
-				2.6,
 			);
 	}
 	for (let i = -14; i < 15; i++)
@@ -414,7 +426,10 @@ export function temple(scene: T.Scene) {
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat = geo === flame ? new T.MeshBasicMaterial() : granite();
+			const mat =
+				geo === flame
+					? new T.MeshBasicMaterial({ toneMapped: false })
+					: granite();
 			if (
 				reliefs.includes(geo as T.PlaneGeometry) ||
 				distant.includes(geo as T.PlaneGeometry)

@@ -3,6 +3,9 @@ import "@fontsource/noto-serif-tamil/tamil-400.css";
 import "./style.css";
 import { paintBlueprint, milestone, reveal } from "./loader";
 import { stage } from "./scene";
+import samplePhotoOne from "./assets/photos/sample-story-01.webp?url";
+import samplePhotoTwo from "./assets/photos/sample-story-02.webp?url";
+import samplePhotoThree from "./assets/photos/sample-story-03.webp?url";
 import {
 	memories,
 	names,
@@ -35,6 +38,7 @@ let page = 0,
 	draft = "",
 	audio: AudioContext | undefined;
 const t = (a: string, b: string) => (l ? b : a);
+const samplePhotos = [samplePhotoOne, samplePhotoTwo, samplePhotoThree];
 const btn = (id: string, label: string) =>
 	`<button id="${id}">${label}</button>`;
 function sound() {
@@ -250,11 +254,11 @@ document.addEventListener("click", async (ev) => {
 		case "story": {
 			const dialog = document.createElement("dialog");
 			dialog.innerHTML =
-				`<form method="dialog"><button>${t("Close", "மூடு")} ×</button></form>` +
+				`<form method="dialog"><button>${t("Close", "மூடு")} ×</button></form><p class="sample-note">${t("Sample photos · replace with your own", "மாதிரி புகைப்படங்கள் · உங்கள் படங்களால் மாற்றவும்")}</p>` +
 				memories
 					.map(
 						(memo, i) =>
-							`<article><div class="photo" style="background-position:${i * 50}% center"></div><h2>${memo[l]}</h2><p>${memo[2 + l]}</p></article>`,
+							`<article><img class="photo" src="${samplePhotos[i]}" alt="${memo[l]}" loading="lazy"><h2>${memo[l]}</h2><p>${memo[2 + l]}</p></article>`,
 					)
 					.join("");
 			document.body.append(dialog);

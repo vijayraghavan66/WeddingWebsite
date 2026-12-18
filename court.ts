@@ -1,6 +1,9 @@
 import { blossom } from "./blossom";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import memoryOne from "./assets/photos/sample-story-01.webp?url";
+import memoryTwo from "./assets/photos/sample-story-02.webp?url";
+import memoryThree from "./assets/photos/sample-story-03.webp?url";
 export function courtyard(
 	scene: T.Scene,
 	clock: { value: number },
@@ -114,6 +117,13 @@ export function courtyard(
 	scene.add(sun);
 	const wood = 0x512314,
 		gold = 0xbd792d;
+	const portraits = [memoryOne, memoryTwo, memoryThree].map((url) => {
+		const texture = new T.TextureLoader().load(url);
+		texture.colorSpace = T.SRGBColorSpace;
+		texture.anisotropy = 8;
+		return texture;
+	});
+	const portraitFrames: { object: T.Group; z: number; shown: boolean }[] = [];
 	function turned(points: number[][]) {
 		return new T.LatheGeometry(
 			points.map(([x, y]) => new T.Vector2(x, y)),
@@ -277,6 +287,79 @@ export function courtyard(
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
+	// Small glazed portraits hang from brass cleats beneath the walkway garlands.
+	const frameWood = new T.MeshStandardMaterial({
+		color: 0x32180f,
+		metalness: 0.22,
+		roughness: 0.34,
+	});
+	const frameGold = new T.MeshStandardMaterial({
+		color: 0xc3944f,
+		metalness: 0.78,
+		roughness: 0.24,
+	});
+	const printMaterials = portraits.map(
+		(map) =>
+			new T.MeshPhysicalMaterial({
+				map,
+				roughness: 0.48,
+				clearcoat: 0.18,
+				clearcoatRoughness: 0.42,
+			}),
+	);
+	const boxMesh = (w: number, h: number, d: number, material: T.Material) =>
+		new T.Mesh(new T.BoxGeometry(w, h, d), material);
+	const photoStops = [
+		{ side: -1, z: 20 },
+		{ side: 1, z: 17 },
+		{ side: -1, z: 14 },
+		{ side: 1, z: 3 },
+		{ side: -1, z: -1 },
+		{ side: 1, z: -5 },
+	];
+	photoStops.forEach(({ side, z }, index) => {
+		const portrait = new T.Group();
+		portrait.position.set(side * 2.8, 0.8, z + 0.47);
+		portrait.visible = false;
+		portrait.add(boxMesh(1.02, 1.34, 0.12, frameWood));
+		portrait.add(boxMesh(0.88, 1.2, 0.026, frameGold));
+		const print = new T.Mesh(
+			new T.PlaneGeometry(0.78, 1.08),
+			printMaterials[index % printMaterials.length],
+		);
+		print.position.z = 0.078;
+		portrait.add(print);
+		// Raised wood moulding and a fine brass inner bead make the image read as a real framed print.
+		for (const x of [-0.46, 0.46]) {
+			portrait.add(boxMesh(0.065, 1.29, 0.085, frameWood).translateX(x));
+			portrait.add(boxMesh(0.022, 1.18, 0.018, frameGold).translateX(x * 0.86).translateZ(0.055));
+		}
+		for (const y of [-0.62, 0.62]) {
+			portrait.add(boxMesh(0.98, 0.065, 0.085, frameWood).translateY(y));
+			portrait.add(boxMesh(0.82, 0.022, 0.018, frameGold).translateY(y * 0.87).translateZ(0.055));
+		}
+		for (const x of [-0.46, 0.46])
+			for (const y of [-0.62, 0.62]) {
+				const stud = new T.Mesh(new T.SphereGeometry(0.026, 12, 8), frameGold);
+				stud.position.set(x, y, 0.064);
+				portrait.add(stud);
+			}
+		// Two brass wall cleats and short hooks visibly carry each frame's weight.
+		for (const sideOffset of [-0.34, 0.34]) {
+			portrait.add(boxMesh(0.12, 0.055, 0.28, frameGold).translateX(sideOffset).translateZ(-0.15));
+			const hook = new T.Mesh(new T.TorusGeometry(0.055, 0.012, 8, 20), frameGold);
+			hook.position.set(sideOffset, 0.72, -0.22);
+			portrait.add(hook);
+		}
+		portrait.traverse((part) => {
+			if (part instanceof T.Mesh) {
+				part.castShadow = true;
+				part.receiveShadow = true;
+			}
+		});
+		group.add(portrait);
+		portraitFrames.push({ object: portrait, z, shown: false });
+	});
 	const grain = document.createElement("canvas");
 	grain.width = grain.height = 512;
 	const paint = grain.getContext("2d") as CanvasRenderingContext2D;
@@ -317,6 +400,13 @@ export function courtyard(
 	return (u: number) => {
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
+		const revealAt = [0.395, 0.42, 0.445, 0.56, 0.59, 0.62];
+		for (const [index, frame] of portraitFrames.entries()) {
+			if (!frame.shown && u >= revealAt[index]) {
+				frame.shown = true;
+				frame.object.visible = true;
+			}
+		}
 		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
 	};
 }
