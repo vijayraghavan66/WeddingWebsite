@@ -12,7 +12,7 @@ export async function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 512 : 640;
+	const res = innerWidth < 700 ? 384 : 512;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
@@ -35,13 +35,13 @@ export async function courtyard(
 		const movement = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
 		const rotation =
 			Math.abs(a[8] - b[8]) + Math.abs(a[9] - b[9]) + Math.abs(a[10] - b[10]);
+		const moving = movement > 0.012 || rotation > 0.0015;
+		const refreshInterval = moving ? 0.09 : 0.045;
 		if (
 			sampled >= 0 &&
 			clock.value !== 0 &&
 			projection.equals(camera.projectionMatrix) &&
-			movement < 0.07 &&
-			rotation < 0.008 &&
-			clock.value - sampled < 0.055
+			clock.value - sampled < refreshInterval
 		)
 			return;
 		view.copy(camera.matrixWorld);
@@ -307,10 +307,10 @@ export async function courtyard(
 		}
 	}
 	// Sparse, low point lights create separate warm pools across the procession path.
-	for (const side of [-1, 1]) for (const [i, z] of [21, 17, 13, 9, 5, 1, -3, -7].entries()) {
+	for (const side of [-1, 1]) for (const [i, z] of [19, 11, 3, -5].entries()) {
 		// Inverse-square warm spill from the paired oil lamps at the runner's edge.
-		const light = new T.PointLight(0xffad62, 14, 6.4, 2);
-		light.position.set(side * 1.92, -0.14, z);
+		const light = new T.PointLight(0xffad62, 22, 8.5, 2);
+		light.position.set(side * 2.17, -0.14, z);
 		group.add(light);
 		pathLights.push({ light, phase: i * 1.7 + side });
 	}
@@ -503,7 +503,7 @@ export async function courtyard(
 		}
 		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
 		pathLights.forEach(({ light, phase }) => {
-			light.intensity = 13.2 + 0.75 * Math.sin(clock.value * 8.2 + phase) + 0.4 * Math.sin(clock.value * 13.1 + phase);
+			light.intensity = 21.2 + 0.8 * Math.sin(clock.value * 8.2 + phase) + 0.42 * Math.sin(clock.value * 13.1 + phase);
 		});
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);

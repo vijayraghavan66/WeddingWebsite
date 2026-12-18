@@ -433,8 +433,8 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 						position: new T.Vector3(s * 1.65, -1.17, z),
 						scale: new T.Vector3(0.68, 0.82, 0.68),
 					});
-					if (i % 8 === 4) {
-						const source = new T.PointLight(0xffa04a, 7.5, 4.8, 2);
+					if (i % 16 === 8) {
+						const source = new T.PointLight(0xffa04a, 10, 6.8, 2);
 						source.position.set(s * 1.65, -1.12, z);
 						root.add(source);
 						aisleLights.push({ light: source, phase: i * 0.7 + s });
@@ -576,7 +576,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 	groups[0].position.z = 8;
 	return (u: number, t: number) => {
 		for (const { light, phase } of aisleLights)
-			light.intensity = 6.8 + 0.72 * Math.sin(t * 8.4 + phase) + 0.34 * Math.sin(t * 13.1 + phase * 1.8);
+			light.intensity = 9.3 + 0.82 * Math.sin(t * 8.4 + phase) + 0.4 * Math.sin(t * 13.1 + phase * 1.8);
 		for (const [i, g] of groups.entries()) {
 			if (!g.visible) continue;
 			for (const child of g.children)
