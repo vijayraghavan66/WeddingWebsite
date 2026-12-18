@@ -167,6 +167,7 @@ export function atmosphere(
 			w.position.set(i * 1.33, 14 + Math.sin(i * 7) * 2, -6 + Math.cos(i) * 4);
 			birds.add(w);
 		}
+	let lastCloth = -Infinity;
 	return (t: number, progress: number, lit: boolean) => {
 		birds.position.x = ((t * 2.3) % 134) - 72;
 		birds.children.forEach((w, i) => {
@@ -184,9 +185,12 @@ export function atmosphere(
 		lights.forEach((l, i) => {
 			l.intensity = (i === 3 ? 6.2 : 3.6) * (1 + 0.045 * Math.sin(t * 7 + i));
 		});
+		const updateCloth = t === 0 || t - lastCloth >= 1 / 30;
+		if (updateCloth) lastCloth = t;
 		for (const panel of drapes) {
+			const wasVisible = panel.visible;
 			panel.visible = progress > 0.24;
-			if (!panel.visible) continue;
+			if (!panel.visible || (!updateCloth && wasVisible)) continue;
 			const { position: p, uv } = panel.geometry.attributes;
 			for (let i = 0; i < p.count; i++) {
 				const u = uv.getX(i),

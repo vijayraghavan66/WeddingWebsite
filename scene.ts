@@ -314,6 +314,8 @@ export async function stage(
 	let adaptiveScale = 1;
 	let sampleTime = 0;
 	let pendingScale: number | undefined;
+	let pendingResize = false;
+	let preparing = true;
 	const critical = (u: number) => u >= 0.18 && u <= 0.43;
 	const aimPoint = new T.Vector3();
 	let sampleFrames = 0;
@@ -361,36 +363,45 @@ export async function stage(
 		quality.title = `${w} × ${h}`;
 	}
 	function size() {
+		if (!preparing && !reduced.matches && (critical(travel.u) || critical(target))) {
+			pendingResize = true;
+			return;
+		}
+		pendingResize = false;
 		resizeBuffer();
 		draw();
 	}
 	async function prepare() {
 		resizeBuffer();
 		await report(68);
-		const warmTarget = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
-		r.setRenderTarget(warmTarget);
-		await r.compileAsync(scene, cam);
-		await report(83);
-		draw(true);
-		// Compile and upload the view the guest reaches at the portal while the
-		// 16×16 warmup target is active, rather than on the first doorway frame.
-		const initialU = travel.u;
-		const initialTarget = target;
-		for (const checkpoint of [0.18, 0.245, 0.29, 0.33, 0.36, 0.43, 0.55, 0.78, 0.92]) {
-			travel.u = target = checkpoint;
-			draw();
+		// Match the actual screen output color space and tone mapping. A small
+		// viewport avoids expensive full-size rasterization without reallocating
+		// the drawing buffer. Reflector renders its own offscreen variants.
+		r.setViewport(0, 0, 16, 16);
+		try {
+			draw(false, true);
 			await r.compileAsync(scene, cam);
+			draw(true);
+			await report(83);
+			const initialU = travel.u;
+			const initialTarget = target;
+			for (const checkpoint of [0.18, 0.22, 0.245, 0.275, 0.29, 0.32, 0.35, 0.40, 0.43, 0.55, 0.78, 0.92]) {
+				travel.u = target = checkpoint;
+				draw(false, true);
+				await r.compileAsync(scene, cam);
+				draw();
+			}
+			travel.u = initialU;
+			target = initialTarget;
+		} finally {
+			r.setViewport(0, 0, canvas.width, canvas.height);
+			toss.reset();
+			preparing = false;
 		}
-		travel.u = initialU;
-		target = initialTarget;
-		draw();
-		r.setRenderTarget(null);
-		warmTarget.dispose();
 		await report(94);
-		r.compile(scene, cam);
 		draw();
 	}
-	function draw(warm = false) {
+	function draw(warm = false, updateOnly = false) {
 		const t = clock.value,
 			u = travel.u;
 		// Keep the camera moving continuously; the doors open before the path reaches them.
@@ -404,10 +415,11 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
 		cam.lookAt(aim.getPoint(u, aimPoint));
 		architecture(u);
-		// Keep the pavilion off the doorway frames; reveal it as the gate finishes opening.
-		dais.visible = u > 0.18;
+		// The distant pavilion is occluded by the closed gate. Warm it at startup,
+		// but activate it only once the opening offers a line of sight.
+		dais.visible = u > 0.225;
 		royal(u, t);
-		toss(cam.position.z, ceremonyTime, reduced.matches);
+		toss(cam.position.z, ceremonyTime, reduced.matches || preparing);
 		innerCourt(u, cam.position.z);
 		lantern.intensity =
 			(7.5 + 0.5 * Math.sin(t * 4.31)) *
@@ -434,7 +446,7 @@ export async function stage(
 		fire.intensity = lamp.visible
 			? 2.7 + 0.42 * Math.sin(t * 8.3) + 0.2 * Math.sin(t * 13.7 + 0.8)
 			: 0;
-		petals.visible = u > 0.25;
+		petals.visible = u > 0.36;
 		if (petals.visible) {
 			for (let i = 0; i < 80; i++) {
 				obj.position.set(
@@ -449,6 +461,7 @@ export async function stage(
 			}
 			petals.instanceMatrix.needsUpdate = true;
 		}
+		if (updateOnly) return;
 		if (warm) {
 			// Populate both static shadow maps with the complete architecture before culling.
 			const hidden: T.Object3D[] = [];
@@ -515,9 +528,10 @@ export async function stage(
 			sampleTime = 0;
 			sampleFrames = 0;
 		}
-		if (pendingScale !== undefined && !critical(travel.u) && !critical(target) && Math.abs(delta) < 0.000025) {
-			adaptiveScale = pendingScale;
+		if (!critical(travel.u) && !critical(target) && Math.abs(delta) < 0.000025 && (pendingScale !== undefined || pendingResize)) {
+			if (pendingScale !== undefined) adaptiveScale = pendingScale;
 			pendingScale = undefined;
+			pendingResize = false;
 			resizeBuffer();
 		}
 		travel.u =

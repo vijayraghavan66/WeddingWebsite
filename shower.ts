@@ -53,7 +53,17 @@ export function shower(scene: T.Scene) {
 	let previous = 76;
 	let lastUpdate = -Infinity;
 	const settled = new Int8Array(mesh.count).fill(-1);
-	return (z: number, t: number, still: boolean) => {
+	const reset = () => {
+		launches.fill(-100);
+		previous = 76;
+		lastUpdate = -Infinity;
+		mesh.instanceMatrix.clearUpdateRanges();
+		settled.fill(-1);
+		for (let i = 0; i < mesh.count; i++) mesh.setMatrixAt(i, hidden);
+		mesh.instanceMatrix.needsUpdate = true;
+	};
+	reset();
+	const update = (z: number, t: number, still: boolean) => {
 		mesh.visible = z > 25 && z < 72;
 		if (!mesh.visible) {
 			previous = z;
@@ -75,7 +85,7 @@ export function shower(scene: T.Scene) {
 		previous = z;
 		if (!still && t - lastUpdate < 1 / 30) return;
 		lastUpdate = t;
-		let changed = false;
+		let first = mesh.count, last = -1;
 		data.forEach(({ side, z: base, delay, lift, reach, phase, r, spin }, i) => {
 			const row = Math.floor(i / 100);
 			const age = still || i % 5 === 0 ? 4 : (t - launches[row]) * 0.84 - delay;
@@ -83,7 +93,7 @@ export function shower(scene: T.Scene) {
 				if (settled[i] !== 0) {
 					mesh.setMatrixAt(i, hidden);
 					settled[i] = 0;
-					changed = true;
+					first = Math.min(first, i); last = Math.max(last, i);
 				}
 				return;
 			}
@@ -92,7 +102,7 @@ export function shower(scene: T.Scene) {
 				duration = peak + fall;
 			if (age >= duration && settled[i] === 1) return;
 			settled[i] = age >= duration ? 1 : -1;
-			changed = true;
+			first = Math.min(first, i); last = Math.max(last, i);
 			const a = Math.min(age, duration),
 				f = a / duration,
 				air = 1 - T.MathUtils.smoothstep(f, 0.83, 1);
@@ -117,7 +127,12 @@ export function shower(scene: T.Scene) {
 			o.updateMatrix();
 			mesh.setMatrixAt(i, o.matrix);
 		});
-		if (changed) mesh.instanceMatrix.needsUpdate = true;
+		if (last >= first) {
+			mesh.instanceMatrix.clearUpdateRanges();
+			mesh.instanceMatrix.addUpdateRange(first * 16, (last - first + 1) * 16);
+			mesh.instanceMatrix.needsUpdate = true;
+		}
 	};
+	return Object.assign(update, { reset });
 }
 const hidden = new T.Matrix4().makeTranslation(0, -32, 0);
