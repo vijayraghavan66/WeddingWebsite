@@ -92,3 +92,9 @@ Before enabling the journey, the renderer compiles the normal and reflection-tar
 The doors begin opening before the camera moves through the threshold. wood.ts generates teak grain and bump maps and a small procedural sunset radiance probe for specular brass highlights. This remains a stylized temple with real-time lighting.
 
 Run `python doorbench.py dist/index.html` for the reduced-motion chapter transition probe and add `--motion` for moving-camera checks. Columns are scroll fraction, sampled transition interval (ms), draw calls, compileShader calls and linkProgram calls. In the 390 × 844 software-rendered chapter probe, the former first threshold/courtyard transitions linked 5 and 21 programs respectively. The updated test recorded zero at each. Wall time depends on the renderer and concurrent test workload; physical phone FPS is unverified.
+
+### Blueprint reveal and temple tank
+
+The loading screen draws an original architectural elevation and exposes a progress bar with weighted setup milestones (not download-byte percentages). The renderer compiles shaders and initializes lighting before the live scene is shown; the drawing lifts away in a 1.1-second wipe, skipped with reduced motion. The elevation is a schematic SVG, not a 3D reconstruction or morph.
+
+The tank now uses a projected planar reflection, world-space directional wave slopes, angle-dependent Fresnel reflectance, a tinted absorption approximation and softly sampled highlights. The reflection is refreshed as the camera moves rather than on a fixed timer, and may be reused for up to 180 ms when nearly stationary. The previous doorway reflection interval is superseded. This is a real-time approximation, not a fluid simulation or ray-traced water. Run `python blueprint.py` for the mobile loader and pond screenshot check.

@@ -1,6 +1,7 @@
 import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/noto-serif-tamil/tamil-400.css";
 import "./style.css";
+import { paintBlueprint, milestone, reveal } from "./loader";
 import { stage } from "./scene";
 import {
 	memories,
@@ -16,7 +17,7 @@ const get = (s: string) =>
 const journey = get("#journey");
 const main = get("main"),
 	canvas = document.querySelector("canvas") as HTMLCanvasElement;
-let play: ReturnType<typeof stage> | undefined;
+let play: Awaited<ReturnType<typeof stage>> | undefined;
 
 canvas.addEventListener("webglcontextlost", () => {
 	canvas.hidden = true;
@@ -300,16 +301,16 @@ document.onkeydown = (ev) => {
 };
 render();
 sync();
-// Paint the loading state before synchronously preparing the GPU resources.
-requestAnimationFrame(() =>
-	requestAnimationFrame(() => {
-		try {
-			play = stage(canvas);
-		} catch {
-			canvas.hidden = true;
-		}
-		journey.inert = false;
-		get("#loading").hidden = true;
-		sync();
-	}),
-);
+// Paint the drafting view first, then reveal the actual live canvas.
+paintBlueprint();
+void (async () => {
+	await milestone(0);
+	try {
+		play = await stage(canvas, milestone);
+	} catch {
+		canvas.hidden = true;
+	}
+	await reveal();
+	journey.inert = false;
+	sync();
+})();

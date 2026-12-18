@@ -8,7 +8,11 @@ import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
 import { gsap } from "gsap";
-export function stage(canvas: HTMLCanvasElement) {
+export async function stage(
+	canvas: HTMLCanvasElement,
+	report: (n: number) => Promise<void>,
+) {
+	await report(12);
 	const r = new T.WebGLRenderer({ canvas, antialias: true }),
 		scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(53.13, 1, 0.1, 360);
@@ -23,6 +27,7 @@ export function stage(canvas: HTMLCanvasElement) {
 	const dais = new T.Group();
 	scene.add(dais);
 	mandapam(dais);
+	await report(34);
 	const wood = teak();
 	const reflectedLight = eveningProbe(r);
 	const doors = [-1, 1].map((side) => {
@@ -157,6 +162,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		obj = new T.Object3D();
 	scene.add(petals);
 	petals.frustumCulled = false;
+	await report(55);
 	const innerCourt = courtyard(scene, clock, glow);
 	const world = atmosphere(scene, glow, reflectedLight);
 	const toss = shower(scene);
@@ -241,8 +247,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		}
 		size();
 	};
-	let ready = false;
-	function size() {
+	function resizeBuffer() {
 		const width = canvas.clientWidth || innerWidth,
 			height = canvas.clientHeight || innerHeight;
 		cam.aspect = width / height;
@@ -256,16 +261,23 @@ export function stage(canvas: HTMLCanvasElement) {
 		if (canvas.width !== w || canvas.height !== h) r.setSize(w, h, false);
 		quality.setAttribute("aria-pressed", String(ultra));
 		quality.title = w + " × " + h;
-		if (!ready) {
-			const target = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
-			r.setRenderTarget(target);
-			r.compile(scene, cam);
-			draw(true);
-			r.setRenderTarget(null);
-			target.dispose();
-			r.compile(scene, cam);
-			ready = true;
-		}
+	}
+	function size() {
+		resizeBuffer();
+		draw();
+	}
+	async function prepare() {
+		resizeBuffer();
+		await report(68);
+		const target = new T.WebGLRenderTarget(16, 16, { type: T.HalfFloatType });
+		r.setRenderTarget(target);
+		r.compile(scene, cam);
+		await report(83);
+		draw(true);
+		r.setRenderTarget(null);
+		target.dispose();
+		await report(94);
+		r.compile(scene, cam);
 		draw();
 	}
 	function draw(warm = false) {
@@ -365,7 +377,7 @@ export function stage(canvas: HTMLCanvasElement) {
 		clock.value = ms * 0.001;
 		draw();
 	}
-	size();
+	await prepare();
 	let resizeTimer: number | undefined;
 	addEventListener("resize", () => {
 		window.clearTimeout(resizeTimer);

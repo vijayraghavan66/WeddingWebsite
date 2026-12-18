@@ -25,11 +25,19 @@ export function courtyard(
 		projection = new T.Matrix4();
 	let sampled = -1;
 	pond.onBeforeRender = (renderer, world, camera, geo, mat, batch) => {
+		// Reuse the cached reflection only for genuinely stationary or subpixel camera changes.
+		const a = view.elements,
+			b = camera.matrixWorld.elements;
+		const movement = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
+		const rotation =
+			Math.abs(a[8] - b[8]) + Math.abs(a[9] - b[9]) + Math.abs(a[10] - b[10]);
 		if (
+			sampled >= 0 &&
 			clock.value !== 0 &&
 			projection.equals(camera.projectionMatrix) &&
-			(clock.value - sampled < 0.105 ||
-				(clock.value - sampled < 0.3 && view.equals(camera.matrixWorld)))
+			movement < 0.035 &&
+			rotation < 0.002 &&
+			clock.value - sampled < 0.18
 		)
 			return;
 		view.copy(camera.matrixWorld);
@@ -39,12 +47,53 @@ export function courtyard(
 	};
 	const water = pond.material as T.ShaderMaterial;
 	water.uniforms.time = clock;
-	water.fragmentShader =
-		"uniform float time;\n" +
-		water.fragmentShader.replace(
-			"texture2DProj( tDiffuse, vUv )",
-			`texture2D(tDiffuse,vUv.xy/vUv.w+vec2(.0018,.0038)*(sin(320.*vUv.y/vUv.w+time*2.+sin(62.*vUv.x/vUv.w+time))*cos(150.*vUv.y/vUv.w-time)+.32*sin(dot(vUv.xy/vUv.w,vec2(79.,577.))-time*1.4)))`,
+	water.uniforms.texel = { value: new T.Vector2(1 / res, 1 / res) };
+	water.vertexShader = water.vertexShader
+		.replace(
+			"varying vec4 vUv;",
+			"varying vec4 vUv; varying vec3 worldPoint; varying vec2 surfacePoint;",
+		)
+		.replace(
+			"vUv = textureMatrix",
+			"worldPoint=(modelMatrix*vec4(position,1.)).xyz; surfacePoint=position.xy; vUv = textureMatrix",
 		);
+	water.fragmentShader = `
+ uniform sampler2D tDiffuse;
+ uniform float time;
+ uniform vec2 texel;
+ varying vec4 vUv;
+ varying vec3 worldPoint;
+ varying vec2 surfacePoint;
+ #include <logdepthbuf_pars_fragment>
+ // Finite small-amplitude wave slopes in world space. Frequencies are independent of screen resolution.
+ vec2 slope(vec2 p, vec2 d, float f, float a, float speed){
+ return d*a*f*cos(dot(p,d)*f-time*speed);
+ }
+ void main(){
+ #include <logdepthbuf_fragment>
+ vec2 p=worldPoint.xz;
+ vec2 g=slope(p,normalize(vec2(.83,.32)),2.7,.012,.79)
+ +slope(p,normalize(vec2(-.31,.95)),5.2,.005,1.13)
+ +slope(p,normalize(vec2(.53,-.84)),10.6,.0018,1.72);
+ vec3 N=normalize(vec3(-g.x,1.,-g.y));
+ vec3 V=normalize(cameraPosition-worldPoint);
+ float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),5.);
+ vec2 uv=vUv.xy/vUv.w+g*vec2(.027,.020);
+ uv=clamp(uv,texel*1.5,1.-texel*1.5);
+ vec3 refl=texture2D(tDiffuse,uv).rgb*.60+
+ (texture2D(tDiffuse,uv+texel*vec2(.65,.35)).rgb+texture2D(tDiffuse,uv-texel*vec2(.65,.35)).rgb)*.20;
+ float depth=smoothstep(0.,1.2,min(7.5-abs(surfacePoint.x),12.5-abs(surfacePoint.y)));
+ vec3 colour=mix(vec3(.073,.096,.066),vec3(.025,.055,.049),depth);
+ // Absorption adds colour beneath the mirror reflection and changes with the viewing angle.
+ float body=.24+.71*f;
+ vec3 c=mix(colour,refl*vec3(.93,.96,.91),body);
+ vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
+ float glint=pow(max(dot(N,H),0.),155.);
+ c+=vec3(1.,.53,.18)*glint*.15;
+ gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`;
 	const sun = new T.DirectionalLight(0xffc184, 3.55);
 	sun.position.set(-39, 25, -33);
 	sun.castShadow = true;
