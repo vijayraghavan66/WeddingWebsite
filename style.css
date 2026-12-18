@@ -329,13 +329,15 @@ dialog p {
 }
 .memory-dialog {
 	position: fixed;
-	width: min(94vw, 1080px);
-	height: min(88dvh, 760px);
+	inset: 0;
+	width: 100vw;
+	height: 100dvh;
 	max-width: none;
 	max-height: none;
+	margin: auto;
 	padding: clamp(18px, 4vw, 54px);
-	border: 1px solid #c89d60;
-	background: radial-gradient(ellipse at 50% 44%, #4c2a26 0, #21141c 56%, #100d16 100%);
+	border: 0;
+	background: radial-gradient(ellipse at 50% 48%, #442723b8 0, #20141ddd 48%, #100d16f5 100%);
 	color: #fff4df;
 	display: grid;
 	place-items: center;
@@ -345,14 +347,14 @@ dialog p {
 .memory-dialog::backdrop { background: #080711d9; backdrop-filter: blur(12px) brightness(.58); }
 .memory-dialog::before {
 	content: ""; position: absolute; inset: 0;
-	background: radial-gradient(ellipse at 50% 45%, #f7c87918, transparent 54%);
+	background: radial-gradient(ellipse at 50% 45%, #f7c87922 0, transparent 52%);
 	pointer-events: none; z-index: -1;
 }
 .memory-print {
-	width: min(58vw, 430px); height: min(72dvh, 590px);
-	padding: 12px 12px 0; margin: 0;
+	width: min(62vw, 470px); height: min(78dvh, 660px);
+	padding: 12px 12px 0; margin: 0; z-index: 1;
 	background: linear-gradient(135deg, #fffdf2, #e9dfc9);
-	box-shadow: 0 28px 90px #000a, 0 0 46px #ffd58c26;
+	box-shadow: 0 30px 100px #000b, 0 0 70px #ffd58c26;
 	transform-origin: center; color: #382522;
 	display: flex; flex-direction: column;
 }
@@ -364,25 +366,30 @@ dialog p {
 }
 .memory-caption strong { font-size: 22px; font-weight: 500; }
 .memory-caption span { font: 11px/1.4 Arial, sans-serif; letter-spacing: .06em; color: #765f4d; }
+.memory-index {
+	position: absolute; top: max(26px, env(safe-area-inset-top)); left: clamp(24px, 5vw, 76px);
+	margin: 0; color: #ead7b5; font: 9px/1.4 Arial, sans-serif !important;
+	letter-spacing: .19em; text-transform: uppercase;
+}
 .memory-close, .memory-prev, .memory-next {
 	position: absolute; border: 1px solid #ddbd7b88; border-radius: 999px;
 	background: #1c111b9c; color: #fff0cf; cursor: pointer;
+	z-index: 2; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 .memory-close { top: 22px; right: 24px; width: 44px; height: 44px; font-size: 26px; }
 .memory-prev, .memory-next { top: 50%; width: 48px; height: 48px; font-size: 32px; transform: translateY(-50%); }
-.memory-prev { left: max(18px, calc(50% - 330px)); }
-.memory-next { right: max(18px, calc(50% - 330px)); }
-.memory-hint {
-	position: absolute; bottom: 14px; margin: 0;
-	font: 9px/1.4 Arial, sans-serif !important; letter-spacing: .2em;
-	text-transform: uppercase; color: #e4c98d;
-}
+.memory-prev { left: clamp(20px, 12vw, 190px); }
+.memory-next { right: clamp(20px, 12vw, 190px); }
+.memory-close:hover, .memory-prev:hover, .memory-next:hover { background: #5a392ab5; border-color: #e9c794; text-decoration: none; }
+.memory-prev:hover, .memory-next:hover { transform: translateY(-50%) scale(1.06); }
+.memory-close:focus-visible, .memory-prev:focus-visible, .memory-next:focus-visible { outline: 2px solid #f5d99d; outline-offset: 4px; }
 @media (max-width: 600px) {
-	.memory-dialog { width: 100vw; height: 100dvh; padding: 62px 20px 52px; border: 0; }
-	.memory-print { width: min(78vw, 360px); height: min(68dvh, 520px); }
-	.memory-prev { left: 12px; }
-	.memory-next { right: 12px; }
-	.memory-close { top: 14px; right: 14px; }
+	.memory-dialog { padding: 62px 18px 48px; }
+	.memory-print { width: min(76vw, 350px); height: min(68dvh, 520px); }
+	.memory-prev { left: 14px; }
+	.memory-next { right: 14px; }
+	.memory-close { top: max(14px, env(safe-area-inset-top)); right: 14px; }
+	.memory-index { left: 20px; font-size: 8px !important; }
 }
 /* Portrait framing and safe areas */
 body {

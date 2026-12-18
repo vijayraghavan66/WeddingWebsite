@@ -131,6 +131,8 @@ export async function courtyard(
 		cord: T.Mesh;
 		z: number;
 		sway: number;
+		start: number;
+		end: number;
 	}[] = [];
 	function turned(points: number[][]) {
 		return new T.LatheGeometry(
@@ -306,6 +308,10 @@ export async function courtyard(
 		metalness: 0.72,
 		roughness: 0.32,
 	});
+	const photoTwine = new T.MeshStandardMaterial({
+		color: 0x94704a,
+		roughness: 0.92,
+	});
 	const printMaterials = portraits.map(
 		(map) =>
 			new T.MeshPhysicalMaterial({
@@ -317,50 +323,50 @@ export async function courtyard(
 	);
 	const boxMesh = (w: number, h: number, d: number, material: T.Material) =>
 		new T.Mesh(new T.BoxGeometry(w, h, d), material);
-	const photoStops = [22, 16, 10, 4, -2, -8];
+	// Three unique prints hang close to the processional path, in sequence through the hall.
+	// Each leaves the frame shortly after the viewer passes it; none enter the mandapam.
+	const photoStops = [23, 20, 17];
+	const photoMoments = [
+		[0.3, 0.38],
+		[0.34, 0.42],
+		[0.38, 0.46],
+	];
 	photoStops.forEach((z, index) => {
-		const x = index % 2 ? 1.1 : -1.1;
-		const line = new T.CatmullRomCurve3([
-			new T.Vector3(-2.55, 2.34, z + 0.37),
-			new T.Vector3(0, 2.02, z + 0.37),
-			new T.Vector3(2.55, 2.34, z + 0.37),
-		]);
-		const cord = new T.Mesh(new T.TubeGeometry(line, 24, 0.012, 5, false), pegBrass);
+		const side = index % 2 ? 1 : -1;
+		const x = side * 1.36;
+		// A short vertical tie suspends each print from the floral cross-string above it.
+		const cord = new T.Mesh(new T.CylinderGeometry(0.009, 0.009, 0.66, 7), photoTwine);
+		cord.position.set(x, 2.19, z + 0.37);
 		cord.castShadow = true;
 		cord.visible = true;
 		group.add(cord);
-		// Hang each print from the middle of a cross-corridor cord, in the camera's sightline.
+		// Keep the print forward-facing, just outside the carpet's walking line.
 		const photo = new T.Group();
-		photo.userData.photoIndex = index % portraits.length;
-		photo.position.set(x, 2.02, z + 0.37);
+		photo.userData.photoIndex = index;
+		photo.position.set(x, 1.85, z + 0.37);
 		photo.rotation.z = (index % 2 ? -1 : 1) * 0.018;
+		photo.rotation.y = -side * 0.11;
 		photo.visible = true;
-		// A portrait sized instant print hangs below its clothes peg, close to eye-line.
+		// A compact portrait print hangs just off the processional path at eye level.
 		const card = new T.Group();
-		card.userData.photoIndex = index % portraits.length;
-		card.position.y = -0.78;
+		card.userData.photoIndex = index;
+		card.position.y = -0.7;
 		photo.add(card);
 		photo.userData.card = card;
-		card.add(boxMesh(0.94, 1.16, 0.04, paper));
+		card.add(boxMesh(1.04, 1.34, 0.045, paper));
 		const print = new T.Mesh(
-			new T.PlaneGeometry(0.78, 0.72),
-			printMaterials[index % printMaterials.length],
+			new T.PlaneGeometry(0.87, 0.82),
+			printMaterials[index],
 		);
-		print.position.set(0, 0.08, 0.026);
+		print.position.set(0, 0.13, 0.029);
 		card.add(print);
-		// The cord, split peg and small brass spring make the print visibly suspended.
-		const twine = new T.Mesh(
-			new T.CylinderGeometry(0.009, 0.009, 0.35, 7),
-			pegBrass,
-		);
-		twine.position.set(0, -0.17, 0);
-		photo.add(twine);
-		card.add(boxMesh(0.2, 0.16, 0.095, pegWood).translateY(0.49));
+		// Split wooden peg and brass spring sit on the print's top edge.
+		card.add(boxMesh(0.18, 0.14, 0.095, pegWood).translateY(0.59));
 		for (const sideOffset of [-0.036, 0.036]) {
-			card.add(boxMesh(0.055, 0.19, 0.045, pegWood).translateX(sideOffset).translateY(0.43));
+			card.add(boxMesh(0.05, 0.16, 0.045, pegWood).translateX(sideOffset).translateY(0.55));
 		}
 		const spring = new T.Mesh(new T.TorusGeometry(0.025, 0.008, 7, 14), pegBrass);
-		spring.position.set(0, 0.4, 0.055);
+		spring.position.set(0, 0.53, 0.055);
 		card.add(spring);
 		photo.traverse((part) => {
 			if (part instanceof T.Mesh) {
@@ -369,7 +375,8 @@ export async function courtyard(
 			}
 		});
 		group.add(photo);
-		hangingPhotos.push({ object: photo, cord, z, sway: photo.rotation.z });
+		const [start, end] = photoMoments[index];
+		hangingPhotos.push({ object: photo, cord, z, sway: photo.rotation.z, start, end });
 	});
 	const grain = document.createElement("canvas");
 	grain.width = grain.height = 512;
@@ -412,6 +419,13 @@ export async function courtyard(
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
 		for (const [index, photo] of hangingPhotos.entries()) {
+			const approach = T.MathUtils.smoothstep(u, photo.start, photo.start + 0.018);
+			const pass = 1 - T.MathUtils.smoothstep(u, photo.end - 0.02, photo.end);
+			const visibility = approach * pass;
+			photo.object.visible = visibility > 0.015;
+			photo.object.scale.setScalar(visibility);
+			photo.cord.visible = visibility > 0.015;
+			photo.cord.scale.y = visibility;
 			photo.object.rotation.z =
 				photo.sway + 0.024 * Math.sin(clock.value * 1.05 + index * 1.7);
 		}

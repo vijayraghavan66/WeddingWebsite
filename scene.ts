@@ -209,7 +209,12 @@ export async function stage(
 		return new DOMRect(left, top, right - left, bottom - top);
 	};
 	const cardAt = (event: PointerEvent) => {
-		if (travel.u <= 0.25 || document.querySelector("dialog[open]")) return undefined;
+		if (
+			travel.u < 0.3 ||
+			travel.u >= 0.56 ||
+			document.querySelector("dialog[open]")
+		)
+			return undefined;
 		const rect = canvas.getBoundingClientRect();
 		pointer.set(
 			((event.clientX - rect.left) / rect.width) * 2 - 1,

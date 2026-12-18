@@ -35,16 +35,22 @@ function openMemory(index: number, origin?: DOMRect) {
 	sync();
 	const dialog = document.createElement("dialog");
 	dialog.className = "memory-dialog";
-	dialog.innerHTML = `<button class="memory-close" aria-label="${t("Close memory", "நினைவைக் மூடு")}">×</button><button class="memory-prev" aria-label="${t("Previous photo", "முந்தைய படம்")}">‹</button><article class="memory-print"><img alt=""><div class="memory-caption"></div></article><button class="memory-next" aria-label="${t("Next photo", "அடுத்த படம்")}">›</button><p class="memory-hint">${t("A little moment from the celebration", "கொண்டாட்டத்தின் ஒரு சிறிய நினைவு")}</p>`;
+	dialog.innerHTML = `<p class="memory-index" aria-live="polite"></p><button class="memory-close" aria-label="${t("Close memory", "நினைவைக் மூடு")}">×</button><button class="memory-prev" aria-label="${t("Previous photo", "முந்தைய படம்")}">‹</button><article class="memory-print"><img alt=""><div class="memory-caption"></div></article><button class="memory-next" aria-label="${t("Next photo", "அடுத்த படம்")}">›</button>`;
 	const print = dialog.querySelector<HTMLElement>(".memory-print")!;
 	const image = dialog.querySelector<HTMLImageElement>("img")!;
 	const caption = dialog.querySelector<HTMLElement>(".memory-caption")!;
+	const count = dialog.querySelector<HTMLElement>(".memory-index")!;
 	let current = index % memories.length;
-	const show = (next: number) => {
+	const show = (next: number, animate = false) => {
 		current = (next + memories.length) % memories.length;
 		image.src = samplePhotos[current];
 		image.alt = memories[current][l];
 		caption.innerHTML = `<strong>${memories[current][l]}</strong><span>${memories[current][2 + l]}</span>`;
+		count.textContent = `${t("A WEDDING MEMORY", "திருமண நினைவு")}  ·  ${String(current + 1).padStart(2, "0")} / ${String(memories.length).padStart(2, "0")}`;
+		if (animate) {
+			image.animate([{ opacity: 0.35, transform: "scale(.985)" }, { opacity: 1, transform: "scale(1)" }], { duration: 380, easing: "ease-out" });
+			caption.animate([{ opacity: 0.35, transform: "translateY(5px)" }, { opacity: 1, transform: "none" }], { duration: 360, easing: "ease-out" });
+		}
 	};
 	show(current);
 	document.body.append(dialog);
@@ -57,8 +63,12 @@ function openMemory(index: number, origin?: DOMRect) {
 		void (animation?.finished ?? Promise.resolve()).finally(() => dialog.close());
 	};
 	dialog.querySelector(".memory-close")!.addEventListener("click", close);
-	dialog.querySelector(".memory-prev")!.addEventListener("click", () => show(current - 1));
-	dialog.querySelector(".memory-next")!.addEventListener("click", () => show(current + 1));
+	dialog.querySelector(".memory-prev")!.addEventListener("click", () => show(current - 1, true));
+	dialog.querySelector(".memory-next")!.addEventListener("click", () => show(current + 1, true));
+	dialog.addEventListener("keydown", (event) => {
+		if (event.key === "ArrowLeft") show(current - 1, true);
+		if (event.key === "ArrowRight") show(current + 1, true);
+	});
 	dialog.addEventListener("cancel", (event) => { event.preventDefault(); close(); });
 	dialog.addEventListener("close", () => {
 		dialog.remove();
@@ -69,6 +79,7 @@ function openMemory(index: number, origin?: DOMRect) {
 		document.documentElement.style.cursor = "";
 	});
 	dialog.showModal();
+	dialog.querySelector<HTMLButtonElement>(".memory-close")?.focus({ preventScroll: true });
 	if (origin) {
 		const end = print.getBoundingClientRect();
 		const animation = print.animate([
