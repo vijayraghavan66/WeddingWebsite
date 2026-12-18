@@ -54,8 +54,12 @@ export async function reveal() {
 	await milestone(100);
 	const loader = get("loading");
 	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		loader.classList.add("ready");
+		await new Promise<void>((resolve) =>
+			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+		);
 		loader.classList.add("reveal");
-		await new Promise((resolve) => setTimeout(resolve, 1150));
+		await new Promise((resolve) => setTimeout(resolve, 1700));
 	}
 	loader.hidden = true;
 }

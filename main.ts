@@ -316,6 +316,7 @@ document.onkeydown = (ev) => {
 render();
 sync();
 // Paint the drafting view first, then reveal the actual live canvas.
+document.body.classList.add("blueprint-loading");
 paintBlueprint();
 void (async () => {
 	await milestone(0);
@@ -328,4 +329,5 @@ void (async () => {
 	await reveal();
 	journey.inert = false;
 	sync();
+	document.body.classList.remove("blueprint-loading");
 })();
