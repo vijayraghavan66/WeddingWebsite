@@ -803,6 +803,16 @@ body:has(dialog[open]) #journey {
 	opacity: 1;
 	transition: opacity 1.45s cubic-bezier(0.22, 0.72, 0.2, 1);
 }
+#loading::after {
+	content: "";
+	position: absolute;
+	inset: -20%;
+	z-index: 2;
+	pointer-events: none;
+	opacity: 0;
+	background: radial-gradient(ellipse at center, #fff1c8dd 0, #ffc46b77 18%, #ffe1a600 53%);
+	mix-blend-mode: screen;
+}
 #loading.ready::before {
 	opacity: 0.53;
 }
@@ -847,6 +857,13 @@ body:has(dialog[open]) #journey {
 	max-height: 57vh;
 	filter: drop-shadow(0 0 6px #62bedb40);
 }
+#draft.drawing svg > g path,
+#draft.drawing svg > g rect,
+#draft.drawing svg > g circle {
+	stroke-dasharray: 1;
+	stroke-dashoffset: 1;
+	animation: blueprint-line-draw 580ms cubic-bezier(0.18, 0.62, 0.2, 1) var(--line-delay) forwards;
+}
 #draft::after {
 	content: "";
 	position: absolute;
@@ -860,8 +877,8 @@ body:has(dialog[open]) #journey {
 	pointer-events: none;
 }
 #loading.ready #draft svg > g {
-	stroke: #f4c981;
-	filter: drop-shadow(0 0 8px #ffbb633d);
+	stroke: #e9f9fa;
+	filter: drop-shadow(0 0 10px #c7f6ff65);
 	transition:
 		stroke 1.25s ease,
 		filter 1.25s ease;
@@ -871,11 +888,18 @@ body:has(dialog[open]) #journey {
 	transition: opacity 1s ease;
 }
 #loading.ready #draft::after {
-	background: #ffd797;
-	box-shadow: 0 0 20px 4px #ffb85e99;
+	background: #f5fdff;
+	box-shadow: 0 0 22px 5px #c9f5ffbb;
+}
+#loading.materializing::after {
+	animation: temple-ignition 720ms cubic-bezier(0.16, 0.78, 0.22, 1) both;
+}
+#loading.materializing.ready #draft svg > g {
+	stroke: #ffd493;
+	filter: drop-shadow(0 0 14px #ffba66aa);
 }
 #loading.reveal #draft {
-	transform: scale(1.55);
+	transform: scale(1.24);
 	opacity: 0;
 	filter: blur(8px) drop-shadow(0 0 24px #ffc567aa);
 }
@@ -889,6 +913,24 @@ body:has(dialog[open]) #journey {
 	transition:
 		opacity 520ms ease,
 		transform 650ms cubic-bezier(0.2, 0.7, 0.25, 1);
+}
+@keyframes temple-ignition {
+	0% {
+		opacity: 0;
+		transform: scale(0.72);
+	}
+	28% {
+		opacity: 0.92;
+	}
+	100% {
+		opacity: 0;
+		transform: scale(1.35);
+	}
+}
+@keyframes blueprint-line-draw {
+	to {
+		stroke-dashoffset: 0;
+	}
 }
 .load-bottom {
 	width: min(100%, 370px);
@@ -931,7 +973,18 @@ body:has(dialog[open]) #journey {
 	#draft,
 	#loading .load-top,
 	#loading .load-bottom,
-	#journey {
+	#journey,
+	#loading::after {
 		transition: none;
+	}
+	#loading.materializing::after {
+		animation: none;
+	}
+	#draft.drawing svg > g path,
+	#draft.drawing svg > g rect,
+	#draft.drawing svg > g circle {
+		animation: none;
+		stroke-dasharray: none;
+		stroke-dashoffset: 0;
 	}
 }

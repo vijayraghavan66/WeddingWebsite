@@ -38,28 +38,41 @@ export function paintBlueprint() {
  <path opacity=".5" d="M73 95H49V305H73M45 95H53M45 305H53M90 410V402H270V410M90 407V417M270 407V417"/>
  <g stroke="none" fill="#92dcf0" font-size="7" font-family="monospace" letter-spacing="1"><text x="15" y="20">GOPURAM · ELEVATION</text><text x="56" y="205" transform="rotate(-90 56 205)">TEN TIERS</text><text x="180" y="409" text-anchor="middle">PROCESSIONAL AXIS</text></g>
  </g></svg>`;
+	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		get("draft")
+			.querySelectorAll<SVGGeometryElement>("svg > g path, svg > g rect, svg > g circle")
+			.forEach((line, index) => {
+				line.setAttribute("pathLength", "1");
+				line.style.setProperty("--line-delay", `${Math.min(index * 5, 1500)}ms`);
+			});
+		get("draft").classList.add("drawing");
+	}
 }
 export async function milestone(n: number) {
 	const loader = get("loading");
 	loader.style.setProperty("--ready", String(n / 100));
 	get("progress-value").textContent = n + "%";
-	get("progress-label").textContent = labels[n] || "Preparing the scene";
+	get("progress-label").textContent =
+		labels[n] || (n < 34 ? "Building the temple model" : "Preparing the scene");
 	get("progress-track").setAttribute("aria-valuenow", String(n));
 	// Yield to the browser so every completed milestone gets a chance to paint.
 	await new Promise<void>((resolve) =>
 		requestAnimationFrame(() => setTimeout(resolve, 0)),
 	);
 }
-export async function reveal() {
+export async function reveal(materialize?: () => void) {
 	await milestone(100);
 	const loader = get("loading");
 	if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
 		loader.classList.add("ready");
-		await new Promise<void>((resolve) =>
-			requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-		);
+		await new Promise((resolve) => setTimeout(resolve, 720));
+		loader.classList.add("materializing");
+		materialize?.();
+		await new Promise((resolve) => setTimeout(resolve, 360));
 		loader.classList.add("reveal");
-		await new Promise((resolve) => setTimeout(resolve, 1700));
+		await new Promise((resolve) => setTimeout(resolve, 1800));
+	} else {
+		materialize?.();
 	}
 	loader.hidden = true;
 }

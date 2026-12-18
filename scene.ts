@@ -10,6 +10,9 @@ import { temple } from "./temple";
 import { courtyard } from "./court";
 import * as T from "three";
 import { gsap } from "gsap";
+export type Playback = ((u: number, on: boolean) => void) & {
+	materialize: () => void;
+};
 export async function stage(
 	canvas: HTMLCanvasElement,
 	report: (n: number) => Promise<void>,
@@ -18,6 +21,11 @@ export async function stage(
 	const r = new T.WebGLRenderer({ canvas, antialias: true }),
 		scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(53.13, 1, 0.1, 360);
+	const blueprintMaterial = new T.MeshBasicMaterial({
+		color: 0xc8e4e8,
+		wireframe: true,
+		toneMapped: false,
+	});
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const clock = { value: 0 };
 	r.shadowMap.enabled = true;
@@ -30,7 +38,16 @@ export async function stage(
 	const reflectedLight = eveningProbe(r);
 	const dais = new T.Group();
 	scene.add(dais);
-	const pavilion = await new GLTFLoader().loadAsync(pavilionData);
+	const pavilionLoader = new GLTFLoader();
+	let modelProgress = 12;
+	const pavilion = await pavilionLoader.loadAsync(pavilionData, (event) => {
+		if (!event.total) return;
+		const next = Math.min(33, 12 + Math.floor((event.loaded / event.total) * 21));
+		if (next > modelProgress) {
+			modelProgress = next;
+			void report(next);
+		}
+	});
 	pavilion.scene.position.set(0, -1.35, -10.18);
 	pavilion.scene.traverse((object) => {
 		if (!(object instanceof T.Mesh)) return;
@@ -434,13 +451,16 @@ export async function stage(
 		draw();
 	}
 	await prepare();
+	// First render the actual camera and geometry as a 3D wire sketch.
+	scene.overrideMaterial = blueprintMaterial;
+	draw();
 	let resizeTimer: number | undefined;
 	addEventListener("resize", () => {
 		window.clearTimeout(resizeTimer);
 		resizeTimer = window.setTimeout(size, 120);
 	});
 	r.setAnimationLoop(frame);
-	return (u: number, on: boolean) => {
+	const playback = ((u: number, on: boolean) => {
 		lit = on;
 		target = u;
 		if (reduced.matches) {
@@ -448,5 +468,13 @@ export async function stage(
 			draw();
 			return;
 		}
+	}) as Playback;
+	playback.materialize = () => {
+		blueprintMaterial.color.setHex(0xffd08a);
+		window.setTimeout(() => {
+			scene.overrideMaterial = null;
+			draw();
+		}, 260);
 	};
+	return playback;
 }

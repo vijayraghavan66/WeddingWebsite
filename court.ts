@@ -123,7 +123,12 @@ export function courtyard(
 		texture.anisotropy = 8;
 		return texture;
 	});
-	const portraitFrames: { object: T.Group; z: number; shown: boolean }[] = [];
+	const hangingPhotos: {
+		object: T.Group;
+		z: number;
+		shown: boolean;
+		sway: number;
+	}[] = [];
 	function turned(points: number[][]) {
 		return new T.LatheGeometry(
 			points.map(([x, y]) => new T.Vector2(x, y)),
@@ -287,24 +292,24 @@ export function courtyard(
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
-	// Small glazed portraits hang from brass cleats beneath the walkway garlands.
-	const frameWood = new T.MeshStandardMaterial({
-		color: 0x32180f,
-		metalness: 0.22,
-		roughness: 0.34,
+	// Matte Polaroid paper and little wooden pegs hang directly from the flower strings.
+	const paper = new T.MeshStandardMaterial({ color: 0xfff7e9, roughness: 0.82 });
+	const pegWood = new T.MeshStandardMaterial({
+		color: 0x83532d,
+		roughness: 0.72,
 	});
-	const frameGold = new T.MeshStandardMaterial({
-		color: 0xc3944f,
-		metalness: 0.78,
-		roughness: 0.24,
+	const pegBrass = new T.MeshStandardMaterial({
+		color: 0xd3a85e,
+		metalness: 0.72,
+		roughness: 0.32,
 	});
 	const printMaterials = portraits.map(
 		(map) =>
 			new T.MeshPhysicalMaterial({
 				map,
-				roughness: 0.48,
-				clearcoat: 0.18,
-				clearcoatRoughness: 0.42,
+				roughness: 0.64,
+				clearcoat: 0.08,
+				clearcoatRoughness: 0.6,
 			}),
 	);
 	const boxMesh = (w: number, h: number, d: number, material: T.Material) =>
@@ -318,47 +323,40 @@ export function courtyard(
 		{ side: 1, z: -5 },
 	];
 	photoStops.forEach(({ side, z }, index) => {
-		const portrait = new T.Group();
-		portrait.position.set(side * 2.8, 0.8, z + 0.47);
-		portrait.visible = false;
-		portrait.add(boxMesh(1.02, 1.34, 0.12, frameWood));
-		portrait.add(boxMesh(0.88, 1.2, 0.026, frameGold));
+		const photo = new T.Group();
+		photo.position.set(side * 2.08, 1.2, z + 0.37);
+		photo.rotation.z = (index % 2 ? -1 : 1) * (0.035 + (index % 3) * 0.018);
+		photo.visible = false;
+		// Thin white instant-film card, with the deeper lower border of a real Polaroid print.
+		photo.add(boxMesh(0.64, 0.84, 0.034, paper));
 		const print = new T.Mesh(
-			new T.PlaneGeometry(0.78, 1.08),
+			new T.PlaneGeometry(0.54, 0.58),
 			printMaterials[index % printMaterials.length],
 		);
-		print.position.z = 0.078;
-		portrait.add(print);
-		// Raised wood moulding and a fine brass inner bead make the image read as a real framed print.
-		for (const x of [-0.46, 0.46]) {
-			portrait.add(boxMesh(0.065, 1.29, 0.085, frameWood).translateX(x));
-			portrait.add(boxMesh(0.022, 1.18, 0.018, frameGold).translateX(x * 0.86).translateZ(0.055));
+		print.position.set(0, 0.09, 0.022);
+		photo.add(print);
+		// A visible twine drop and split wooden peg connect each print to the hanging maala.
+		const twine = new T.Mesh(
+			new T.CylinderGeometry(0.009, 0.009, 0.37, 7),
+			pegBrass,
+		);
+		twine.position.set(0, 0.775, 0);
+		photo.add(twine);
+		photo.add(boxMesh(0.19, 0.13, 0.095, pegWood).translateY(0.52));
+		for (const sideOffset of [-0.036, 0.036]) {
+			photo.add(boxMesh(0.055, 0.16, 0.045, pegWood).translateX(sideOffset).translateY(0.46));
 		}
-		for (const y of [-0.62, 0.62]) {
-			portrait.add(boxMesh(0.98, 0.065, 0.085, frameWood).translateY(y));
-			portrait.add(boxMesh(0.82, 0.022, 0.018, frameGold).translateY(y * 0.87).translateZ(0.055));
-		}
-		for (const x of [-0.46, 0.46])
-			for (const y of [-0.62, 0.62]) {
-				const stud = new T.Mesh(new T.SphereGeometry(0.026, 12, 8), frameGold);
-				stud.position.set(x, y, 0.064);
-				portrait.add(stud);
-			}
-		// Two brass wall cleats and short hooks visibly carry each frame's weight.
-		for (const sideOffset of [-0.34, 0.34]) {
-			portrait.add(boxMesh(0.12, 0.055, 0.28, frameGold).translateX(sideOffset).translateZ(-0.15));
-			const hook = new T.Mesh(new T.TorusGeometry(0.055, 0.012, 8, 20), frameGold);
-			hook.position.set(sideOffset, 0.72, -0.22);
-			portrait.add(hook);
-		}
-		portrait.traverse((part) => {
+		const spring = new T.Mesh(new T.TorusGeometry(0.025, 0.008, 7, 14), pegBrass);
+		spring.position.set(0, 0.43, 0.055);
+		photo.add(spring);
+		photo.traverse((part) => {
 			if (part instanceof T.Mesh) {
 				part.castShadow = true;
 				part.receiveShadow = true;
 			}
 		});
-		group.add(portrait);
-		portraitFrames.push({ object: portrait, z, shown: false });
+		group.add(photo);
+		hangingPhotos.push({ object: photo, z, shown: false, sway: photo.rotation.z });
 	});
 	const grain = document.createElement("canvas");
 	grain.width = grain.height = 512;
@@ -401,11 +399,13 @@ export function courtyard(
 		group.visible = u > 0.25;
 		pond.visible = u > 0.266;
 		const revealAt = [0.395, 0.42, 0.445, 0.56, 0.59, 0.62];
-		for (const [index, frame] of portraitFrames.entries()) {
-			if (!frame.shown && u >= revealAt[index]) {
-				frame.shown = true;
-				frame.object.visible = true;
+		for (const [index, photo] of hangingPhotos.entries()) {
+			if (!photo.shown && u >= revealAt[index]) {
+				photo.shown = true;
+				photo.object.visible = true;
 			}
+			photo.object.rotation.z =
+				photo.sway + 0.018 * Math.sin(clock.value * 1.05 + index * 1.7);
 		}
 		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
 	};

@@ -2,7 +2,7 @@ import "@fontsource/cormorant-garamond/latin-500.css";
 import "@fontsource/noto-serif-tamil/tamil-400.css";
 import "./style.css";
 import { paintBlueprint, milestone, reveal } from "./loader";
-import { stage } from "./scene";
+import { stage, type Playback } from "./scene";
 import samplePhotoOne from "./assets/photos/sample-story-01.webp?url";
 import samplePhotoTwo from "./assets/photos/sample-story-02.webp?url";
 import samplePhotoThree from "./assets/photos/sample-story-03.webp?url";
@@ -24,7 +24,7 @@ const cinemaFX = document.createElement("div");
 cinemaFX.id = "cinemaFX";
 cinemaFX.setAttribute("aria-hidden", "true");
 journey.before(cinemaFX);
-let play: Awaited<ReturnType<typeof stage>> | undefined;
+let play: Playback | undefined;
 
 canvas.addEventListener("webglcontextlost", () => {
 	canvas.hidden = true;
@@ -326,7 +326,7 @@ void (async () => {
 		console.error("Scene startup failed", error);
 		canvas.hidden = true;
 	}
-	await reveal();
+	await reveal(() => play?.materialize());
 	journey.inert = false;
 	sync();
 	document.body.classList.remove("blueprint-loading");
