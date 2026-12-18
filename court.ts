@@ -36,7 +36,7 @@ export async function courtyard(
 		const rotation =
 			Math.abs(a[8] - b[8]) + Math.abs(a[9] - b[9]) + Math.abs(a[10] - b[10]);
 		const moving = movement > 0.012 || rotation > 0.0015;
-		const refreshInterval = moving ? 0.09 : 0.045;
+		const refreshInterval = moving ? 0.12 : 0.5;
 		if (
 			sampled >= 0 &&
 			clock.value !== 0 &&
@@ -480,7 +480,7 @@ export async function courtyard(
 	}
 
 	const playback = ((u: number, cameraZ: number) => {
-		group.visible = u > 0.25;
+		group.visible = u > 0.18;
 		// Hold the costly planar reflection until the guest has cleared the gate.
 		pond.visible = u > 0.42;
 		for (const photo of hangingPhotos) {
