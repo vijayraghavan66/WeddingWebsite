@@ -3,8 +3,9 @@ import { loadHeritage } from "./heritage";
 import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import pavilionData from "./assets/ceremony-pavilion.glb?url";
+import pavilionData from "./assets/ceremony-pavilion.meshopt.glb?url";
 import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
 import { courtyard } from "./court";
@@ -38,7 +39,7 @@ export async function stage(
 	const architecture = temple(scene, clock, kit);
 	const dais = new T.Group();
 	scene.add(dais);
-	const pavilionLoader = new GLTFLoader();
+	const pavilionLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 	let modelProgress = 12;
 	const pavilion = await pavilionLoader.loadAsync(pavilionData, (event) => {
 		if (!event.total) return;
@@ -62,16 +63,7 @@ export async function stage(
 			}
 		}
 	});
-	// Previous merged pavilion export contained three scan batches over 40 m
-	// away from its local origin. Re-home the stone columns and bronze lamps.
-	const displaced: T.Object3D[] = [];
-	pavilion.scene.traverse((object) => {
-		if (!(object instanceof T.Mesh)) return;
-		object.geometry.computeBoundingBox();
-		const world = new T.Box3().setFromObject(object);
-		if (world.min.z > 20) displaced.push(object);
-	});
-	for (const object of displaced) object.removeFromParent();
+	// Displaced scan nodes are excluded from the delivery GLB; add the correct modules.
 	for (const side of [-1, 1]) {
 		const column = kit.Pillar.clone();
 		column.position.set(side * 3.28, 0, 1.65);

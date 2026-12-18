@@ -37,3 +37,7 @@ Material sources: [Poly Haven rough wood](https://polyhaven.com/a/rough_wood) (R
 6. `gltfpack -i /tmp/heritage-kit-repacked.glb -o assets/reconstruction/heritage-kit.meshopt.glb -c -kn -ke`
 
 Step 4 produces editable `entrance-workshop.blend` and real Cycles reference renders (JPEG copies beside the optimized asset). The reference stage is an asset workshop and not a render of the entire browser environment. Existing pavilion, water shader and content remain in the interactive journey. The kit substitutes heritage details but is not a complete photogrammetric reconstruction.
+
+## Optimized mandapam delivery
+`ceremony-pavilion.meshopt.glb`: 4,443,164 bytes versus 13,610,032-byte original. The nine remaining source scene root meshes preserve the prior pavilion's authored design and textures. Three displaced scan batches (previously detached at runtime) are removed before compression; their newly positioned heritage replacements are loaded through the kit.
+Reproduce: `python blender/prune_pavilion.py assets/ceremony-pavilion.glb /tmp/pruned-pavilion.glb`, then `gltfpack -i /tmp/pruned-pavilion.glb -o assets/ceremony-pavilion.meshopt.glb -c -kn -ke`. Original uncompressed GLB and Blender project remain untouched. Legacy texture-coordinate metadata is normalized to UV0 before packing.

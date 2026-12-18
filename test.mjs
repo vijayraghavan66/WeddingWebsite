@@ -93,3 +93,23 @@ test("world-space transforms preserve quantized meshopt geometry", () => {
 	assert.ok(baked.getAttribute("position").array instanceof Float32Array);
 	assert.ok(geometry.getAttribute("position").array instanceof Int16Array);
 });
+test("pavilion delivery excludes displaced scans and decodes meshopt geometry", async () => {
+	const file=readFileSync(new URL("./assets/ceremony-pavilion.meshopt.glb",import.meta.url));
+	assert.ok(file.length < 4_600_000);
+	const len=file.readUInt32LE(12);
+	const gltf=JSON.parse(file.toString("utf8",20,20+len));
+	const binary=file.subarray(28+len);
+	assert.equal(gltf.scenes[0].nodes.length,9);
+	function assertValidUV(value) {
+		if (!value || typeof value !== "object") return;
+		if ("texCoord" in value) assert.ok(value.texCoord >= 0 && value.texCoord < 4);
+		for (const item of Object.values(value)) assertValidUV(item);
+	}
+	assertValidUV(gltf.materials);
+	for (const name of ["PAVILION · Diya flame · gold core","PAVILION · Cube","PAVILION · Gold"]) assert.ok(!gltf.nodes.some(n=>n.name===name));
+	await MeshoptDecoder.ready;
+	for (const view of gltf.bufferViews) {
+		const c=view.extensions?.EXT_meshopt_compression;
+		if(c) MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,binary.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);
+	}
+});
