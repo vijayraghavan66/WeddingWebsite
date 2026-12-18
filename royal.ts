@@ -1,9 +1,10 @@
 import { blossom } from "./blossom";
 import * as T from "three";
 import { grain } from "./finish";
+import { flameBatch } from "./fire";
 
 // The procession and the dais share the same gilded, scalloped profile.
-export function regalia(scene: T.Scene, halo: T.Sprite) {
+export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }) {
 	const gold = 0xffc267,
 		oxide = 0x8d431e,
 		wine = 0x7d1024,
@@ -12,8 +13,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 	const trimBead = new T.IcosahedronGeometry(1, 0);
 	const sphere = new T.SphereGeometry(1, 8, 5),
 		box = new T.BoxGeometry(),
-		shaft = new T.CylinderGeometry(1, 1, 1, 12),
-		light = sphere.clone();
+		shaft = new T.CylinderGeometry(1, 1, 1, 12);
 	const carvedLeafShape = new T.Shape();
 	carvedLeafShape.moveTo(0, 0);
 	carvedLeafShape.bezierCurveTo(0.18, 0.13, 0.58, 0.36, 1, 0);
@@ -57,9 +57,11 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		bumpScale: 0.008,
 	});
 	const groups = [new T.Group(), new T.Group()];
+	const aisleLights: { light: T.PointLight; phase: number }[] = [];
 	scene.add(...groups);
 	function build(root: T.Group, zone: number) {
 		const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
+		const fires: { position: T.Vector3; scale: T.Vector3 }[] = [];
 		const obj = new T.Object3D();
 		function part(
 			shape: T.BufferGeometry,
@@ -263,10 +265,15 @@ export function regalia(scene: T.Scene, halo: T.Sprite) {
 		function diya(x: number, y: number, z: number, r: number) {
 			part(shaft, gold, x, y, z, r, 0.04, r);
 			part(sphere, oxide, x, y - 0.07, z, r * 0.96, r * 0.46, r * 0.96);
-			part(light, 0xffedaf, x, y + 0.14, z, 0.041, 0.129, 0.041);
+			fires.push({
+				position: new T.Vector3(x, y + 0.14, z),
+					scale: new T.Vector3(0.68, 0.82, 0.68),
+			});
 			const g = halo.clone();
 			g.position.set(x, y + 0.125, z + 0.04);
-			g.scale.setScalar(1.04);
+			g.material = halo.material.clone();
+			g.material.opacity = 0.16;
+			g.scale.set(0.2, 0.27, 1);
 			root.add(g);
 		}
 		function umbrella(x: number, y: number, z: number, k: number) {
@@ -385,7 +392,16 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 					const z = 21 + i * 0.53;
 					part(shaft, oxide, s * 1.65, -1.32, z, 0.081, 0.06, 0.081);
 					part(sphere, gold, s * 1.65, -1.285, z, 0.121, 0.046, 0.121);
-					part(light, 0xffedaa, s * 1.65, -1.17, z, 0.036, 0.088, 0.036);
+					fires.push({
+						position: new T.Vector3(s * 1.65, -1.17, z),
+						scale: new T.Vector3(0.68, 0.82, 0.68),
+					});
+					if (i % 8 === 4) {
+						const source = new T.PointLight(0xffa04a, 4.5, 3.8, 2);
+						source.position.set(s * 1.65, -1.12, z);
+						root.add(source);
+						aisleLights.push({ light: source, phase: i * 0.7 + s });
+					}
 				}
 				for (const u of [1.22, 1.32, 1.44])
 					part(box, gold, s * u, -1.277, 41.5, 0.032, 0.014, 47);
@@ -486,17 +502,14 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 					part(box, gold, s * x, -1.22, 19, 0.035, 0.02, 10);
 		}
 		for (const [geo, items] of batches) {
-			const mat =
-				geo === light
-					? new T.MeshBasicMaterial({ toneMapped: false })
-					: new T.MeshStandardMaterial({
-							side: T.DoubleSide,
-							vertexColors: geo === bloom,
-							roughness: geo === shade ? 0.72 : 0.39,
-							metalness: geo === shade ? 0.04 : 0.26,
-							bumpMap: grain,
-							bumpScale: 0.004,
-						});
+			const mat = new T.MeshStandardMaterial({
+				side: T.DoubleSide,
+				vertexColors: geo === bloom,
+				roughness: geo === shade ? 0.72 : 0.39,
+				metalness: geo === shade ? 0.04 : 0.26,
+				bumpMap: grain,
+				bumpScale: 0.004,
+			});
 			// Separate arch and aisle batches so objects behind the guest leave the frustum.
 			const bands = new Map<number, typeof items>();
 			for (const item of items) {
@@ -516,10 +529,15 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 				root.add(mesh);
 			}
 		}
+		const flameMeshes = flameBatch(clock, root, fires.length);
+		fires.forEach(({ position, scale }, i) => flameMeshes.setAt(i, position, scale));
+		flameMeshes.update();
 	}
 	groups.forEach(build);
 	groups[0].position.z = 8;
 	return (u: number, t: number) => {
+		for (const { light, phase } of aisleLights)
+			light.intensity = 4.1 + 0.45 * Math.sin(t * 8.4 + phase) + 0.2 * Math.sin(t * 13.1 + phase * 1.8);
 		for (const [i, g] of groups.entries()) {
 			if (!g.visible) continue;
 			for (const child of g.children)

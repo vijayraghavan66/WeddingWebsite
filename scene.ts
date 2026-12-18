@@ -27,7 +27,7 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 0.9;
+	r.toneMappingExposure = 1.12;
 	const architecture = temple(scene, clock);
 	const wood = teak();
 	const reflectedLight = eveningProbe(r);
@@ -132,7 +132,7 @@ export async function stage(
 		roughness: 0.29,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0x63749d, 0x3d2427, 0.72));
+	scene.add(new T.HemisphereLight(0x8290b3, 0x573837, 1.18));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
 	lamp.add(
@@ -162,7 +162,7 @@ export async function stage(
 	wick.position.y = 0.27;
 	const flame = oilFlame(clock);
 	fire.position.y = 0.48;
-	flame.position.y = 0.17;
+	flame.position.y = 0.30;
 	scene.add(fire);
 	lamp.add(wick, flame);
 	const c = document.createElement("canvas");
@@ -178,12 +178,12 @@ export async function stage(
 		new T.SpriteMaterial({
 			map: new T.CanvasTexture(c),
 			blending: T.AdditiveBlending,
-			opacity: 0.56,
+			opacity: 0.34,
 			depthWrite: false,
 		}),
 	);
 	glow.position.y = 0.34;
-	glow.scale.set(0.92, 0.92, 1);
+	glow.scale.set(0.36, 0.36, 1);
 	lamp.add(glow);
 	scene.add(lamp);
 	const petals = new T.InstancedMesh(
@@ -244,11 +244,11 @@ export async function stage(
 	await report(62);
 	const world = atmosphere(scene, glow, reflectedLight, clock);
 	const toss = shower(scene);
-	const royal = regalia(scene, glow);
+	const royal = regalia(scene, glow, clock);
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
-	const fill = new T.DirectionalLight(0x8795bf, 0.82);
+	const fill = new T.DirectionalLight(0x8795bf, 1.05);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -399,14 +399,14 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(1.25 - 0.95 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
-			(0.22 + 0.78 * arrival);
+			(1.8 - 0.7 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(0.62 + 0.38 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			0.84 +
-			0.08 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
-			0.12 * T.MathUtils.smoothstep(u, 0.45, 0.55);
-		r.toneMappingExposure = baseExposure * (0.52 + 0.48 * arrival);
+			1.08 +
+			0.09 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
+			0.06 * T.MathUtils.smoothstep(u, 0.45, 0.55);
+		r.toneMappingExposure = baseExposure * (0.8 + 0.2 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =
 				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.244, 0.3);
@@ -417,7 +417,7 @@ export async function stage(
 		fire.position.copy(lamp.position);
 		fire.position.y += 0.48;
 		fire.intensity = lamp.visible
-			? 1.55 + 0.23 * Math.sin(t * 8.3) + 0.12 * Math.sin(t * 13.7 + 0.8)
+			? 2.7 + 0.42 * Math.sin(t * 8.3) + 0.2 * Math.sin(t * 13.7 + 0.8)
 			: 0;
 		petals.visible = u > 0.25;
 		if (petals.visible) {
