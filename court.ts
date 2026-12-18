@@ -308,7 +308,7 @@ export async function courtyard(
 	}
 	// Sparse, low point lights create separate warm pools across the procession path.
 	for (const side of [-1, 1]) for (const [i, z] of [23, 20, 17, 14, 3, -1, -5, -8].entries()) {
-		const light = new T.PointLight(0xffa24e, 3.5, 4.4, 1.85);
+		const light = new T.PointLight(0xffa24e, 12, 5.4, 1.8);
 		light.position.set(side * 2.17, -0.25, z);
 		group.add(light);
 		pathLights.push({ light, phase: i * 1.7 + side });
@@ -491,7 +491,7 @@ export async function courtyard(
 		}
 		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
 		pathLights.forEach(({ light, phase }) => {
-			light.intensity = 3.15 + 0.28 * Math.sin(clock.value * 8.2 + phase) + 0.12 * Math.sin(clock.value * 13.1 + phase);
+			light.intensity = 10.8 + 0.82 * Math.sin(clock.value * 8.2 + phase) + 0.38 * Math.sin(clock.value * 13.1 + phase);
 		});
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);
