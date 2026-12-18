@@ -171,7 +171,7 @@ function render() {
 						? t("Light a lamp ↓", "விளக்கேற்ற ↓")
 						: t("Continue ↓", "தொடர ↓");
 	const body = [
-		`<small>${t("Together with their families", "குடும்பத்தினருடன்")}</small><h1>${names[l]}</h1><small>${t("7 & 8 February 2027 · Chennai", "7 & 8 பிப்ரவரி 2027 · சென்னை")}</small>`,
+		`<small>${t("Together with their families", "குடும்பத்தினருடன்")}</small><h1>${names[l]}</h1><small>${t("7 & 8 February 2027 · Kolacheri, Tamil Nadu", "7 & 8 பிப்ரவரி 2027 · கொலச்சேரி, தமிழ்நாடு")}</small>`,
 		"",
 		`<h1>${t("Vanakkam", "வணக்கம்")}</h1>`,
 		"",
