@@ -1,16 +1,17 @@
 import { relief } from "./relief";
 import { granite } from "./finish";
+import { flameBatch } from "./fire";
 import * as T from "three";
 
-export function temple(scene: T.Scene) {
-	scene.fog = new T.FogExp2(0xe7a276, 0.0075);
+export function temple(scene: T.Scene, clock: { value: number }) {
+	scene.fog = new T.FogExp2(0x171a2b, 0.0065);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));vec3 c=mix(vec3(.88,.39,.16),vec3(.014,.031,.092),smoothstep(.07,.72,d.y));c+=vec3(1.,.54,.18)*(.037/(s+.012)+3.*(1.-smoothstep(.031,.034,s)));gl_FragColor=vec4(c,1.);
+			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));float horizon=1.-smoothstep(-.08,.22,d.y);vec3 c=mix(vec3(.018,.028,.078),vec3(.28,.13,.17),horizon);float dusk=exp(-pow((d.y-.08)*13.,2.));c+=vec3(.22,.095,.06)*dusk;c+=vec3(.34,.13,.045)*(.009/(s+.026)+.22*(1.-smoothstep(.022,.028,s)));gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
 		}),
@@ -23,20 +24,9 @@ export function temple(scene: T.Scene) {
 		cap = new T.CylinderGeometry(0.5, 0.5, 1, 8),
 		tip = new T.ConeGeometry(0.5, 1, 10),
 		halo = new T.TorusGeometry(0.5, 0.09, 7, 20),
-		foliage = new T.SphereGeometry(1, 18, 12),
-		flame = new T.LatheGeometry(
-			[
-				[0, 0],
-				[0.34, 0.07],
-				[0.47, 0.2],
-				[0.35, 0.42],
-				[0.22, 0.64],
-				[0.11, 0.83],
-				[0, 1],
-			].map(([x, y]) => new T.Vector2(x, y)),
-			16,
-		);
+		foliage = new T.SphereGeometry(1, 18, 12);
 	const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
+	const fires: { position: T.Vector3; scale: T.Vector3 }[] = [];
 	let ox = 0,
 		oz = 0,
 		angle = 0,
@@ -70,6 +60,13 @@ export function temple(scene: T.Scene) {
 		gold = 0xbb905d,
 		cream = 0xffd598,
 		blue = 0x486464;
+	function addFire(x: number, y: number, z: number, sx: number, sy: number, sz: number) {
+		const c = Math.cos(angle), s = Math.sin(angle);
+		fires.push({
+			position: new T.Vector3(ox + (x * c + z * s) * k, y * k - 1.35, oz + (-x * s + z * c) * k),
+			scale: new T.Vector3(sx * k, sy * k, sz * k),
+		});
+	}
 	function tower(x: number, z: number, a: number, scale: number, rear = false) {
 		ox = x;
 		oz = z;
@@ -268,7 +265,7 @@ export function temple(scene: T.Scene) {
 					put(box, stone, x, 2, z, 0.52, 4, 0.52);
 					for (const y of [0.32, 3.5, 3.97])
 						put(box, 0x463533, x, y, z, 0.89, 0.34, 0.89);
-					put(flame, 0xffde88, x, 0.8, z - 0.4, 0.08, 0.17, 0.08);
+					addFire(x, 0.8, z - 0.4, 0.38, 0.68, 0.38);
 				}
 			}
 		}
@@ -301,7 +298,7 @@ export function temple(scene: T.Scene) {
 			);
 		}
 		for (let j = 0; j < 40; j++)
-			put(flame, 0xffde80, side * 7.5, 0.01, j * 0.58 - 11.3, 0.05, 0.12, 0.05);
+			addFire(side * 7.5, 0.01, j * 0.58 - 11.3, 0.22, 0.48, 0.22);
 	}
 	for (let i = 0; i < 5; i++)
 		put(
@@ -426,10 +423,7 @@ export function temple(scene: T.Scene) {
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat =
-				geo === flame
-					? new T.MeshBasicMaterial({ toneMapped: false })
-					: granite();
+			const mat = granite();
 			if (
 				reliefs.includes(geo as T.PlaneGeometry) ||
 				distant.includes(geo as T.PlaneGeometry)
@@ -440,7 +434,7 @@ export function temple(scene: T.Scene) {
 				mesh.setMatrixAt(i, m);
 				mesh.setColorAt(i, new T.Color(c));
 			});
-			mesh.castShadow = geo !== flame;
+			mesh.castShadow = true;
 			mesh.receiveShadow = true;
 			if (mat.vertexColors) {
 				const front = items[0][0].elements[14] > 0;
@@ -448,6 +442,9 @@ export function temple(scene: T.Scene) {
 			} else scene.add(mesh);
 		}
 	}
+	const fire = flameBatch(clock, scene, fires.length);
+	fires.forEach(({ position, scale }, i) => fire.setAt(i, position, scale));
+	fire.update();
 	return (u: number) => {
 		frontCarvings.visible = u < 0.286;
 		rearCarvings.visible = u > 0.232;

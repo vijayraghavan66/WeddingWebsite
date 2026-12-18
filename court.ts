@@ -1,5 +1,5 @@
 import { blossom } from "./blossom";
-import { oilFlame } from "./fire";
+import { flameBatch } from "./fire";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import memoryOne from "./assets/photos/sample-story-01.webp?url";
@@ -98,7 +98,7 @@ export async function courtyard(
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`;
-	const sun = new T.DirectionalLight(0xffc184, 3.55);
+	const sun = new T.DirectionalLight(0x8998c7, 1.35);
 	sun.position.set(-39, 25, -33);
 	sun.castShadow = true;
 	sun.shadow.mapSize.set(2048, 2048);
@@ -176,6 +176,8 @@ export async function courtyard(
 		[0, 1.47],
 	]);
 	const bloom = blossom();
+	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
+	const pathLights: { light: T.PointLight; phase: number }[] = [];
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
 		ring = new T.TorusGeometry(1, 0.09, 6, 28),
@@ -234,14 +236,15 @@ export async function courtyard(
 			for (const [i, dx] of [-0.265, 0.265].entries()) {
 				const xWick = side * 2.17 + dx;
 				add(wick, 0x21150e, xWick, -0.39, z, 1, 0.72, 1);
-				const flame = oilFlame(clock, (z + side * 5 + i * 7) * 0.73);
-				flame.position.set(xWick, -0.35, z + 0.015);
-				group.add(flame);
+				firePositions.push({
+					position: new T.Vector3(xWick, -0.35, z + 0.015),
+					scale: new T.Vector3(0.9, 0.88, 0.9),
+				});
 				const halo = glow.clone();
 				halo.material = glow.material.clone();
 				halo.material.color.set(0xff922f);
-				halo.material.opacity = 0.3;
-				halo.scale.set(0.5, 0.5, 1);
+				halo.material.opacity = 0.12;
+				halo.scale.set(0.24, 0.24, 1);
 				halo.position.set(xWick, -0.11, z + 0.06);
 				group.add(halo);
 			}
@@ -303,6 +306,16 @@ export async function courtyard(
 			}
 		}
 	}
+	// Sparse, low point lights create separate warm pools across the procession path.
+	for (const side of [-1, 1]) for (const [i, z] of [23, 20, 17, 14, 3, -1, -5, -8].entries()) {
+		const light = new T.PointLight(0xffa24e, 3.5, 4.4, 1.85);
+		light.position.set(side * 2.17, -0.25, z);
+		group.add(light);
+		pathLights.push({ light, phase: i * 1.7 + side });
+	}
+	const flames = flameBatch(clock, group, firePositions.length);
+	firePositions.forEach(({ position, scale }, i) => flames.setAt(i, position, scale));
+	flames.update();
 	for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
@@ -476,7 +489,10 @@ export async function courtyard(
 				0.01 * Math.sin(clock.value * 1.56 + photo.phase) +
 				wake * 0.025 * Math.sin(clock.value * 2.6 + photo.phase);
 		}
-		sun.intensity = 3.55 * T.MathUtils.smoothstep(u, 0.24, 0.31);
+		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
+		pathLights.forEach(({ light, phase }) => {
+			light.intensity = 3.15 + 0.28 * Math.sin(clock.value * 8.2 + phase) + 0.12 * Math.sin(clock.value * 13.1 + phase);
+		});
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);
 	return playback;

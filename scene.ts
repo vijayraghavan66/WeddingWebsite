@@ -27,8 +27,8 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 1.16;
-	const architecture = temple(scene);
+	r.toneMappingExposure = 0.9;
+	const architecture = temple(scene, clock);
 	const wood = teak();
 	const reflectedLight = eveningProbe(r);
 	const dais = new T.Group();
@@ -132,7 +132,7 @@ export async function stage(
 		roughness: 0.29,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xb9d5ff, 0x996052, 1.57));
+	scene.add(new T.HemisphereLight(0x63749d, 0x3d2427, 0.72));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
 	lamp.add(
@@ -242,13 +242,13 @@ export async function stage(
 		onPhotoOpen(photo.userData.photoIndex as number, photoRect(card ?? photo));
 	});
 	await report(62);
-	const world = atmosphere(scene, glow, reflectedLight);
+	const world = atmosphere(scene, glow, reflectedLight, clock);
 	const toss = shower(scene);
 	const royal = regalia(scene, glow);
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
-	const fill = new T.DirectionalLight(0xffd3a3, 1.85);
+	const fill = new T.DirectionalLight(0x8795bf, 0.82);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -395,17 +395,17 @@ export async function stage(
 		toss(cam.position.z, ceremonyTime, reduced.matches);
 		innerCourt(u, cam.position.z);
 		lantern.intensity =
-			(14 + 0.9 * Math.sin(t * 4.31)) *
+			(7.5 + 0.5 * Math.sin(t * 4.31)) *
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(3.2 - 2.85 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(1.25 - 0.95 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
 			(0.22 + 0.78 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			1.17 +
-			0.24 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
-			0.28 * T.MathUtils.smoothstep(u, 0.45, 0.55);
+			0.84 +
+			0.08 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
+			0.12 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		r.toneMappingExposure = baseExposure * (0.52 + 0.48 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =

@@ -2,10 +2,12 @@ import { silk as embroider } from "./ornament";
 import * as T from "three";
 import bell from "./bell.json";
 import { grain } from "./finish";
+import { flameBatch } from "./fire";
 export function atmosphere(
 	scene: T.Scene,
 	glow: T.Sprite,
 	reflectedLight: T.Texture,
+	clock: { value: number },
 ) {
 	const bronze = new T.MeshStandardMaterial({
 		color: 0xd79b47,
@@ -44,7 +46,7 @@ export function atmosphere(
 		[0, 1.4, -7],
 		[0, 1.3, 2],
 	].map(([x, y, z]) => {
-		const light = new T.PointLight(0xffa148, 9, 7, 1.65);
+		const light = new T.PointLight(0xffa148, 4.6, 5.2, 1.8);
 		light.position.set(x, y, z);
 		scene.add(light);
 		return light;
@@ -117,12 +119,8 @@ export function atmosphere(
 			bronze,
 			count,
 		);
-	const wick = new T.InstancedMesh(
-		new T.SphereGeometry(1, 6, 4),
-		new T.MeshBasicMaterial({ color: 0xffe4a3, toneMapped: false }),
-		count,
-	);
-	floats.add(base, wick);
+	floats.add(base);
+	const flames = flameBatch(clock, floats, count);
 	const halos = new T.BufferGeometry(),
 		points = new Float32Array(count * 3);
 	for (let i = 0; i < count; i++)
@@ -135,12 +133,12 @@ export function atmosphere(
 		new T.Points(
 			halos,
 			new T.PointsMaterial({
-				size: 0.74,
+			size: 0.24,
 				map: glow.material.map,
 				transparent: true,
 				blending: T.AdditiveBlending,
 				depthWrite: false,
-				color: 0xffb949,
+				color: 0xff8c3b,
 			}),
 		),
 	);
@@ -184,7 +182,7 @@ export function atmosphere(
 			g.rotation.z = 0.085 * Math.sin(t * 1.9 + i);
 		});
 		lights.forEach((l, i) => {
-			l.intensity = (i === 3 ? 19 : 11) * (1 + 0.055 * Math.sin(t * 7 + i));
+			l.intensity = (i === 3 ? 6.2 : 3.6) * (1 + 0.045 * Math.sin(t * 7 + i));
 		});
 		for (const panel of drapes) {
 			panel.visible = progress > 0.24;
@@ -216,12 +214,10 @@ export function atmosphere(
 				dummy.scale.setScalar(1);
 				dummy.updateMatrix();
 				base.setMatrixAt(i, dummy.matrix);
-				dummy.position.y += 0.095;
-				dummy.scale.set(0.025, 0.073 + 0.018 * Math.sin(t * 8 + i), 0.025);
-				dummy.updateMatrix();
-				wick.setMatrixAt(i, dummy.matrix);
+				flames.setAt(i, new T.Vector3(x, y + 0.095, z), new T.Vector3(0.39, 0.44 + 0.04 * Math.sin(t * 8 + i), 0.39));
 			}
-			base.instanceMatrix.needsUpdate = wick.instanceMatrix.needsUpdate = true;
+			base.instanceMatrix.needsUpdate = true;
+			flames.update();
 		}
 	};
 }
