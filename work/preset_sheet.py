@@ -2,6 +2,7 @@
 settle time; one labelled contact sheet. Usage: preset_sheet.py OUTDIR [presets...]"""
 from playwright.sync_api import sync_playwright
 from PIL import Image, ImageDraw
+import os
 import sys, pathlib, json
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 presets = sys.argv[2:] or ["base", "dusk", "lamplit", "golden", "contrast", "soft"]
@@ -10,7 +11,7 @@ log = {}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless=False)
     for name in presets:
-        pg = b.new_page(viewport={'width': 960, 'height': 600}, device_scale_factor=1)
+        pg = b.new_page(viewport=({'width':390,'height':844} if os.environ.get('MOBILE') else {'width': 960, 'height': 600}), device_scale_factor=1)
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: m.type == 'error' and errs.append(m.text[:200]))

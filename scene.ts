@@ -333,6 +333,27 @@ export async function stage(
 			[0, -0.65, 4],
 		].map((v) => new T.Vector3(...v)),
 	);
+	// Chapter shot keys: [u, camDy, aimDy, fovMul, portraitCamDy, portraitAimDy, portraitFovMul].
+	const shots: number[][] = [
+		[0.0, -0.35, 1.2, 0.9, -0.05, -0.6, -0.12], // entrance: low monumental, full gopuram
+		[0.12, -0.2, 0.4, 0.92, 0.0, -1.2, -0.08],
+		[0.25, -0.1, 0.0, 0.88, 0.0, -1.6, -0.1], // doors: tighter on wood and brass
+		[0.34, -0.3, -0.15, 0.95, 0.0, -0.6, -0.08], // lotus: near water level
+		[0.5, -0.25, -0.3, 0.96, 0.0, -0.7, -0.06], // hall: below ceiling
+		[0.78, -0.1, 0.1, 0.78, 0.0, -0.2, -0.16], // mandapam: throne fills frame
+		[0.92, 0.0, 0.0, 0.85, 0.0, -0.1, -0.1], // blessings: intimate
+		[1.0, 0.0, 0.0, 0.88, 0.0, 0.1, 0.94],
+	];
+	const shotOut = [0, 0, 1, 0, 0, 1];
+	const shotAt = (u: number) => {
+		let i = 0;
+		while (i < shots.length - 2 && u > shots[i + 1][0]) i++;
+		const a = shots[i], b = shots[i + 1];
+		const s = T.MathUtils.smootherstep(u, a[0], b[0]);
+		for (let j = 0; j < 6; j++) shotOut[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * s;
+		return shotOut;
+	};
+	const doorEase = (u: number) => T.MathUtils.smoothstep(u, 0.17, 0.22) * (1 - T.MathUtils.smoothstep(u, 0.3, 0.34));
 	const travel = { u: 0 };
 	let target = 0;
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
@@ -377,6 +398,7 @@ export async function stage(
 			57,
 			78,
 		);
+		cam.userData.baseFov = cam.fov;
 		cam.updateProjectionMatrix();
 		const [w, h] = drawingSize(
 			width,
@@ -482,7 +504,17 @@ export async function stage(
 			1.2 *
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
-		cam.lookAt(aim.getPoint(u, aimPoint));
+		aim.getPoint(u, aimPoint);
+		// Chapter choreography: smooth keyed offsets (height, aim height, lens) with portrait variants.
+		const portrait = 1 - wide;
+		const k = shotAt(u);
+		cam.position.y += k[0] + portrait * k[3];
+		aimPoint.y += k[1] + portrait * k[4];
+		const baseFov = cam.userData.baseFov ?? cam.fov;
+		cam.userData.baseFov = baseFov;
+		const fov = baseFov * (k[2] + portrait * k[5]);
+		if (Math.abs(cam.fov - fov) > 1e-3) { cam.fov = fov; cam.updateProjectionMatrix(); }
+		cam.lookAt(aimPoint);
 		architecture(u);
 		// Prewarm the distant pavilion, but do not submit its high-detail geometry
 		// while the foreground doorway masks it.
@@ -611,7 +643,7 @@ export async function stage(
 		travel.u =
 			Math.abs(delta) < 0.000025
 				? target
-				: gsap.utils.interpolate(travel.u, target, 1 - Math.exp(-dt * 15));
+				: gsap.utils.interpolate(travel.u, target, 1 - Math.exp(-dt * (15 - 5 * doorEase(travel.u))));
 		ceremonyTime += dt;
 		last = ms;
 		clock.value = ms * 0.001;
