@@ -6,3 +6,11 @@ The following models are included in the Blender scene and website GLB. Both are
 - [Temple Oil Lamp](https://sketchfab.com/3d-models/temple-oil-lamp-0ef9fc0fa2284412aa0a96fbd88ec036) by Srinuart — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 Source GLBs are kept in this folder. These assets were downloaded from their official Sketchfab pages.
+
+## Poly Haven (CC0 1.0, no attribution required; credited for provenance)
+Used in `assets/royal-kalyana/mandapam-assembled.meshopt.glb` via `blender/assemble_kalyana_assets.py`:
+- painted_wooden_sofa — Kirill Sannikov (throne frame, albedo re-gilded)
+- brass_vase_01, brass_vase_03, brass_pot_01 — Rico Cilliers
+- brass_diya_lantern — Bhargav Kubal
+- floral_jacquard, quatrefoil_jacquard_fabric — colormass, Rico Cilliers (silk materials)
+Source: https://polyhaven.com (downloaded via the public API, 2k glTF).

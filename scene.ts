@@ -6,7 +6,7 @@ import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
-import pavilionData from "./assets/royal-kalyana/mandapam.meshopt.glb?url";
+import pavilionData from "./assets/royal-kalyana/mandapam-assembled.meshopt.glb?url";
 import { captureBlueprint } from "./loader";
 import { installLamps } from "./lamp-rig";
 import { weddingFlowers } from "./stage-flowers";

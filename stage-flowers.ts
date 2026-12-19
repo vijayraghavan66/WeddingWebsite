@@ -9,15 +9,11 @@ export function weddingFlowers(root:T.Group,kit:HeritageKit,clock:{value:number}
  function flower(x:number,y:number,z:number,r:number,red=false){
   items.push({geo:red?rose:jasmine,mat:red?kit.Rose.material:white,pos:new T.Vector3(x,y,z),scale:r,ry:x*23+y*9});
  }
- // A single lush but narrow floral canopy on the rear edge, leaving
- // the carved columns and stone entablature visible in the foreground.
- for(let i=0;i<125;i++){
-  const u=i/124,x=-2.02+4.04*u,y=2.81+.81*Math.sqrt(Math.max(0,1-(x/2.08)**2));
-  flower(x,y,-1.38+.035*Math.cos(i*2.4),.045,i%7===3);
-  flower(x+.014,y-.077,-1.35,.042,i%11===7);
- }
- for(const side of [-1,1])for(let i=0;i<33;i++){
-  flower(side*(2.02+.03*Math.sin(i*3)),3.06-i*.060,-1.35,.048,i%8===2);
+ // One garland laid directly on the gilded thiruvachi rim (r 2.12, centre y 2.81, z -1.42 in
+ // the GLB) so the flowers and the arch share a single silhouette instead of two arcs.
+ for(let i=0;i<140;i++){
+  const a=Math.PI*i/139,x=2.0*Math.cos(a),y=2.81+2.0*Math.sin(a);
+  flower(x,y,-1.56,.05,i%7===3);
  }
  const d=new T.Object3D();
  for(const geo of [rose,jasmine]){
