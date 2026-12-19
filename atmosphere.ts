@@ -1,4 +1,3 @@
-import { silk as embroider } from "./ornament";
 import * as T from "three";
 import bell from "./bell.json";
 import { grain } from "./finish";
@@ -23,9 +22,9 @@ export function atmosphere(
 	geo.setIndex(bell.indices);
 	geo.computeVertexNormals();
 	const bells: T.Group[] = [];
-	for (const z of [22.9, 17, 3, -5]) {
+	for (const z of [22.9, 3]) {
 		const group = new T.Group();
-		group.position.set(0, 2.36, z);
+		group.position.set(0, 2.68, z);
 		const casting = new T.Mesh(geo, bronze);
 		casting.scale.setScalar(0.64);
 		const clapper = new T.Mesh(new T.SphereGeometry(0.077, 14, 10), bronze);
@@ -39,25 +38,7 @@ export function atmosphere(
 		scene.add(group);
 		bells.push(group);
 	}
-	const drapes: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>[] = [];
 	for (const side of [-1, 1]) {
-		for (const z of [-5, -8]) {
-			const fabric = new T.PlaneGeometry(1, 1, 36, 32);
-			const silk = new T.MeshPhysicalMaterial({
-				sheen:.65,sheenColor:new T.Color(0x98445b),sheenRoughness:.55,
-				color: 0x88112b,
-				side: T.DoubleSide,
-				roughness: 0.48,
-				bumpMap: grain,
-				bumpScale: 0.007,
-			});
-			embroider(silk);
-			const panel = new T.Mesh(fabric, silk);
-			panel.position.set(side * 2, 0, z);
-			panel.userData.side = side;
-			scene.add(panel);
-			drapes.push(panel);
-		}
 		for (let i = 0; i < 2; i++) {
 			const ring = new T.Mesh(
 				new T.TorusGeometry(0.205, 0.041, 10, 36),
@@ -157,7 +138,6 @@ export function atmosphere(
 			w.position.set(i * 1.33, 14 + Math.sin(i * 7) * 2, -6 + Math.cos(i) * 4);
 			birds.add(w);
 		}
-	let lastCloth = -Infinity;
 	return (t: number, progress: number, lit: boolean) => {
 		birds.position.x = ((t * 2.3) % 134) - 72;
 		birds.children.forEach((w, i) => {
@@ -173,29 +153,6 @@ export function atmosphere(
 			g.rotation.z = 0.085 * Math.sin(t * 1.9 + i);
 		});
 
-		const updateCloth = t === 0 || t - lastCloth >= 1 / 30;
-		if (updateCloth) lastCloth = t;
-		for (const panel of drapes) {
-			const wasVisible = panel.visible;
-			panel.visible = progress > 0.24;
-			if (!panel.visible || (!updateCloth && wasVisible)) continue;
-			const { position: p, uv } = panel.geometry.attributes;
-			for (let i = 0; i < p.count; i++) {
-				const u = uv.getX(i),
-					v = uv.getY(i),
-					tie = Math.exp(-((v - 0.39) ** 2) * 23);
-				p.setXYZ(
-					i,
-					panel.userData.side *
-						((u - 0.5) * (1.4 - tie) + tie * 0.56 - 0.56 * v * v),
-					-1.32 + v * 3.88,
-					0.135 * Math.sin(u * 32 + v * 1.6) +
-						0.095 * Math.sin(t * 1.6 + v * 5) * (1 - v),
-				);
-			}
-			p.needsUpdate = true;
-			panel.geometry.computeVertexNormals();
-		}
 		floats.visible = progress > 0.9 && lit;
 		if (floats.visible) {
 			for (let i = 0; i < count; i++) {

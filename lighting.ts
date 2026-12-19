@@ -51,7 +51,7 @@ export function applyRoyalBake(material:T.MeshStandardMaterial,bake:RoyalBake,mo
       float royalY=1.-smoothstep(.14,.44,abs(vRoyalPosition.y+1.29));
       ${mode==="floor" ? `
       float royalFloor=royalBounds*royalUp*royalY;
-      irradiance+=texture2D(royalLamp,royalUV).rgb*23.0*royalFloor;
+      irradiance+=texture2D(royalLamp,royalUV).rgb*18.0*royalFloor;
       float royalContact=mix(1.,texture2D(royalAO,royalUV).r,royalFloor*.46);
       irradiance*=royalContact;
       ` : `

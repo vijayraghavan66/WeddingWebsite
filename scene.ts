@@ -5,7 +5,7 @@ import { shower } from "./shower";
 import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import pavilionData from "./assets/royal-stage/mandapam.meshopt.glb?url";
+import pavilionData from "./assets/cinematic-hall/mandapam.meshopt.glb?url";
 import { captureBlueprint } from "./loader";
 import { weddingFlowers } from "./stage-flowers";
 import { atmosphere } from "./atmosphere";
@@ -31,19 +31,19 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 1.36;
+	r.toneMappingExposure = 1.18;
 	const [kit,bake] = await Promise.all([loadHeritage(),loadRoyalBake()]);
 	const lighting=new VilakkuLighting(scene,4);
 	const reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
-	scene.environmentIntensity = 1.10;
+	scene.environmentIntensity = 1.0;
 	kit.DoorBrass.material.envMap = reflectedLight;
 	kit.Lamp.material.envMap = reflectedLight;
 	kit.DoorBrass.material.envMapIntensity = .9;
 	kit.Lamp.material.envMapIntensity = .65;
-	kit.Lamp.material.color.setHex(0xd5b78a);
+	kit.Lamp.material.color.setHex(0xb99b66);
 	kit.Lamp.material.metalness=.83;
-	kit.Lamp.material.roughness=.39;
+	kit.Lamp.material.roughness=.31;
 	kit.DoorBrass.material.metalness=.8;
 	kit.DoorBrass.material.roughness=.42;
 	const architecture = temple(scene, clock, kit, bake);
@@ -86,22 +86,22 @@ export async function stage(
 	});
 	// Displaced scan nodes are excluded from the delivery GLB; add the correct modules.
 	for (const side of [-1, 1]) {
-		const column = kit.Pillar.clone();
-		column.position.set(side * 3.28, .44, 1.65);
-		column.scale.set(.85, 1.22, .85);
-		column.castShadow = column.receiveShadow = true;
 		const lamp = kit.Lamp.clone();
 		lamp.position.set(side * 4.18, 0, 2.15);
 		lamp.castShadow = lamp.receiveShadow = true;
 		pavilion.scene.add(lamp);
 		lighting.add(side*4.18,-.07,-8.03,12.0,.30,1);
 	}
-	dais.add(pavilion.scene);
+	// Authored stone roof rests on scanned, sculpted granite piers.
+ for(const x of [-3.24,3.24])for(const z of [-1.62,1.62]){
+  const column=kit.Pillar.clone();column.position.set(x,.68,z);column.scale.set(1.40,.79,1.30);column.rotation.y=z<0?Math.PI:0;column.castShadow=column.receiveShadow=true;pavilion.scene.add(column);
+ }
+ dais.add(pavilion.scene);
 	weddingFlowers(pavilion.scene,kit,clock,lighting);
-	const stageWash = new T.SpotLight(0xffdcad, 280, 19, .69, .82, 2);
+	const stageWash = new T.SpotLight(0xffe2bb, 155, 19, .69, .82, 2);
 	stageWash.position.set(-2,4.8,-3.4); stageWash.target.position.set(0,1.15,-10.0);
 	scene.add(stageWash,stageWash.target);
-	const stageBounce = new T.DirectionalLight(0xffdfb8,.75);
+	const stageBounce = new T.DirectionalLight(0xffdfb8,.45);
 	stageBounce.position.set(4,5,-2);scene.add(stageBounce);
 	await report(50);
 	const doors = [-1, 1].map((side) => {
@@ -124,7 +124,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xffecd6, 0x967b63, 1.48));
+	scene.add(new T.HemisphereLight(0xe2e7e7, 0xb19a83, 1.42));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(
@@ -242,11 +242,11 @@ export async function stage(
 	scene.add(lantern);
 	// Architectural wash placed above the red carpet, grazing the stone
 	// facade so relief and cornice depth remain visible at blue hour.
-	const facadeWash = new T.SpotLight(0xffe4c2, 1600, 60, .55, .85, 2);
+	const facadeWash = new T.SpotLight(0xffe4c2, 700, 60, .55, .85, 2);
 	facadeWash.position.set(-9, 19, 48);
 	facadeWash.target.position.set(0, 14, 27);
 	scene.add(facadeWash, facadeWash.target);
-	const fill = new T.DirectionalLight(0xffe5bb, 2.15);
+	const fill = new T.DirectionalLight(0xffe8c9, 1.85);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -274,30 +274,30 @@ export async function stage(
 		arriving = false;
 	const path = new T.CatmullRomCurve3(
 		[
-			[0, 1.35, 73.2],
-			[0, 0.56, 57.8],
-			[0.36, 0.42, 46],
+			[-1.15, 0.85, 67.2],
+			[-.72, 0.52, 57.8],
+			[-.40, 0.42, 46],
 			[0, 0.52, 35.7],
 			[0, 0.5, 24],
-			[0, 0.19, 19],
-			[0.51, 0.6, 12],
+			[-.68, 0.30, 19],
+			[-.85, 0.52, 12],
 			[0, -0.22, 8.3],
 			[-0.23, 0.14, 2.3],
-			[0, 0.48, -1.1],
-			[0, 0.48, -1.7],
+			[-.58, 0.55, -1.1],
+			[-.24, 0.55, -1.7],
 			[0, 0.05, 4.75],
 			[0, 2.1, 12.3],
 		].map((v) => new T.Vector3(...v)),
 	);
 	const aim = new T.CatmullRomCurve3(
 		[
-			[0, 9.2, 27],
-			[0, 3.5, 26],
+			[0, 10.1, 27],
+			[0, 5.0, 26],
 			[0, 1.62, 27],
 			[0, 1.05, 26],
-			[0, 0.2, 12],
-			[0, 0, 2],
-			[0, 0.32, -5],
+			[0, .75, 12],
+			[.10, .75, 2],
+			[.20, .75, -5],
 			[0, -0.37, -3],
 			[0, 0.45, -8],
 			[0, 1.25, -10],
@@ -392,6 +392,8 @@ export async function stage(
 				draw();
 				await report(76+Math.floor((i+1)/checkpoints.length*17));
 			}
+			// Leave the planar projection on the first clear view of the tank.
+			travel.u=target=.335;draw();
 			travel.u = initialU;
 			target = initialTarget;
 		} finally {
@@ -429,11 +431,11 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(2.1 - 0.25 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(1.85 - 0.24 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
 			(0.84 + 0.16 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			1.34 +
+			1.18 +
 			0.07 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
 			0.025 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		r.toneMappingExposure = baseExposure * (0.93 + 0.07 * arrival);

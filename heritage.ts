@@ -40,8 +40,9 @@ export async function loadHeritage(): Promise<HeritageKit> {
 			pillarLighting.offset.copy(ao.offset);pillarLighting.repeat.copy(ao.repeat);
 			pillarLighting.rotation=ao.rotation;pillarLighting.wrapS=ao.wrapS;pillarLighting.wrapT=ao.wrapT;
 			material.lightMap=pillarLighting;
-			material.lightMapIntensity=13.0;
-			material.aoMapIntensity=.42;
+			material.lightMapIntensity=8.0;
+			material.color.setHex(0xb2a18b);
+			material.aoMapIntensity=.78;
 		}
 		if (name === "TowerCrown") {
 			material.aoMapIntensity = .78;

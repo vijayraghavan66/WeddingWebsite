@@ -9,25 +9,15 @@ export function weddingFlowers(root:T.Group,kit:HeritageKit,clock:{value:number}
  function flower(x:number,y:number,z:number,r:number,red=false){
   items.push({geo:red?rose:jasmine,mat:red?kit.Rose.material:white,pos:new T.Vector3(x,y,z),scale:r,ry:x*23+y*9});
  }
- for(let swag=0;swag<3;swag++)for(let i=0;i<50;i++){
-  const u=i/49,x=-3.65+2.43*(swag+u),y=4.42-.38*Math.sin(Math.PI*u);
-  flower(x,y,2.29,.064,i%17===8);
-  flower(x+.035,y-.072,2.30,.057);
+ // A single lush but narrow floral canopy on the rear edge, leaving
+ // the carved columns and stone entablature visible in the foreground.
+ for(let i=0;i<125;i++){
+  const u=i/124,x=-3.03+6.06*u,y=3.92-.11*Math.sin(Math.PI*u);
+  flower(x,y,-1.48+.035*Math.cos(i*2.4),.045,i%7===3);
+  flower(x+.014,y-.077,-1.45,.042,i%11===7);
  }
- for(const side of [-1,1]){
-  for(let j=0;j<8;j++)for(let i=0;i<30;i++){
-   const x=side*(2.48+j*.105),y=4.23-i*.068;
-   flower(x+.018*Math.sin(i*5),y,2.15+.025*Math.cos(i*7),.062,i%13===5&&j%2===0);
-  }
-  for(let i=0;i<24;i++){
-   const a=i*2.3999,r=.16+.025*i;
-   flower(side*2.48+r*Math.cos(a),.72+r*.55*Math.sin(a),1.3+.17*Math.sin(i),.15,i%3===0);
-  }
- }
- // Distinct scan-derived carved panels mounted as a decorative continuous frieze.
- const carved=[kit.ReliefVariant1,kit.ReliefVariant2,kit.ReliefVariant3,kit.ReliefVariant4];
- for(let i=0;i<12;i++){
-  const o=carved[i%4].clone();o.position.set(-3.3+i*.60,4.58,2.56);o.scale.set(.32,.30,.24);o.receiveShadow=true;root.add(o);
+ for(const side of [-1,1])for(let i=0;i<33;i++){
+  flower(side*(2.95+.03*Math.sin(i*3)),3.86-i*.060,-1.45,.048,i%8===2);
  }
  const d=new T.Object3D();
  for(const geo of [rose,jasmine]){

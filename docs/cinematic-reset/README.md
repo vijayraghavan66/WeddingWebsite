@@ -1,0 +1,6 @@
+# Cinematic stone-first revision
+The supplied temple photograph guided the redesign: monumental granite, polished stone, brass lamp procession, silk reserved for the ceremony, and a natural eye-level camera. The approach has no freestanding curtain arch or umbrellas. The heritage hall has tiled polished paving, recessed roof/architrave and understated flowers. The stone mandapam uses genuine Blender geometry, scan-derived piers and modeled banana leaves rather than ball foliage. Existing wedding content is unchanged.
+
+The original Cycles floor, pillar and tower bakes are retained. They are not a newly rebaked full-scene GI solution; the new geometry has real-time PBR illumination with the existing constant four-lamp pool. Photo captures are real renders, not reference images used as backdrops. The Cycles stage inspection was rendered with 24 CPU samples (denoiser unavailable); runtime flowers and flame batches are not part of this asset-only render.
+
+TypeScript and Vite build pass; 15 automated tests pass. The two fallback mobile viewports passed all eight chapters and invitation controls; see JSON. The original doorway warmup, resolution lock, fixed-step particles and early pond visibility remain; the previous local reflection gating correction is included.

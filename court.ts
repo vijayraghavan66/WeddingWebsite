@@ -1,4 +1,4 @@
-import { courtVisible, reflectionInterval } from "./water-policy";
+import { courtVisible, reflectionInterval, shouldRefreshReflection } from "./water-policy";
 import { floweringGeometry, type HeritageKit } from "./heritage";
 import { flameBatch } from "./fire";
 import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
@@ -37,6 +37,7 @@ export async function courtyard(
 	let progress=0;
 	pond.onBeforeRender = (renderer, world, camera, geo, mat, batch) => {
 		// Reuse the cached reflection only for genuinely stationary or subpixel camera changes.
+		if(!shouldRefreshReflection(progress,clock.value,sampled>=0))return;
 		const a = view.elements,
 			b = camera.matrixWorld.elements;
 		const movement = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
@@ -99,15 +100,15 @@ export async function courtyard(
  float depth=mix(.11,1.20,smoothstep(0.,1.65,edge));
  // Snell refraction and Beer-Lambert attenuation through water.
  float cosT=sqrt(max(.01,1.-(1.-NoV*NoV)/(1.333*1.333)));
- vec3 absorption=exp(-vec3(.42,.13,.19)*depth/cosT);
+ vec3 absorption=exp(-vec3(.65,.26,.34)*depth/cosT);
  vec2 floorUV=p*.92+g*.35;
  float sediment=.87+.09*sin(floorUV.x*6.1)*sin(floorUV.y*7.4)+.035*sin(floorUV.x*22.+floorUV.y*17.);
- vec3 bed=vec3(.28,.27,.16)*sediment;
+ vec3 bed=vec3(.13,.115,.065)*sediment;
  float caustic=pow(max(0.,sin(p.x*8.1+p.y*3.9+time*.55)*sin(p.y*9.8-p.x*4.1-time*.43)),5.);
  bed+=vec3(.07,.065,.025)*caustic*(1.-smoothstep(.3,1.2,depth));
- vec3 scatter=vec3(.031,.065,.049);
+ vec3 scatter=vec3(.014,.029,.023);
  vec3 transmitted=bed*absorption+scatter*(1.-absorption);
- vec3 c=mix(transmitted,refl,clamp(f+.12*(1.-NoV),0.,1.));
+ vec3 c=mix(transmitted,refl,clamp(f+.065*(1.-NoV),0.,1.));
  vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
  float glint=pow(max(dot(N,H),0.),155.);
  c+=vec3(1.,.53,.18)*glint*.15;
@@ -207,16 +208,16 @@ export async function courtyard(
 			}
 			lighting.add(lampX,-.21,z,13.0,.215,1);
 
-			for (let i = 0; i < 79; i++) {
-				const u = i / 78,
+			for (let i = 0; z>10 && i < 49; i++) {
+				const u = i / 48,
 					a = i * 2.4 + side * z,
 					r = 0.062 + 0.012 * Math.sin(i * 19);
-				const accent=i%26===5 || i%26===6;
+				const accent=i%17===5;
 				add(
 					accent?rose:bloom,
 					accent?0xffffff:0xfff4df,
-					side * u * 2.8,
-					2.54 - 0.59 * 4 * u * (1 - u) + 0.033 * Math.sin(a),
+					side * (2.12 + u * .68),
+					2.54 - 0.19 * 4 * u * (1 - u) + 0.033 * Math.sin(a),
 					z + 0.315 + 0.044 * Math.cos(a),
 					r*(accent?1.25:1),
 					r*(accent?1.25:1),
@@ -226,8 +227,8 @@ export async function courtyard(
 					a,
 				);
 			}
-			for (let j = 0; j < 4; j++)
-				for (let i = 0; i < 18 + j * 5; i++) {
+			for (let j = 0; z>10 && j < 2; j++)
+				for (let i = 0; i < 13 + j * 3; i++) {
 					const a = i * 2.4 + j;
 					add(
 						bloom,
@@ -244,12 +245,12 @@ export async function courtyard(
 					);
 				}
 		}
-		for (let j = 0; j < 13; j++) {
-			const x = side * (.85 + 1.1 * Math.abs(Math.sin(j * 13))),
-				z = 4 - j * 0.9;
-			const r=.36+.15*Math.sin(j*5.7);
+		for (let j = 0; j < 10; j++) {
+			const x = side * (1.35 + .68 * Math.abs(Math.sin(j * 13+side))),
+				z = 4 - j * 1.19 + .45*Math.sin(j*7.7+side);
+			const r=.25+.09*Math.sin(j*5.7);
 			add(lotusLeaf, 0xffffff, x, -1.63, z, r, .45, r*.92, 0, j * 2.3);
-			if(j%3!==1)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.59, z, .27+.06*Math.cos(j*4), .25, .26, 0, j * 1.92);
+			if(j%3===0||j%7===2)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.59, z, .15+.035*Math.cos(j*4), .15, .16, 0, j * 1.92);
 			if(j%2===0)add(lotusLeaf,0xffffff,x+side*.52,-1.63,z+.35,r*.7,.4,r*.8,0,j*1.14);
 
 		}
@@ -257,10 +258,45 @@ export async function courtyard(
 	const flames = flameBatch(clock, group, firePositions.length);
 	firePositions.forEach(({ position, scale }, i) => { flames.setAt(i, position, scale); });
 	flames.update();
-	for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
+	for (const z of [23, 20, 17, 14]) {
 		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
+ // The reference hall has a polished stone floor and continuous shadowed
+ // ceiling. The hall ends before the tank; never cover the reflecting water.
+ const hallStone=kit.GalleryStone.material.clone();
+ hallStone.color.setHex(0xc9bdab);hallStone.roughness=.78;
+ applyRoyalBake(hallStone,bake,"bounce");
+ const hallFloor=kit.Paving.material.clone();
+ hallFloor.color.setHex(0xf2eadd);hallFloor.roughness=.27;hallFloor.roughnessMap=null;
+ // Floor PBR and local lamp specular highlights reproduce natural polished granite.
+ applyRoyalBake(hallFloor,bake,"floor");
+ const tile=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallFloor,48);
+ const transform=new T.Object3D();let tileIndex=0;
+ for(let a=0;a<6;a++)for(let b=0;b<8;b++){
+  transform.position.set((a-2.5)*1.16,-1.385,13.4+b*1.56);
+  transform.scale.set(1.147,.08,1.548);transform.updateMatrix();
+  tile.setMatrixAt(tileIndex,transform.matrix);
+  const v=.9+.10*Math.sin(a*3+b*8)**2;tile.setColorAt(tileIndex++,new T.Color().setRGB(v,v*.99,v*.97));
+ }
+ tile.receiveShadow=true;group.add(tile);
+ const beams=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallStone,14);
+ let beamIndex=0;
+ const beam=(x:number,y:number,z:number,w:number,h:number,d:number)=>{
+  transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();beams.setMatrixAt(beamIndex++,transform.matrix);
+ };
+ for(const side of [-1,1]){
+  beam(side*2.8,2.92,19,1.02,.39,13.1);
+  beam(side*3.75,3.17,19,1.18,.28,13.1);
+  beam(side*2.8,3.19,19,1.36,.16,13.1);
+ }
+ // Recessed roof panels and transverse granite joints, giving the colonnade
+ // a real enclosed volume and blocking direct sun rather than faking darkness.
+ for(const z of [14.5,17.5,20.5,23.5]){
+  beam(0,3.35,z,6.92,.28,2.98);
+  beam(0,3.04,z,6.93,.28,.45);
+ }
+ beams.castShadow=beams.receiveShadow=true;group.add(beams);
 	// Matte Polaroid paper and little wooden pegs hang directly from the flower strings.
 	const paper = new T.MeshStandardMaterial({color:0x382113,roughness:.72});
 	const pegWood = new T.MeshStandardMaterial({
@@ -301,9 +337,9 @@ export async function courtyard(
 			const index = row * 2 + pair;
 			const portraitIndex = portraitIndices[index];
 			const side = pair ? 1 : -1;
-			const x = side * 1.81;
+			const x = side * 2.12;
 			const lineU = Math.abs(x) / 2.8;
-			const garlandY = 2.54 - 0.59 * 4 * lineU * (1 - lineU);
+			const garlandY = 2.55;
 			const cardTopY = 1.66 - .65 + .97 / 2;
 			const cordLength = Math.max(0.09, garlandY - cardTopY);
 			// A real short tie joins the hanging peg to the sagging flower line above it.
@@ -320,12 +356,13 @@ export async function courtyard(
 			const photo = new T.Group();
 			photo.userData.photoIndex = portraitIndex;
 			photo.position.set(x, 1.66, z + 0.4);
-			photo.rotation.y = -side * .28;
+			photo.rotation.y = -side * .15;
 			photo.visible = true;
 			// A compact portrait print hangs just off the processional path at eye level.
 			const card = new T.Group();
 			card.userData.photoIndex = portraitIndex;
 			card.position.y = -.65;
+			card.scale.setScalar(.83);
 			photo.add(card);
 			photo.userData.card = card;
 			// A deep carved teak frame, aged brass inner fillet and dark archival mat.
@@ -402,12 +439,12 @@ export async function courtyard(
 			photo.cord.visible = u >= 0.205 && stillAhead;
 			photo.object.rotation.z =
 				photo.baseRoll +
-				0.036 * Math.sin(clock.value * 1.12 + photo.phase) +
+				0.009 * Math.sin(clock.value * 1.12 + photo.phase) +
 				0.012 * Math.sin(clock.value * 2.1 + photo.phase * 1.3) +
 				wake * 0.07 * Math.sin(clock.value * 2.3 + photo.phase);
 			photo.object.rotation.y =
 				photo.baseYaw +
-				0.032 * Math.sin(clock.value * 0.78 + photo.phase) +
+				0.008 * Math.sin(clock.value * 0.78 + photo.phase) +
 				wake * 0.1 * Math.sin(clock.value * 1.8 + photo.phase);
 			photo.object.rotation.x =
 				0.01 * Math.sin(clock.value * 1.56 + photo.phase) +

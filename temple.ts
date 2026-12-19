@@ -6,7 +6,7 @@ import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
-	scene.fog = new T.FogExp2(0xb19a7b, 0.0032);
+	scene.fog = new T.FogExp2(0xc7b7a2, 0.0025);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -18,9 +18,9 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.07)+.05*noise(p*8.13);}
 void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.43,.18,-1.)));float h=smoothstep(-.05,.65,d.y);
-vec3 c=mix(vec3(.98,.62,.35),vec3(.19,.38,.65),h);
+vec3 c=mix(vec3(.83,.69,.53),vec3(.30,.46,.65),h);
 vec2 p=d.xz/max(.16,d.y+.24)*2.4;float cloud=smoothstep(.44,.75,fbm(p));cloud*=smoothstep(-.03,.12,d.y);
-c=mix(c,mix(vec3(1.,.62,.32),vec3(.89,.88,.81),h),cloud*.74);
+c=mix(c,mix(vec3(.96,.80,.59),vec3(.89,.88,.81),h),cloud*.74);
 c+=vec3(1.,.55,.20)*(.032/(s+.045)+.50*(1.-smoothstep(.022,.034,s)));
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -202,39 +202,38 @@ gl_FragColor=vec4(c,1.);
 		for (let j = 0; j < 40; j++)
 			addFire(side * 7.5, 0.01, j * 0.58 - 11.3, 0.22, 0.48, 0.22);
 	}
-	for (let i = 0; i < 150; i++) {
-		const a = i * 2.4,
-			r = 90 + (i % 39);
-		put(
-			ball,
-			0x544452,
-			Math.sin(a) * r,
-			-1,
-			Math.cos(a) * r,
-			19,
-			5 + 10 * Math.sin(i) ** 2,
-			15,
-		);
-	}
-	for (let i = 0; i < 95; i++) {
-		const a = i * 2.4,
-			r = 41 + (i % 17),
-			x = Math.sin(a) * r,
-			z = Math.cos(a) * r;
-		if (Math.abs(x) < 10 && z > 0) continue;
-			put(cap, 0x49372f, x, 3, z, 0.38, 7, 0.38);
-		for (let j = 0; j < 6; j++)
-			put(
-				foliage,
-				[0x3d5940, 0x4b6142, 0x344b3b][(j + i) % 3],
-				x + Math.sin(j * 1.13) * 2.05,
-				5 + Math.sin(i * 32) * 2 + j * 0.34,
-				z + Math.cos(j * 1.13) * 2.05,
-				2.8 + 0.14 * Math.sin(i + j),
-				2.25 + 0.12 * Math.cos(i * 3 + j),
-				2.7,
-			);
-	}
+ // Coconut palms use curved individual leaflets rather than spherical blobs.
+ const palms=new T.Group();scene.add(palms);
+ const bark=new T.MeshStandardMaterial({color:0x756149,roughness:.97});
+ const leafMat=new T.MeshStandardMaterial({color:0x435d36,roughness:.86,side:T.DoubleSide});
+ const trunk=new T.CylinderGeometry(.12,.24,1,9,6);
+ const verts:number[]=[],indices:number[]=[];
+ for(let frond=0;frond<12;frond++){
+  const a=frond*2.39996,length=3.2+.66*Math.sin(frond*5.7),height=.7+.63*Math.sin(frond*3.1);
+  const o=new T.Vector3(Math.cos(a),0,Math.sin(a)),q=new T.Vector3(-o.z,0,o.x);
+  const spine=(t:number)=>o.clone().multiplyScalar(length*t).add(new T.Vector3(0,height*Math.sin(Math.PI*t)-1.2*t*t,0));
+  for(let j=2;j<24;j++)for(const side of [-1,1]){
+   const t=j/25,base=spine(t),span=.85*Math.sin(Math.PI*t)**.72;
+   const tip=base.clone().addScaledVector(q,span*side).addScaledVector(o,.49+.14*t);tip.y-=.16+.27*t;
+   const mid=base.clone().lerp(tip,.52);mid.y+=.08;
+   const v=verts.length/3;for(const point of [base,mid.clone().addScaledVector(o,.065),tip,mid.clone().addScaledVector(o,-.065)])verts.push(point.x,point.y,point.z);
+   indices.push(v,v+1,v+2,v,v+2,v+3);
+  }
+ }
+ const fronds=new T.BufferGeometry();fronds.setAttribute("position",new T.Float32BufferAttribute(verts,3));fronds.setIndex(indices);fronds.computeVertexNormals();
+ const placements:T.Vector3[]=[];
+ for(let i=0;i<46;i++){
+  const a=i*2.39996,r=43+(i%13)*1.42,x=Math.sin(a)*r,z=Math.cos(a)*r;
+  if(Math.abs(x)<10&&z>0)continue;placements.push(new T.Vector3(x,-1.35,z));
+ }
+ const stems=new T.InstancedMesh(trunk,bark,placements.length),leaves=new T.InstancedMesh(fronds,leafMat,placements.length);
+ const palmTransform=new T.Object3D();
+ placements.forEach((p,i)=>{
+  const h=6.4+2.8*Math.sin(i*7.1)**2,ry=i*2.4;
+  palmTransform.position.copy(p).add(new T.Vector3(.23,h/2,0));palmTransform.rotation.set(0,ry,-.055);palmTransform.scale.set(1,h,1);palmTransform.updateMatrix();stems.setMatrixAt(i,palmTransform.matrix);
+  palmTransform.position.copy(p).add(new T.Vector3(.45,h,0));palmTransform.rotation.set(0,ry,0);palmTransform.scale.setScalar(.87+.25*Math.sin(i)**2);palmTransform.updateMatrix();leaves.setMatrixAt(i,palmTransform.matrix);
+  const c=.8+.18*Math.sin(i*2.7)**2;leaves.setColorAt(i,new T.Color().setRGB(c,c,c*.93));
+ });palms.add(stems,leaves);
 	for (let i = -14; i < 15; i++)
 		for (let j = -14; j < 15; j++) {
 			if (Math.abs(i) < 5 && Math.abs(j) < 7) continue;
