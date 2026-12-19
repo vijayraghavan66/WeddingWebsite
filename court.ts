@@ -1,3 +1,4 @@
+import { courtVisible, reflectionInterval } from "./water-policy";
 import { floweringGeometry, type HeritageKit } from "./heritage";
 import { flameBatch } from "./fire";
 import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
@@ -16,7 +17,7 @@ export async function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 512 : 768;
+	const res = innerWidth < 700 ? 384 : 768;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
@@ -24,6 +25,7 @@ export async function courtyard(
 		color: 0x566a77,
 		clipBias: 0.001,
 	});
+	pond.name="RoyalLotusTank";
 	pond.rotation.x = -Math.PI / 2;
 	pond.position.y = -1.65;
 	group.add(pond);
@@ -32,6 +34,7 @@ export async function courtyard(
 	const view = new T.Matrix4(),
 		projection = new T.Matrix4();
 	let sampled = -1;
+	let progress=0;
 	pond.onBeforeRender = (renderer, world, camera, geo, mat, batch) => {
 		// Reuse the cached reflection only for genuinely stationary or subpixel camera changes.
 		const a = view.elements,
@@ -40,13 +43,13 @@ export async function courtyard(
 		const rotation =
 			Math.abs(a[8] - b[8]) + Math.abs(a[9] - b[9]) + Math.abs(a[10] - b[10]);
 		const moving = movement > 0.012 || rotation > 0.0015;
-		const refreshInterval = moving ? 0.09 : 0.5;
+		const refreshInterval = reflectionInterval(moving,progress);
 		if (
 			sampled >= 0 &&
 			clock.value !== 0 &&
 			projection.equals(camera.projectionMatrix) &&
 			clock.value - sampled < refreshInterval &&
-			movement < 0.16 && rotation < 0.025
+			movement < 0.35 && rotation < 0.035
 		)
 			return;
 		view.copy(camera.matrixWorld);
@@ -88,23 +91,23 @@ export async function courtyard(
  vec3 V=normalize(cameraPosition-worldPoint);
  float NoV=clamp(dot(N,V),.02,1.);
  float f=.02037+.97963*pow(1.-NoV,5.);
- vec2 uv=vUv.xy/vUv.w+g*vec2(.027,.020);
+ vec2 uv=vUv.xy/vUv.w+g*vec2(.017,.013);
  uv=clamp(uv,texel*1.5,1.-texel*1.5);
  vec3 refl=texture2D(tDiffuse,uv).rgb*.60+
  (texture2D(tDiffuse,uv+texel*vec2(.65,.35)).rgb+texture2D(tDiffuse,uv-texel*vec2(.65,.35)).rgb)*.20;
  float edge=min(7.5-abs(surfacePoint.x),12.5-abs(surfacePoint.y));
- float depth=mix(.22,1.48,smoothstep(0.,1.65,edge));
+ float depth=mix(.11,1.20,smoothstep(0.,1.65,edge));
  // Snell refraction and Beer-Lambert attenuation through water.
  float cosT=sqrt(max(.01,1.-(1.-NoV*NoV)/(1.333*1.333)));
- vec3 absorption=exp(-vec3(.56,.18,.22)*depth/cosT);
+ vec3 absorption=exp(-vec3(.42,.13,.19)*depth/cosT);
  vec2 floorUV=p*.92+g*.35;
  float sediment=.87+.09*sin(floorUV.x*6.1)*sin(floorUV.y*7.4)+.035*sin(floorUV.x*22.+floorUV.y*17.);
- vec3 bed=vec3(.095,.105,.068)*sediment;
+ vec3 bed=vec3(.28,.27,.16)*sediment;
  float caustic=pow(max(0.,sin(p.x*8.1+p.y*3.9+time*.55)*sin(p.y*9.8-p.x*4.1-time*.43)),5.);
- bed+=vec3(.025,.020,.008)*caustic*(1.-smoothstep(.3,1.2,depth));
- vec3 scatter=vec3(.014,.046,.036);
+ bed+=vec3(.07,.065,.025)*caustic*(1.-smoothstep(.3,1.2,depth));
+ vec3 scatter=vec3(.031,.065,.049);
  vec3 transmitted=bed*absorption+scatter*(1.-absorption);
- vec3 c=mix(transmitted,refl,f);
+ vec3 c=mix(transmitted,refl,clamp(f+.12*(1.-NoV),0.,1.));
  vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
  float glint=pow(max(dot(N,H),0.),155.);
  c+=vec3(1.,.53,.18)*glint*.15;
@@ -202,7 +205,7 @@ export async function courtyard(
 				add(wick, 0x21150e, wickX, -0.365, wickZ, 1, 1, 1);
 				firePositions.push({ position: new T.Vector3(wickX, -0.34, wickZ), scale: new T.Vector3(0.82, 0.86, 0.82) });
 			}
-			lighting.add(lampX,-.21,z,5.8,.25,1);
+			lighting.add(lampX,-.21,z,13.0,.215,1);
 
 			for (let i = 0; i < 79; i++) {
 				const u = i / 78,
@@ -242,10 +245,12 @@ export async function courtyard(
 				}
 		}
 		for (let j = 0; j < 13; j++) {
-			const x = side * (1.1 + 0.75 * Math.abs(Math.sin(j * 13))),
+			const x = side * (.85 + 1.1 * Math.abs(Math.sin(j * 13))),
 				z = 4 - j * 0.9;
-			add(lotusLeaf, 0xffffff, x, -1.65, z, .34, .32, .30, 0, j * 2.3);
-			add(lotus, 0xffffff, x, -1.60, z, .24, .20, .24, 0, j * 1.92);
+			const r=.36+.15*Math.sin(j*5.7);
+			add(lotusLeaf, 0xffffff, x, -1.63, z, r, .45, r*.92, 0, j * 2.3);
+			if(j%3!==1)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.59, z, .27+.06*Math.cos(j*4), .25, .26, 0, j * 1.92);
+			if(j%2===0)add(lotusLeaf,0xffffff,x+side*.52,-1.63,z+.35,r*.7,.4,r*.8,0,j*1.14);
 
 		}
 	}
@@ -257,16 +262,13 @@ export async function courtyard(
 		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
 	}
 	// Matte Polaroid paper and little wooden pegs hang directly from the flower strings.
-	const paper = new T.MeshStandardMaterial({
-		color: 0xfff7e9,
-		roughness: 0.82,
-	});
+	const paper = new T.MeshStandardMaterial({color:0x382113,roughness:.72});
 	const pegWood = new T.MeshStandardMaterial({
 		color: 0x83532d,
 		roughness: 0.72,
 	});
 	const pegBrass = new T.MeshStandardMaterial({
-		color: 0xd3a85e,
+		color: 0xb68b4e,
 		metalness: 0.72,
 		roughness: 0.32,
 	});
@@ -299,10 +301,10 @@ export async function courtyard(
 			const index = row * 2 + pair;
 			const portraitIndex = portraitIndices[index];
 			const side = pair ? 1 : -1;
-			const x = side * 1.08;
+			const x = side * 1.81;
 			const lineU = Math.abs(x) / 2.8;
 			const garlandY = 2.54 - 0.59 * 4 * lineU * (1 - lineU);
-			const cardTopY = 1.85 - 0.7 + 1.34 / 2;
+			const cardTopY = 1.66 - .65 + .97 / 2;
 			const cordLength = Math.max(0.09, garlandY - cardTopY);
 			// A real short tie joins the hanging peg to the sagging flower line above it.
 			const cord = new T.Mesh(
@@ -317,37 +319,28 @@ export async function courtyard(
 			// Keep the print forward-facing, just outside the carpet's walking line.
 			const photo = new T.Group();
 			photo.userData.photoIndex = portraitIndex;
-			photo.position.set(x, 1.85, z + 0.37);
-			photo.rotation.y = -side * 0.11;
+			photo.position.set(x, 1.66, z + 0.4);
+			photo.rotation.y = -side * .28;
 			photo.visible = true;
 			// A compact portrait print hangs just off the processional path at eye level.
 			const card = new T.Group();
 			card.userData.photoIndex = portraitIndex;
-			card.position.y = -0.7;
+			card.position.y = -.65;
 			photo.add(card);
 			photo.userData.card = card;
-			card.add(boxMesh(1.04, 1.34, 0.045, paper));
-			const print = new T.Mesh(
-				new T.PlaneGeometry(0.87, 0.82),
-				printMaterials[portraitIndex],
-			);
-			print.position.set(0, 0.13, 0.029);
-			card.add(print);
-			// Split wooden peg and brass spring sit on the print's top edge.
-			card.add(boxMesh(0.18, 0.14, 0.095, pegWood).translateY(0.59));
-			for (const sideOffset of [-0.036, 0.036]) {
-				card.add(
-					boxMesh(0.05, 0.16, 0.045, pegWood)
-						.translateX(sideOffset)
-						.translateY(0.55),
-				);
+			// A deep carved teak frame, aged brass inner fillet and dark archival mat.
+			card.add(boxMesh(.84, .98, .075, paper));
+			card.add(boxMesh(.745,.88,.025,pegBrass).translateZ(.045));
+			card.add(boxMesh(.690,.825,.018,pegWood).translateZ(.061));
+			const print = new T.Mesh(new T.PlaneGeometry(.64,.76),printMaterials[portraitIndex]);
+			print.position.z=.073;card.add(print);
+			for(const sign of [-1,1]){
+				card.add(boxMesh(.035,.98,.052,pegWood).translateX(sign*.397).translateZ(.045));
+				card.add(boxMesh(.84,.035,.052,pegWood).translateY(sign*.471).translateZ(.045));
 			}
-			const spring = new T.Mesh(
-				new T.TorusGeometry(0.025, 0.008, 7, 14),
-				pegBrass,
-			);
-			spring.position.set(0, 0.53, 0.055);
-			card.add(spring);
+			// Suspend with a small actual brass hook, rather than oversized pegs.
+			const hook=new T.Mesh(new T.TorusGeometry(.035,.009,8,20),pegBrass);
+			hook.position.set(0,.50,.018);card.add(hook);
 			photo.traverse((part) => {
 				if (part instanceof T.Mesh) {
 					part.castShadow = true;
@@ -397,16 +390,16 @@ export async function courtyard(
 	}
 
 	const playback = ((u: number, cameraZ: number) => {
-		group.visible = u > 0.25;
-		// Hold the costly planar reflection until the guest has cleared the gate.
-		pond.visible = u > 0.43;
-		if (!pond.visible) sampled = -1;
+		// Enable the entire view through the doorway before it starts opening.
+		// The water plane never toggles separately: ordinary depth and frustum culling decide visibility.
+		progress=u;group.visible = courtVisible(u);
+		pond.visible = true;
 		for (const photo of hangingPhotos) {
 			const stillAhead = u < photo.end;
 			const wake = Math.exp(-(((cameraZ - photo.z - 1) / 2.3) ** 2));
 			// They are in the scene while the doors open; motion is only a soft, physical swing.
-			photo.object.visible = u >= 0.245 && stillAhead;
-			photo.cord.visible = u >= 0.245 && stillAhead;
+			photo.object.visible = u >= 0.205 && stillAhead;
+			photo.cord.visible = u >= 0.205 && stillAhead;
 			photo.object.rotation.z =
 				photo.baseRoll +
 				0.036 * Math.sin(clock.value * 1.12 + photo.phase) +
@@ -420,7 +413,7 @@ export async function courtyard(
 				0.01 * Math.sin(clock.value * 1.56 + photo.phase) +
 				wake * 0.025 * Math.sin(clock.value * 2.6 + photo.phase);
 		}
-		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
+		sun.intensity = .88 + .62 * T.MathUtils.smoothstep(u, 0.20, 0.31);
 
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);

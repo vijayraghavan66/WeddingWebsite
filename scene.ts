@@ -5,7 +5,9 @@ import { shower } from "./shower";
 import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import pavilionData from "./assets/ceremony-pavilion.meshopt.glb?url";
+import pavilionData from "./assets/royal-stage/mandapam.meshopt.glb?url";
+import { captureBlueprint } from "./loader";
+import { weddingFlowers } from "./stage-flowers";
 import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
 import { courtyard } from "./court";
@@ -29,12 +31,12 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = .94;
+	r.toneMappingExposure = 1.36;
 	const [kit,bake] = await Promise.all([loadHeritage(),loadRoyalBake()]);
 	const lighting=new VilakkuLighting(scene,4);
 	const reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
-	scene.environmentIntensity = .50;
+	scene.environmentIntensity = 1.10;
 	kit.DoorBrass.material.envMap = reflectedLight;
 	kit.Lamp.material.envMap = reflectedLight;
 	kit.DoorBrass.material.envMapIntensity = .9;
@@ -45,13 +47,23 @@ export async function stage(
 	kit.DoorBrass.material.metalness=.8;
 	kit.DoorBrass.material.roughness=.42;
 	const architecture = temple(scene, clock, kit, bake);
+	// Actual loaded geometry as a blueprint, captured once before material preparation.
+	cam.aspect = 0.68; cam.fov=63; cam.updateProjectionMatrix();
+	cam.position.set(0,1.35,73.2);cam.lookAt(0,9.2,27);
+	r.setSize(360,530,false);
+	const wire=new T.MeshBasicMaterial({color:0xd6b16f,wireframe:true,transparent:true,opacity:.24,toneMapped:false});
+	const saved=scene.overrideMaterial;scene.overrideMaterial=wire;
+	const sky=scene.children.find(o=>o.name==="HeritageSky");if(sky)sky.visible=false;
+	r.setClearColor(0x080b10);r.render(scene,cam);captureBlueprint(canvas);
+	scene.overrideMaterial=saved;if(sky)sky.visible=true;wire.dispose();
+	await report(25);
 	const dais = new T.Group();
 	scene.add(dais);
 	const pavilionLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-	let modelProgress = 12;
+	let modelProgress = 25;
 	const pavilion = await pavilionLoader.loadAsync(pavilionData, (event) => {
 		if (!event.total) return;
-		const next = Math.min(33, 12 + Math.floor((event.loaded / event.total) * 21));
+		const next = Math.min(48, 25 + Math.floor((event.loaded / event.total) * 23));
 		if (next > modelProgress) {
 			modelProgress = next;
 			void report(next);
@@ -75,23 +87,30 @@ export async function stage(
 	// Displaced scan nodes are excluded from the delivery GLB; add the correct modules.
 	for (const side of [-1, 1]) {
 		const column = kit.Pillar.clone();
-		column.position.set(side * 3.28, 0, 1.65);
-		column.scale.set(1, 1.18, 1);
+		column.position.set(side * 3.28, .44, 1.65);
+		column.scale.set(.85, 1.22, .85);
 		column.castShadow = column.receiveShadow = true;
 		const lamp = kit.Lamp.clone();
 		lamp.position.set(side * 4.18, 0, 2.15);
 		lamp.castShadow = lamp.receiveShadow = true;
-		pavilion.scene.add(column, lamp);
-		lighting.add(side*4.18,-.07,-8.03,6.0,.34,1);
+		pavilion.scene.add(lamp);
+		lighting.add(side*4.18,-.07,-8.03,12.0,.30,1);
 	}
 	dais.add(pavilion.scene);
-	await report(34);
+	weddingFlowers(pavilion.scene,kit,clock,lighting);
+	const stageWash = new T.SpotLight(0xffdcad, 280, 19, .69, .82, 2);
+	stageWash.position.set(-2,4.8,-3.4); stageWash.target.position.set(0,1.15,-10.0);
+	scene.add(stageWash,stageWash.target);
+	const stageBounce = new T.DirectionalLight(0xffdfb8,.75);
+	stageBounce.position.set(4,5,-2);scene.add(stageBounce);
+	await report(50);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
 		pivot.position.set(side * 2.28, -1.34, 27);
 		scene.add(pivot);
 		for (const part of [kit.DoorWood, kit.DoorBrass]) {
 			const door = part.clone();
+			applyRoyalBake(door.material,bake,"bounce");
 			door.position.x = -side * 1.14;
 			door.scale.x = -side;
 			door.receiveShadow = true;
@@ -105,7 +124,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xc8d2e5, 0x574638, .80));
+	scene.add(new T.HemisphereLight(0xffecd6, 0x967b63, 1.48));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(
@@ -223,11 +242,11 @@ export async function stage(
 	scene.add(lantern);
 	// Architectural wash placed above the red carpet, grazing the stone
 	// facade so relief and cornice depth remain visible at blue hour.
-	const facadeWash = new T.SpotLight(0xffe4c2, 1160, 48, .55, .85, 2);
+	const facadeWash = new T.SpotLight(0xffe4c2, 1600, 60, .55, .85, 2);
 	facadeWash.position.set(-9, 19, 48);
 	facadeWash.target.position.set(0, 14, 27);
 	scene.add(facadeWash, facadeWash.target);
-	const fill = new T.DirectionalLight(0xd9e3f5, 1.05);
+	const fill = new T.DirectionalLight(0xffe5bb, 2.15);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -264,8 +283,8 @@ export async function stage(
 			[0.51, 0.6, 12],
 			[0, -0.22, 8.3],
 			[-0.23, 0.14, 2.3],
-			[0, 0.18, -2.7],
-			[0, 0.2, -3.2],
+			[0, 0.48, -1.1],
+			[0, 0.48, -1.7],
 			[0, 0.05, 4.75],
 			[0, 2.1, 12.3],
 		].map((v) => new T.Vector3(...v)),
@@ -281,8 +300,8 @@ export async function stage(
 			[0, 0.32, -5],
 			[0, -0.37, -3],
 			[0, 0.45, -8],
-			[0, 0.32, -9],
-			[0, 0.32, -9],
+			[0, 1.25, -10],
+			[0, 1.25, -10],
 			[0, -0.65, 1.75],
 			[0, -0.65, 4],
 		].map((v) => new T.Vector3(...v)),
@@ -353,6 +372,7 @@ export async function stage(
 	async function prepare() {
 		resizeBuffer();
 		await report(68);
+		draw();captureBlueprint(canvas,true);
 		// Match the actual screen output color space and tone mapping. A small
 		// viewport avoids expensive full-size rasterization without reallocating
 		// the drawing buffer. Reflector renders its own offscreen variants.
@@ -361,14 +381,16 @@ export async function stage(
 			draw(false, true);
 			await r.compileAsync(scene, cam);
 			draw(true);
-			await report(83);
+			await report(75);
 			const initialU = travel.u;
 			const initialTarget = target;
-			for (const checkpoint of [0.18, 0.22, 0.245, 0.26, 0.275, 0.29, 0.32, 0.335, 0.35, 0.40, 0.44, 0.55, 0.78, 0.92]) {
+			const checkpoints=[0.18, 0.22, 0.245, 0.26, 0.275, 0.29, 0.32, 0.335, 0.35, 0.40, 0.44, 0.55, 0.78, 0.92];
+			for (const [i,checkpoint] of checkpoints.entries()) {
 				travel.u = target = checkpoint;
 				draw(false, true);
 				await r.compileAsync(scene, cam);
 				draw();
+				await report(76+Math.floor((i+1)/checkpoints.length*17));
 			}
 			travel.u = initialU;
 			target = initialTarget;
@@ -377,8 +399,9 @@ export async function stage(
 			toss.reset();
 			preparing = false;
 		}
-		await report(94);
 		draw();
+		document.body.classList.add("scene-ready");
+		await report(95);
 	}
 	function draw(warm = false, updateOnly = false) {
 		const t = clock.value,
@@ -396,7 +419,7 @@ export async function stage(
 		architecture(u);
 		// Prewarm the distant pavilion, but do not submit its high-detail geometry
 		// while the foreground doorway masks it.
-		dais.visible = u > 0.33;
+		dais.visible = u > 0.245;
 		royal(u, t);
 		lighting.update(cam.position,u,t);
 		toss(cam.position.z, ceremonyTime, reduced.matches || preparing);
@@ -406,14 +429,14 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(1.55 - 0.50 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
-			(0.62 + 0.38 * arrival);
+			(2.1 - 0.25 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(0.84 + 0.16 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			1.05 +
-			0.06 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
+			1.34 +
+			0.07 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
 			0.025 * T.MathUtils.smoothstep(u, 0.45, 0.55);
-		r.toneMappingExposure = baseExposure * (0.8 + 0.2 * arrival);
+		r.toneMappingExposure = baseExposure * (0.93 + 0.07 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =
 				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.215, 0.29);

@@ -51,12 +51,12 @@ export function applyRoyalBake(material:T.MeshStandardMaterial,bake:RoyalBake,mo
       float royalY=1.-smoothstep(.14,.44,abs(vRoyalPosition.y+1.29));
       ${mode==="floor" ? `
       float royalFloor=royalBounds*royalUp*royalY;
-      irradiance+=texture2D(royalLamp,royalUV).rgb*10.0*royalFloor;
-      float royalContact=mix(1.,texture2D(royalAO,royalUV).r,royalFloor*.65);
+      irradiance+=texture2D(royalLamp,royalUV).rgb*23.0*royalFloor;
+      float royalContact=mix(1.,texture2D(royalAO,royalUV).r,royalFloor*.46);
       irradiance*=royalContact;
       ` : `
-      float royalHeight=exp(-max(0.,vRoyalPosition.y+1.29)*.60);
-      irradiance+=texture2D(royalBounce,royalUV).rgb*1.6*royalBounds*royalHeight;
+      float royalHeight=exp(-max(0.,vRoyalPosition.y+1.29)*.36);
+      irradiance+=texture2D(royalBounce,royalUV).rgb*4.8*royalBounds*royalHeight;
       `}
     `);
   };

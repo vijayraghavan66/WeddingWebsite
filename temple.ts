@@ -6,19 +6,28 @@ import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
-	scene.fog = new T.FogExp2(0x514b51, 0.0042);
+	scene.fog = new T.FogExp2(0xb19a7b, 0.0032);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.183,.255,-1.)));float horizon=1.-smoothstep(-.08,.28,d.y);vec3 c=mix(vec3(.055,.09,.19),vec3(.58,.29,.21),horizon);float dusk=exp(-pow((d.y-.08)*13.,2.));c+=vec3(.28,.12,.07)*dusk;c+=vec3(.46,.2,.075)*(.011/(s+.026)+.24*(1.-smoothstep(.022,.028,s)));gl_FragColor=vec4(c,1.);
+			fragmentShader: `varying vec3 v;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.07)+.05*noise(p*8.13);}
+void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.43,.18,-1.)));float h=smoothstep(-.05,.65,d.y);
+vec3 c=mix(vec3(.98,.62,.35),vec3(.19,.38,.65),h);
+vec2 p=d.xz/max(.16,d.y+.24)*2.4;float cloud=smoothstep(.44,.75,fbm(p));cloud*=smoothstep(-.03,.12,d.y);
+c=mix(c,mix(vec3(1.,.62,.32),vec3(.89,.88,.81),h),cloud*.74);
+c+=vec3(1.,.55,.20)*(.032/(s+.045)+.50*(1.-smoothstep(.022,.034,s)));
+gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
 		}),
 	);
-	scene.add(sky);
+	sky.name="HeritageSky";scene.add(sky);
 	const box = new T.BoxGeometry(),
 		floorbox = box.clone(),
 		ball = new T.SphereGeometry(1, 7, 5),
@@ -89,6 +98,17 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			for (const y of [0.35, 0.9, 4.9, 5.4])
 				put(box, 0x392c2c, side * 4.8, y, 0, 5.25, 0.24, 5.85);
 		}
+		for(const side of [-1,1]){
+			for(const x0 of [2.75,4.15,6.45]){
+				put(kit.Pillar.geometry,0xffffff,side*x0,.20,2.94,1.04,1.65,1.04);
+				put(box,stone,side*x0,.21,2.94,1.15,.32,1.10);
+			}
+			for (let n=0;n<4;n++) {
+				put(box, n%2?cream:stone, side*4.9,.18+n*.185,2.95,5.10-n*.12,.16,.7+n*.06);
+				put(box, stone,side*4.9,5.55+n*.17,2.96,5.23+n*.11,.13,.8+n*.07);
+			}
+			for (let j=0;j<3;j++)put(kit.SculptureFar.geometry,0xffffff,side*(3.25+j*1.05),3.75,3.12,.85,1.28,.84);
+		}
 		put(box, stone, 0, 6, 0, 15, 1.3, 6);
 		// Overlap the irregular scan crop with stepped masonry cornices.
 		// Avoid sky slivers through the base of the textured crown.
@@ -111,22 +131,19 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			hero ? side === -1 : side === -1 && Math.abs(px) < .5 && pz > 2);
 		// Concentrate the original high-detail mesh in prominent central niches.
 		// Other figures retain the same scanned normal/albedo on the lower LOD.
-		const detail = placements.filter(([px, , pz, , size]) => hero && Math.abs(px) < 1.0 && size > .7 && pz < 14);
-		const distant = placements.filter(p => !detail.includes(p));
-		for (const [sculpture, points, near] of [[kit.Sculpture, detail, true], [kit.SculptureFar, distant, false]] as const) {
-			if (!points.length) continue;
-			const sculptures = new T.InstancedMesh(sculpture.geometry, sculpture.material, points.length);
-			const matrix = new T.Matrix4(), position = new T.Vector3(), rotation = new T.Quaternion(), scaling = new T.Vector3(), vertical = new T.Vector3(0, 1, 0);
-			points.forEach(([px, py, pz, , size], i) => {
-				const variation = Math.sin(px * 9.7 + pz * 3.8);
-				rotation.setFromAxisAngle(vertical, variation * .13);
-				matrix.compose(position.set(px, pz, -py), rotation, scaling.set(size * (1 + variation * .08), size, size));
-				sculptures.setMatrixAt(i, matrix);
-				const stone = .77 + .18 * (variation * .5 + .5);
-				sculptures.setColorAt(i, new T.Color().setRGB(stone, stone * (.97 + .02 * variation), stone * .93));
-			});
-			sculptures.castShadow = near; sculptures.receiveShadow = true;
-			root.add(sculptures);
+		const variants=[kit.ReliefVariant1,kit.ReliefVariant2,kit.ReliefVariant3,kit.ReliefVariant4];
+		const sets=hero?variants.map((mesh,i)=>[mesh,placements.filter(([x,,z])=>Math.abs(Math.floor((x+13)*7+z*13))%4===i)] as const):[[kit.SculptureFar,placements] as const];
+		for(const [sculpture,points] of sets){
+			if(!points.length)continue;
+			const batch=new T.InstancedMesh(sculpture.geometry,sculpture.material,points.length);
+			const obj=new T.Object3D();
+			points.forEach(([px,py,pz,,size],i)=>{
+				const v=Math.sin(px*17+pz*23);
+				obj.position.set(px,pz,-py+.055);
+				obj.rotation.set(0,v*.13,0);
+				obj.scale.set(size*(.88+.12*v),size*(1+.05*v),size*(1+.21*v));obj.updateMatrix();batch.setMatrixAt(i,obj.matrix);
+				const tint=.79+.13*(v*.5+.5);batch.setColorAt(i,new T.Color().setRGB(tint,tint*.97,tint*.90));
+			});batch.receiveShadow=true;root.add(batch);
 		}
 		scene.add(root);
 		crowns.push({ mesh: root, z });
@@ -147,7 +164,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			for (let j = 0; j < 8; j++) {
 				const x = side * (8.7 + j * 2.09);
 				for (const z of [20, 23.8]) {
-					put(box, stone, x, 2, z, 0.52, 4, 0.52);
+					put(kit.Pillar.geometry, 0xffffff, x, 0, z, .91, 1.28, .91);
 					for (const y of [0.32, 3.5, 3.97])
 						put(box, 0x463533, x, y, z, 0.89, 0.34, 0.89);
 					addFire(x, 0.8, z - 0.4, 0.38, 0.68, 0.38);
@@ -185,29 +202,6 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 		for (let j = 0; j < 40; j++)
 			addFire(side * 7.5, 0.01, j * 0.58 - 11.3, 0.22, 0.48, 0.22);
 	}
-	for (let i = 0; i < 5; i++)
-		put(
-			box,
-			i % 2 ? gold : red,
-			0,
-			0.07 + i * 0.13,
-			-9,
-			7 - i * 0.35,
-			0.15,
-			4 - i * 0.32,
-		);
-	for (let i = 0; i < 7; i++)
-		put(
-			box,
-			i % 2 ? 0xf7b94c : 0x983c23,
-			0,
-			4.35 + i * 0.4,
-			-8,
-			8 - i * 0.86,
-			0.45,
-			5 - i * 0.5,
-		);
-	put(ball, gold, 0, 7.3, -8, 0.52, 0.77, 0.52);
 	for (let i = 0; i < 150; i++) {
 		const a = i * 2.4,
 			r = 90 + (i % 39);
@@ -260,7 +254,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			const x = side * 12,
 				z = j * 3.65 - 12;
 			put(box, stone, x, 0.25, z, 1.2, 0.45, 1.2);
-			put(cap, stone, x, 2.33, z, 0.64, 4, 0.64);
+			put(kit.Pillar.geometry, 0xffffff, x, .31, z, 1.04, 1.3, 1.04);
 			for (const y of [0.6, 1, 3.85, 4.12])
 				put(cap, gold, x, y, z, 0.85, 0.12, 0.85);
 			put(box, red, x, 4.5, z, 1.5, 0.5, 1.5);
@@ -271,22 +265,6 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 
 		}
 		put(box, stone, side * 12, 4.91, -1, 2, 0.43, 24);
-		put(box, gold, side * 0.72, 0.94, -9, 1.35, 0.44, 1.2);
-		put(box, 0x90162a, side * 0.72, 1.23, -9, 1.27, 0.18, 1.12);
-		put(ball, 0x98192b, side * 0.72, 1.65, -9.48, 0.66, 0.86, 0.12);
-		for (let i = 0; i < 25; i++) {
-			const a = (i * Math.PI) / 24;
-			put(
-				ball,
-				gold,
-				side * 0.72 + 0.67 * Math.cos(a),
-				1.65 + 0.84 * Math.sin(a),
-				-9.46,
-				0.064,
-				0.064,
-				0.07,
-			);
-		}
 	}
 	// The photographed PBR textures use world-aligned tiling so large walls
 	// and galleries never stretch a single texel across the architecture.
@@ -318,7 +296,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat = geo === floorbox ? floorPBR : geo === box ? stonePBR : geo === kit.SculptureFar.geometry ? kit.SculptureFar.material : granite();
+			const mat = geo === floorbox ? floorPBR : geo === box ? stonePBR : geo === kit.SculptureFar.geometry ? kit.SculptureFar.material : geo === kit.Pillar.geometry ? kit.Pillar.material : granite();
 
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {

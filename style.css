@@ -1423,3 +1423,37 @@ body[data-page="6"] .invite-venue p {
 	body[data-page="6"] .rod.bottom,
 	body[data-page="6"] .paper::after { display: none; }
 }
+
+/* A real preparation-driven architectural reveal, no spinner or flash. */
+#loading::before {
+ background: radial-gradient(ellipse at 50% 45%,#23201a 0,#0c1016 51%,#06080c 100%);
+ opacity:1;
+}
+#loading::after {display:none;}
+#loading.ready::before {opacity:.4;}
+#loading.reveal::before {opacity:0;}
+.architectural-loader {
+ position:absolute;inset:15% 0 19%;z-index:-1;overflow:hidden;pointer-events:none;
+ mask-image:linear-gradient(transparent 0,#000 9%,#000 90%,transparent 100%);
+ transition:opacity 1.1s ease,transform 1.25s ease;
+}
+.architectural-loader img {
+ position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain;
+ transition:opacity .65s ease;z-index:auto;opacity:0!important;
+}
+.architectural-loader .draft-plan {opacity:.85!important;clip-path:inset(calc(100% - min(100%,var(--ready)*400%)) 0 0 0);}
+#loading[data-phase="mesh"] .draft-plan {opacity:.36!important}
+#loading[data-phase="mesh"] .mesh-plan.captured {opacity:.88!important}
+#loading[data-phase="material"] .draft-plan {opacity:.16!important}
+#loading[data-phase="material"] .mesh-plan.captured {opacity:.75!important}
+#loading[data-phase="material"] .material-plan.captured {opacity:.45!important}
+#loading[data-phase="light"] .draft-plan {opacity:.06!important}
+#loading[data-phase="light"] .mesh-plan.captured {opacity:.22!important}
+#loading[data-phase="light"] .material-plan.captured {opacity:.9!important}
+#loading[data-phase="ready"] .architectural-loader {opacity:0;}
+#loading.reveal .architectural-loader {opacity:0;transform:scale(1.02)}
+.load-bottom {padding-bottom:0;}
+#progress-track {height:2px;background:#e8c9912c}
+#progress-track i {background:linear-gradient(90deg,#9d6b3d,#f4d8a3);box-shadow:none}
+#film {background:linear-gradient(#14101260,transparent 17%,transparent 68%,#100c126d 93%,#100c12c7)}
+@media(prefers-reduced-motion:reduce){.architectural-loader,.architectural-loader img {transition:none}}

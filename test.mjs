@@ -181,3 +181,19 @@ test("Cycles receivers, lit pillar UV atlas and fresh rose mesh are deliverable"
     else assert.ok(j.meshes[0].primitives[0].attributes.COLOR_0!==undefined);
   }
 });
+import { courtVisible, reflectionInterval } from './water-policy.ts';
+test("the pond's parent becomes visible before door motion and remains present in every later chapter",()=>{
+ assert.equal(courtVisible(.204),false);
+ for(let u=.205;u<=1;u+=.001)assert.equal(courtVisible(u),true);
+ assert.equal(courtVisible(.215),true);
+ assert.ok(reflectionInterval(true,.22)>reflectionInterval(true,.5));
+});
+test("new mandapam and four independent relief variants decode successfully",async()=>{
+ for(const n of ['mandapam','relief-variants']){
+  const b=readFileSync(new URL('./assets/royal-stage/'+n+'.meshopt.glb',import.meta.url)),l=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+l)),bin=b.subarray(28+l);
+  await MeshoptDecoder.ready;
+  for(const view of j.bufferViews){const c=view.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
+  if(n==='mandapam'){assert.ok(j.meshes.length<=10);assert.ok(b.length<1_000_000);}
+  else for(let i=1;i<=4;i++)assert.ok(j.nodes.some(o=>o.name==='ReliefVariant'+i));
+ }
+});

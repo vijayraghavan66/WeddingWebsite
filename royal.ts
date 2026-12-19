@@ -185,14 +185,14 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 			};
 			if (zone === 0) {
 				const trim = new T.Shape();
-				trim.moveTo(x + 24, y);
+				trim.moveTo(x + 7.5, y);
 				for (let j = 0; j <= 180; j++) {
 					const p = edge(j / 180, 1.103);
 					trim.lineTo(p.x, p.y);
 				}
-				trim.lineTo(x - 24, y);
-				trim.lineTo(x - 24, 13);
-				trim.lineTo(x + 24, 13);
+				trim.lineTo(x - 7.5, y);
+				trim.lineTo(x - 7.5, 8.1);
+				trim.lineTo(x + 7.5, 8.1);
 				trim.closePath();
 				const timber=kit.DoorWood.material.clone();
 				timber.side=T.DoubleSide;timber.roughness=.69;
@@ -294,7 +294,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 			}
 			// All five wicks share a single physical light candidate. Nearby
 			// candidates compete for the invariant four-light pool.
-			lighting.add(x,y+.25,z+(zone===0?8:0),5.5,0,zone===0?.34:.53);
+			lighting.add(x,y+.25,z+(zone===0?8:0),11.5,0,zone===0?.34:.53);
 		}
 		function umbrella(x: number, y: number, z: number, k: number) {
 			part(shaft, gold, x, y - (y + 1.3) / 2, z, 0.04, y + 1.3, 0.04);
@@ -341,7 +341,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 		if (zone === 0) {
 			arch(0, 3.7, 57, 2.03, 1.18);
 			for (const s of [-1, 1]) {
-				part(box, 0x411622, s * 12.38, 3, 57, 20, 9, 0.57);
+				part(box, 0x411622, s * 8.0, 2.8, 57, 5.5, 8.5, 0.23);
 				const cloth = new T.PlaneGeometry(1, 1, 80, 44);
 				const uv = cloth.attributes.uv,
 					p = cloth.attributes.position;
@@ -416,7 +416,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.22,.075),clamp(jacquard+.64*thre
 						position: new T.Vector3(s * 1.65, -1.17, z),
 						scale: new T.Vector3(0.68, 0.82, 0.68),
 					});
-					if (i % 4 === 0) lighting.add(s*1.65,-1.055,z+8,.65,0,.34);
+					if (i % 4 === 0) lighting.add(s*1.65,-1.055,z+8,2.0,0,.34);
 				}
 				for (const u of [1.22, 1.32, 1.44])
 					part(box, gold, s * u, -1.277, 41.5, 0.032, 0.014, 47);
@@ -427,7 +427,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.22,.075),clamp(jacquard+.64*thre
 				map: grain,
 				bumpMap: grain,
 				bumpScale: 0.009,
-				color: 0x8d2135,
+				color: 0xac293c,
 				roughness: 0.92,
 			});
 			rug.onBeforeCompile = (shader) => {
@@ -493,7 +493,7 @@ diffuseColor.rgb*=.85+.12*texture2D(map,vMapUv*3.).r; `,
 					carvedRosette(s * 3.46, 1, z + 0.1, 0.41);
 				}
 			}
-			const innerRunner=new T.Mesh(new T.PlaneGeometry(3,10).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x72192d,roughness:.88,bumpMap:grain,bumpScale:.007}));
+			const innerRunner=new T.Mesh(new T.PlaneGeometry(3,10).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x961d35,roughness:.88,bumpMap:grain,bumpScale:.007}));
 			innerRunner.position.set(0,-1.235,19);innerRunner.receiveShadow=true;
 			applyRoyalBake(innerRunner.material,bake,"floor");root.add(innerRunner);
 			for (const s of [-1, 1])

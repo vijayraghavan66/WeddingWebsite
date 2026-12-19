@@ -11,7 +11,7 @@ export class VilakkuLighting {
   constructor(scene: T.Scene, count = 4) {
     for (let i=0;i<count;i++) {
       // Keep an invariant light count and shader variant across the entire journey.
-      const light = new T.PointLight(0xffb877,0,5.8,2);
+      const light = new T.PointLight(0xffc185,0,8.5,2);
       light.castShadow=false; scene.add(light);
       this.slots.push({light,source:null,gain:0});
     }
