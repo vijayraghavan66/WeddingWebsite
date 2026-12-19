@@ -1,3 +1,4 @@
+import { cinematic, stoneRoughness } from "./cinematic";
 import type { HeritageKit } from "./heritage";
 import reliefPositions from "./assets/visual-master/tower-reliefs.json";
 import { granite } from "./finish";
@@ -5,7 +6,7 @@ import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
-	scene.fog = new T.FogExp2(0x8a6458, 0.0032);
+	scene.fog = new T.FogExp2(0x8a6458, cinematic.fog);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -266,10 +267,33 @@ gl_FragColor=vec4(c,1.);
 				vec3 pos=(instanceMatrix*vec4(position,1.)).xyz;
 				vec3 n=abs(mat3(instanceMatrix)*normal);
 				vec2 tiledUv=(n.y>max(n.x,n.z)?pos.xz:(n.x>n.z?pos.zy:pos.xy))*${scale.toFixed(3)};
-				vMapUv=tiledUv;vNormalMapUv=tiledUv;vRoughnessMapUv=tiledUv;`);
+				vMapUv=tiledUv;vNormalMapUv=tiledUv;vRoughnessMapUv=tiledUv;
+				vWeatherPos=(modelMatrix*vec4(pos,1.)).xyz;vWeatherN=normalize(mat3(instanceMatrix)*normal);`);
+			shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vWeatherPos;varying vec3 vWeatherN;");
+			shader.fragmentShader = shader.fragmentShader.replace("#include <common>", `#include <common>
+				varying vec3 vWeatherPos;varying vec3 vWeatherN;uniform float stoneRough;
+				float wHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+				float wNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+				 return mix(mix(mix(wHash(i),wHash(i+vec3(1,0,0)),f.x),mix(wHash(i+vec3(0,1,0)),wHash(i+vec3(1,1,0)),f.x),f.y),
+				  mix(mix(wHash(i+vec3(0,0,1)),wHash(i+vec3(1,0,1)),f.x),mix(wHash(i+vec3(0,1,1)),wHash(i+vec3(1,1,1)),f.x),f.y),f.z);}`);
 			shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
 				float graniteLum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-				diffuseColor.rgb=mix(diffuseColor.rgb,vec3(graniteLum)*vec3(1.05,.98,.88),.72);`);
+				diffuseColor.rgb=mix(diffuseColor.rgb,vec3(graniteLum)*vec3(1.05,.98,.88),.72);
+				// Weathering: large blotchy variation, rain streaks and ground grime,
+				// plus ashlar block joints on vertical faces. World-space, so
+				// repeated instances never look identical.
+				vec3 wp=vWeatherPos;float vertical=1.-abs(normalize(vWeatherN).y);
+				float blot=wNoise(wp*.23)*.6+wNoise(wp*.9)*.4;
+				float streak=wNoise(vec3(wp.x*3.1+wp.z*3.1,wp.y*.18,0.))*vertical;
+				float grime=1.-smoothstep(-1.4,1.6,wp.y);
+				vec2 bp=vec2(wp.x+wp.z,wp.y)/vec2(1.35,.62);bp.x+=step(1.,mod(floor(bp.y),2.))*.5;
+				vec2 jf=abs(fract(bp)-.5);float joint=smoothstep(.485,.497,max(jf.x*1.,jf.y))*vertical;
+				float weather=mix(.62,1.22,blot)*(1.-.35*streak)*(1.-.40*grime)*(1.-.55*joint);
+				diffuseColor.rgb*=weather;
+				diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.86,.92,.80),smoothstep(.62,.85,wNoise(wp*.5+7.))*grime*.8);`);
+			shader.uniforms.stoneRough=stoneRoughness;
+			shader.fragmentShader = shader.fragmentShader.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+				roughnessFactor=clamp(roughnessFactor+stoneRough+(wNoise(vWeatherPos*.7)-.5)*.18,.25,1.);`);
 		};
 		mat.customProgramCacheKey = () => "heritage-tile-" + scale;
 		return mat;

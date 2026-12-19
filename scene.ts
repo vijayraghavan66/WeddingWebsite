@@ -1,3 +1,4 @@
+import { cinematic } from "./cinematic";
 import { eveningProbe } from "./wood";
 import { loadHeritage } from "./heritage";
 import { drawingSize } from "./resolution";
@@ -36,7 +37,7 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 1.18;
+	r.toneMappingExposure = cinematic.exposure;
 	r.outputColorSpace = T.SRGBColorSpace;
 	const [kit,bake,hdr] = await Promise.all([loadHeritage(ktx2),loadRoyalBake(),
 		new HDRLoader().loadAsync(courtyardHdr).catch(()=>null)]);
@@ -46,7 +47,7 @@ export async function stage(
 	if(hdr){hdr.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(r);reflectedLight=pm.fromEquirectangular(hdr).texture;pm.dispose();hdr.dispose();}
 	else reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
-	scene.environmentIntensity = .85;
+	scene.environmentIntensity = cinematic.hdr;
 	// Antique gold/brass: physically based metal; reflections come from scene.environment only.
 	kit.Lamp.material.color.setHex(0xd9b46a);
 	kit.Lamp.material.metalness=1;
@@ -137,7 +138,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xb7a6c4, 0x8a6a48, 1.15));
+	scene.add(new T.HemisphereLight(0xb7a6c4, 0x8a6a48, 1.15 * cinematic.fill));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(
@@ -481,12 +482,12 @@ export async function stage(
 			(7.5 + 0.5 * Math.sin(t * 4.31)) *
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
-		fill.intensity =
+		fill.intensity = cinematic.key *
 			(1.85 - 0.24 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
 			(0.84 + 0.16 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			1.18 +
+			cinematic.exposure +
 			0.07 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
 			0.025 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		r.toneMappingExposure = baseExposure * (0.93 + 0.07 * arrival);
