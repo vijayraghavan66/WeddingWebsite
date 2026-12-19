@@ -205,3 +205,16 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+
+Heritage reconstruction asset attributions
+Indian Temple Pillar — Defoe Shamin (CC BY 4.0).
+https://sketchfab.com/3d-models/indian-temple-pillar-26617ddcf7394310b13cc4ec6e32bca8
+Temple Oil Lamp — Srinuart (CC BY 4.0).
+https://sketchfab.com/3d-models/temple-oil-lamp-0ef9fc0fa2284412aa0a96fbd88ec036
+Both scanned models were adapted by decimation and normalization.
+License: https://creativecommons.org/licenses/by/4.0/
+Mint Meenakshi Temple — CC0, generated model, adapted by crown extraction.
+https://mint.gg/free-3d-models/meenakshi-temple-madurai
+Poly Haven CC0 material textures: rough_wood, granite_wall, monastery_stone_floor.
+https://polyhaven.com/license
+The visual-master sculptural capital uses the same Defoe Shamin CC BY 4.0 source, additionally cropped, decimated and baked into new tangent-normal and albedo atlases. The original tiered tower uses Poly Haven granite_wall CC0 photographed maps.
