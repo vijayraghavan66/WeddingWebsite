@@ -253,8 +253,9 @@ export async function courtyard(
 			lampPlacements.push({position:new T.Vector3(side*4.12,-1.34,z),scale:.76,yaw:side*.2+z});
 		}
 		for (let j = 0; j < 10; j++) {
-			const x = side * (2.34 + 1.12 * Math.abs(Math.sin(j * 13+side))),
-				z = 4 - j * 1.19 + .45*Math.sin(j*7.7+side);
+			const h=Math.abs(Math.sin(j*12.9898+side*78.233)*43758.5)%1;
+			const x = side * (2.45 + 1.05 * h),
+				z = 4 - j * 1.19 + .55*Math.sin(j*7.7+side*2.1);
 			const r=.25+.09*Math.sin(j*5.7);
 			add(lotusLeaf, 0xffffff, x, -1.28, z, r, .45, r*.92, 0, j * 2.3);
 			if(j%3===0||j%7===2)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.25, z, .15+.035*Math.cos(j*4), .15, .16, 0, j * 1.92);
@@ -302,7 +303,9 @@ export async function courtyard(
  }
  bridge.castShadow=bridge.receiveShadow=true;group.add(bridge);
  // Restrained crimson ceremonial runner with a thin zari border.
- const runner=new T.Mesh(new T.PlaneGeometry(.78,23.6),new T.MeshStandardMaterial({color:0x5e0d14,roughness:.86,metalness:0}));
+ const runnerMat=new T.MeshStandardMaterial({color:0x5e0d14,roughness:.86,metalness:0});
+ applyRoyalBake(runnerMat,bake,"floor");
+ const runner=new T.Mesh(new T.PlaneGeometry(.78,23.6),runnerMat);
  runner.rotation.x=-Math.PI/2;runner.position.set(0,-1.329,-.2);runner.receiveShadow=true;group.add(runner);
  for(const sx of [-1,1]){const zari=new T.Mesh(new T.PlaneGeometry(.035,23.6),new T.MeshStandardMaterial({color:0xa27a3a,roughness:.5,metalness:.6}));zari.rotation.x=-Math.PI/2;zari.position.set(sx*.41,-1.328,-.2);group.add(zari);}
 
@@ -321,7 +324,7 @@ export async function courtyard(
  // a real enclosed volume and blocking direct sun rather than faking darkness.
  for(const z of [14.5,17.5,20.5,23.5]){
   beam(0,3.35,z,6.92,.28,2.98);
-  beam(0,3.04,z,6.93,.28,.45);
+  beam(0,3.22,z,6.93,.2,.45);
  }
  beams.castShadow=beams.receiveShadow=true;group.add(beams);
 	// Matte Polaroid paper and little wooden pegs hang directly from the flower strings.
