@@ -137,7 +137,7 @@ main {
 }
 section {
 	margin: auto auto 3vh;
-	max-width: 94vw;
+	max-width: min(94vw, 100%);
 	text-shadow: 0 2px 14px #100915;
 	animation: show 900ms cubic-bezier(0.2, 0.72, 0.22, 1) both;
 }
@@ -728,6 +728,13 @@ body[data-page="6"] .paper button {
 .rod.bottom {
 	top: auto;
 	bottom: -13px;
+}
+@media (max-width: 520px) {
+	/* keep scroll-rod finials inside main's padding on phones */
+	.rod {
+		left: 0;
+		width: 100%;
+	}
 }
 .rod:before,
 .rod:after {

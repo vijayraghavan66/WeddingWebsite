@@ -1,7 +1,13 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
-import os
+import os,shutil,tempfile,threading,functools,http.server
 Path("../royal").mkdir(exist_ok=True)
+# Serve dist/ over HTTP under the GitHub Pages subpath (file:// blocks module and asset loading).
+root=Path(tempfile.mkdtemp());shutil.copytree('dist',root/'WeddingWebsite')
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(root)))
+server.RequestHandlerClass.log_message=lambda *a:None
+threading.Thread(target=server.serve_forever,daemon=True).start()
+URL=os.getenv("SMOKE_URL") or f"http://127.0.0.1:{server.server_address[1]}/WeddingWebsite/"
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=os.getenv("CHROME"),args=['--enable-unsafe-swiftshader','--no-sandbox'])
     errors=[]
@@ -10,7 +16,7 @@ with sync_playwright() as pw:
         p.on("pageerror",lambda error:errors.append(str(error)))
         p.on("console",lambda msg:errors.append(msg.text[:500]) if msg.type=="error" and w!=320 else None)
         if w==320:p.add_init_script("HTMLCanvasElement.prototype.getContext=()=>null")
-        p.goto(Path('dist/index.html').resolve().as_uri())
+        p.goto(URL)
         p.wait_for_selector("#loading",state="hidden",timeout=120000)
         assert p.locator('canvas').is_visible()==(w!=320)
         for i in range(8):
