@@ -9,7 +9,7 @@ import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import courtyardHdr from "./assets/env/evening_museum_courtyard_1k.hdr?url";
 import pavilionData from "./assets/royal-kalyana/mandapam-assembled.meshopt.glb?url";
-import { captureBlueprint } from "./loader";
+import { installBlueprint, materialise, blueprintPass } from "./blueprint";
 import { installLamps } from "./lamp-rig";
 import { weddingFlowers } from "./stage-flowers";
 import { atmosphere } from "./atmosphere";
@@ -58,12 +58,17 @@ export async function stage(
 	// Actual loaded geometry as a blueprint, captured once before material preparation.
 	cam.aspect = 0.68; cam.fov=63; cam.updateProjectionMatrix();
 	cam.position.set(0,1.35,73.2);cam.lookAt(0,9.2,27);
-	r.setSize(360,530,false);
-	const wire=new T.MeshBasicMaterial({color:0xd6b16f,wireframe:true,transparent:true,opacity:.24,toneMapped:false});
-	const saved=scene.overrideMaterial;scene.overrideMaterial=wire;
-	const sky=scene.children.find(o=>o.name==="HeritageSky");if(sky)sky.visible=false;
-	r.setClearColor(0x080b10);r.render(scene,cam);captureBlueprint(canvas);
-	scene.overrideMaterial=saved;if(sky)sky.visible=true;wire.dispose();
+	// Real-time blueprint: the actual loaded architecture drawn as gold world-space lines,
+	// materialising upward in step with genuine preparation progress.
+	installBlueprint(scene);materialise.value=0;
+	const sky=scene.children.find(o=>o.name==="HeritageSky");
+	r.setClearColor(0x080b10);
+	void sky;const blueprintFrame=()=>blueprintPass(scene,()=>r.render(scene,cam));
+	r.setSize(Math.round(innerWidth*Math.min(devicePixelRatio,1.5)),Math.round(innerHeight*Math.min(devicePixelRatio,1.5)),false);
+	cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+	blueprintFrame();document.body.classList.add("blueprint-live");
+	let paint:()=>void=blueprintFrame;
+	report=(base=>async(n:number)=>{materialise.value=Math.max(materialise.value,n<70?0:Math.min(.45,(n-70)/30*.45));paint();await base(n);})(report);
 	await report(25);
 	const dais = new T.Group();
 	scene.add(dais);
@@ -383,7 +388,11 @@ export async function stage(
 	async function prepare() {
 		resizeBuffer();
 		await report(68);
-		draw();captureBlueprint(canvas,true);
+		installBlueprint(scene); // late-added pavilion/court/flowers get the same single variant
+		const initialPose=travel.u;
+		// During prewarm the visible canvas keeps showing the opening pose materialising.
+		paint=()=>{const u=travel.u,t=target;travel.u=target=initialPose;r.setViewport(0,0,canvas.width,canvas.height);blueprintPass(scene,()=>draw());travel.u=u;target=t;r.setViewport(0,0,16,16);};
+		draw();
 		// Match the actual screen output color space and tone mapping. A small
 		// viewport avoids expensive full-size rasterization without reallocating
 		// the drawing buffer. Reflector renders its own offscreen variants.
@@ -421,6 +430,7 @@ export async function stage(
 			r.setViewport(0, 0, canvas.width, canvas.height);
 			toss.reset();
 			preparing = false;
+			paint=()=>draw();
 		}
 		draw();
 		document.body.classList.add("scene-ready");
@@ -613,6 +623,9 @@ export async function stage(
 		}
 	}) as Playback;
 	playback.arrive = () => {
+		// Final materialisation of the real temple: the same compiled programs, only a uniform moves.
+		if (reduced.matches) materialise.value = 1;
+		else gsap.to(materialise, { value: 1, duration: 1.1, ease: "power2.inOut", onUpdate: draw });
 		if (reduced.matches) {
 			arrival = 1;
 			draw();

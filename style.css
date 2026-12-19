@@ -848,8 +848,15 @@ body.cinema-loading #journey {
 body.cinema-loading canvas {
 	opacity: 0;
 }
-body.cinema-loading.scene-ready canvas {
+body.cinema-loading.scene-ready canvas,
+body.blueprint-live canvas {
 	opacity: 1;
+}
+body.blueprint-live .architectural-loader {
+	display: none;
+}
+body.blueprint-live #loading::before {
+	opacity: 0.25 !important;
 }
 #loading::before,
 #loading::after {
