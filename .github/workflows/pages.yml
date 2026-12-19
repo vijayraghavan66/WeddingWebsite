@@ -1,12 +1,18 @@
 name: Publish wedding site to GitHub Pages
+# Production source: only cinematic/production-overhaul may publish gh-pages.
 on:
   push:
-    branches: [feature/thirunaal]
+    branches: [cinematic/production-overhaul]
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: pages-production
+  cancel-in-progress: false
 jobs:
   build-and-publish:
+    # Guard also blocks manual dispatches from any other branch.
+    if: github.ref == 'refs/heads/cinematic/production-overhaul'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
