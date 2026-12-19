@@ -10,6 +10,7 @@ import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
 import { courtyard } from "./court";
 import { oilFlame } from "./fire";
+import { VilakkuLighting, loadRoyalBake, applyRoyalBake } from "./lighting";
 import * as T from "three";
 import { gsap } from "gsap";
 export type Playback = ((u: number, on: boolean) => void) & { arrive: () => void };
@@ -28,17 +29,22 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 1.06;
-	const kit = await loadHeritage();
+	r.toneMappingExposure = .94;
+	const [kit,bake] = await Promise.all([loadHeritage(),loadRoyalBake()]);
+	const lighting=new VilakkuLighting(scene,4);
 	const reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
-	scene.environmentIntensity = .34;
+	scene.environmentIntensity = .50;
 	kit.DoorBrass.material.envMap = reflectedLight;
 	kit.Lamp.material.envMap = reflectedLight;
 	kit.DoorBrass.material.envMapIntensity = .9;
 	kit.Lamp.material.envMapIntensity = .65;
-	kit.Lamp.material.color.setHex(0xffd398);
-	const architecture = temple(scene, clock, kit);
+	kit.Lamp.material.color.setHex(0xd5b78a);
+	kit.Lamp.material.metalness=.83;
+	kit.Lamp.material.roughness=.39;
+	kit.DoorBrass.material.metalness=.8;
+	kit.DoorBrass.material.roughness=.42;
+	const architecture = temple(scene, clock, kit, bake);
 	const dais = new T.Group();
 	scene.add(dais);
 	const pavilionLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -61,7 +67,8 @@ export async function stage(
 			: [object.material]) {
 			if ("envMap" in material) {
 				material.envMap = reflectedLight;
-				material.envMapIntensity = 0.7;
+				material.envMapIntensity = 0.65;
+				if (material instanceof T.MeshStandardMaterial && !material.lightMap) applyRoyalBake(material,bake,"bounce");
 			}
 		}
 	});
@@ -75,6 +82,7 @@ export async function stage(
 		lamp.position.set(side * 4.18, 0, 2.15);
 		lamp.castShadow = lamp.receiveShadow = true;
 		pavilion.scene.add(column, lamp);
+		lighting.add(side*4.18,-.07,-8.03,6.0,.34,1);
 	}
 	dais.add(pavilion.scene);
 	await report(34);
@@ -92,14 +100,14 @@ export async function stage(
 		return pivot;
 	});
 	const brass = new T.MeshStandardMaterial({
-		color: 0xffab42,
-		metalness: 0.57,
-		roughness: 0.29,
+		color: 0xbd9559,
+		metalness: .83,
+		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xf4e2cf, 0x423c37, 1.02));
+	scene.add(new T.HemisphereLight(0xc8d2e5, 0x574638, .80));
 	const lamp = new T.Group(),
-		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
+		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(
 		new T.Mesh(
 			new T.LatheGeometry(
@@ -143,7 +151,7 @@ export async function stage(
 		new T.SpriteMaterial({
 			map: new T.CanvasTexture(c),
 			blending: T.AdditiveBlending,
-			opacity: 0.34,
+			opacity: 0.10,
 			depthWrite: false,
 		}),
 	);
@@ -160,7 +168,7 @@ export async function stage(
 	scene.add(petals);
 	petals.frustumCulled = false;
 	await report(55);
-	const innerCourt = await courtyard(scene, clock, glow, kit);
+	const innerCourt = await courtyard(scene, clock, glow, kit,lighting,bake);
 	const photoRaycaster = new T.Raycaster();
 	const pointer = new T.Vector2();
 	const photoRect = (object: T.Object3D) => {
@@ -209,17 +217,17 @@ export async function stage(
 	await report(62);
 	const world = atmosphere(scene, glow, reflectedLight, clock);
 	const toss = shower(scene);
-	const royal = regalia(scene, glow, clock, kit);
-	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
+	const royal = regalia(scene, glow, clock, kit,lighting,bake);
+	const lantern = new T.PointLight(0xffc18a, 9, 15, 2);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
 	// Architectural wash placed above the red carpet, grazing the stone
 	// facade so relief and cornice depth remain visible at blue hour.
-	const facadeWash = new T.SpotLight(0xffe4c2, 1450, 48, .55, .85, 2);
+	const facadeWash = new T.SpotLight(0xffe4c2, 1160, 48, .55, .85, 2);
 	facadeWash.position.set(-9, 19, 48);
 	facadeWash.target.position.set(0, 14, 27);
 	scene.add(facadeWash, facadeWash.target);
-	const fill = new T.DirectionalLight(0xffdeb8, 1.24);
+	const fill = new T.DirectionalLight(0xd9e3f5, 1.05);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);
@@ -390,6 +398,7 @@ export async function stage(
 		// while the foreground doorway masks it.
 		dais.visible = u > 0.33;
 		royal(u, t);
+		lighting.update(cam.position,u,t);
 		toss(cam.position.z, ceremonyTime, reduced.matches || preparing);
 		innerCourt(u, cam.position.z);
 		lantern.intensity =
@@ -397,13 +406,13 @@ export async function stage(
 			(1 - T.MathUtils.smoothstep(u, 0.045, 0.1)) *
 			(0.22 + 0.78 * arrival);
 		fill.intensity =
-			(1.95 - 0.62 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
+			(1.55 - 0.50 * T.MathUtils.smoothstep(u, 0.17, 0.34)) *
 			(0.62 + 0.38 * arrival);
 		world(t, u, lit);
 		const baseExposure =
-			1.08 +
-			0.09 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
-			0.06 * T.MathUtils.smoothstep(u, 0.45, 0.55);
+			1.05 +
+			0.06 * T.MathUtils.smoothstep(u, 0.24, 0.31) -
+			0.025 * T.MathUtils.smoothstep(u, 0.45, 0.55);
 		r.toneMappingExposure = baseExposure * (0.8 + 0.2 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =

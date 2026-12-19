@@ -149,3 +149,35 @@ test("one wick billboard per lamp keeps each wick attached to its oil bowl", () 
   expected.forEach((e,i)=>{mesh.getMatrixAt(i,m);p.setFromMatrixPosition(m);assert.ok(p.distanceTo(e)<1e-6);});
   assert.ok(mesh.material.forceSinglePass);
 });
+import { VilakkuLighting } from "./vilakku.ts";
+test("vilakku pool has an invariant light count, real inverse-square decay and independent flicker",()=>{
+  const scene=new THREE.Scene();const rig=new VilakkuLighting(scene,4);
+  for(let i=0;i<32;i++)rig.add(i%2?2:-2,-.14,20+i,2.6,.1,.8);
+  assert.equal(scene.children.length,4);
+  rig.update(new THREE.Vector3(0,1,25),.2,1);
+  assert.equal(rig.slots.filter(s=>s.light.intensity>0).length,4);
+  assert.ok(rig.slots.every(s=>s.light.decay===2 && !s.light.castShadow && s.light.visible));
+  const intensities=rig.slots.map(s=>s.light.intensity);
+  assert.ok(new Set(intensities).size>1);
+  rig.update(new THREE.Vector3(0,1,25),.2,1.1);
+  assert.notDeepEqual(rig.slots.map(s=>s.light.intensity),intensities);
+  for(let i=0;i<20;i++)rig.update(new THREE.Vector3(0,1,-15),.9,1.2+i*.1);
+  assert.ok(rig.slots.every(s=>s.light.intensity<.01));
+  assert.equal(scene.children.length,4);
+});
+test("Cycles receivers, lit pillar UV atlas and fresh rose mesh are deliverable",async()=>{
+  const pngs=[["floor-lamp-irradiance",384,1536],["floor-indirect",384,1536],["floor-contact-ao",384,1536],["pillar-lamp-irradiance",512,512]];
+  for(const [name,w,h] of pngs){
+    const f=readFileSync(new URL(`./assets/royal-lighting/${name}.png`,import.meta.url));
+    assert.equal(f.toString("hex",0,8),"89504e470d0a1a0a");
+    assert.equal(f.readUInt32BE(16),w);assert.equal(f.readUInt32BE(20),h);
+  }
+  for(const name of ["pillar-lit","rose"]){
+    const f=readFileSync(new URL(`./assets/royal-lighting/${name}.meshopt.glb`,import.meta.url));
+    const len=f.readUInt32LE(12),j=JSON.parse(f.toString("utf8",20,20+len)),bin=f.subarray(28+len);
+    await MeshoptDecoder.ready;
+    for(const view of j.bufferViews){const c=view.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
+    if(name==="pillar-lit"){assert.equal(j.materials[0].occlusionTexture.texCoord,1);assert.ok(j.meshes[0].primitives[0].attributes.TEXCOORD_1!==undefined);}
+    else assert.ok(j.meshes[0].primitives[0].attributes.COLOR_0!==undefined);
+  }
+});

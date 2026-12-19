@@ -77,9 +77,9 @@ export function eveningProbe(renderer: T.WebGLRenderer) {
 			const i = (y * w + x) * 4;
 			data.set(
 				[
-					0.08 + 0.3 * sky + 0.65 * horizon + highlight + wall,
-					0.045 + 0.34 * sky + 0.29 * horizon + highlight * 0.66 + wall * 0.54,
-					0.026 + 0.45 * sky + 0.12 * horizon + highlight * 0.3 + wall * 0.18,
+					0.08 + 0.26 * sky + 0.40 * horizon + highlight + wall,
+					0.065 + 0.36 * sky + 0.27 * horizon + highlight * 0.66 + wall * 0.54,
+					0.07 + 0.48 * sky + 0.17 * horizon + highlight * 0.3 + wall * 0.18,
 					1,
 				],
 				i,

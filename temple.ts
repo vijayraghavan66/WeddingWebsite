@@ -2,10 +2,11 @@ import type { HeritageKit } from "./heritage";
 import reliefPositions from "./assets/visual-master/tower-reliefs.json";
 import { granite } from "./finish";
 import { flameBatch } from "./fire";
+import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
-export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit) {
-	scene.fog = new T.FogExp2(0x49383a, 0.0048);
+export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
+	scene.fog = new T.FogExp2(0x514b51, 0.0042);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -56,9 +57,9 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 	}
 	const crowns: { mesh: T.Group; z: number }[] = [];
 	const stone = 0x9b8978,
-		red = 0x8e4837,
-		gold = 0xbb905d,
-		cream = 0xffd598,
+		red = 0x766056,
+		gold = 0x9a7c56,
+		cream = 0xd3c3ad,
 		blue = 0x55483c;
 	function addFire(x: number, y: number, z: number, sx: number, sy: number, sz: number) {
 		const c = Math.cos(angle), s = Math.sin(angle);
@@ -142,7 +143,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			for (let j = 0; j < 22; j++)
 				put(box, red, side * (8 + j), 1.58, 28, 0.47, 3.14, 1.04);
 			put(box, stone, side * 18.5, 3.25, 28, 22, 0.36, 1.45);
-			put(box, 0x8c3f28, side * 16, 4.25, 22, 17, 0.5, 5);
+			put(box, 0x745a43, side * 16, 4.25, 22, 17, 0.5, 5);
 			for (let j = 0; j < 8; j++) {
 				const x = side * (8.7 + j * 2.09);
 				for (const z of [20, 23.8]) {
@@ -244,8 +245,8 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 		for (let j = -14; j < 15; j++) {
 			if (Math.abs(i) < 5 && Math.abs(j) < 7) continue;
 			put(
-				box,
-				[0x926959, 0x976d5b, 0x8e6657][Math.abs(i * 19 + j * 7) % 3],
+				floorbox,
+				[0x877967, 0x897d70, 0x7b7062][Math.abs(i * 19 + j * 7) % 3],
 				2 * i,
 				0.015,
 				2 * j,
@@ -307,6 +308,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 		return mat;
 	}
 	const stonePBR=tiled(kit.GalleryStone.material,.48), floorPBR=tiled(kit.Paving.material,.36);
+	applyRoyalBake(stonePBR,bake,"bounce");applyRoyalBake(floorPBR,bake,"floor");
 	for (const [geo, instances] of batches) {
 		const zones = new Map<string, typeof instances>();
 		for (const entry of instances) {

@@ -1,5 +1,6 @@
 import { floweringGeometry, type HeritageKit } from "./heritage";
 import { flameBatch } from "./fire";
+import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import memoryOne from "./assets/photos/sample-story-01.webp?url";
@@ -10,6 +11,8 @@ export async function courtyard(
 	clock: { value: number },
 	glow: T.Sprite,
 	kit: HeritageKit,
+	lighting: VilakkuLighting,
+	bake: RoyalBake,
 ) {
 	const group = new T.Group();
 	scene.add(group);
@@ -128,7 +131,7 @@ export async function courtyard(
 	sun.shadow.needsUpdate = true;
 	scene.add(sun);
 	
-	const wood = 0x512314, gold = 0xbd792d;
+	const wood = 0x493223, gold = 0x9d7540;
 	const portraits = await Promise.all(
 		[memoryOne, memoryTwo, memoryThree].map((url) =>
 			new T.TextureLoader().loadAsync(url),
@@ -148,9 +151,8 @@ export async function courtyard(
 		end: number;
 	}[] = [];
 	const pillar = kit.Pillar.geometry, lamp = kit.Lamp.geometry, lotus = kit.Lotus.geometry, lotusLeaf = kit.LotusLeaf.geometry;
-	const bloom = floweringGeometry(kit);
+	const bloom = floweringGeometry(kit), rose=kit.Rose.geometry;
 	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
-	const pathLights: { light: T.PointLight; phase: number }[] = [];
 	const bead = new T.SphereGeometry(1, 6, 4),
 		box = new T.BoxGeometry(),
 		oilSurface = new T.CircleGeometry(1, 32),
@@ -187,13 +189,7 @@ export async function courtyard(
 			if (z > 10) {
 				add(box, 0x69564d, side * 2.8, -1.22, z, 1.05, 0.36, 1.05);
 			}
-			const contact = glow.clone();
-			contact.material = glow.material.clone();
-			contact.material.blending = T.NormalBlending;
-			contact.material.color.set(0x000000);
-			contact.scale.set(1.9, 0.45, 1);
-			contact.position.set(x, -1.46, z + 0.23);
-			group.add(contact);
+
 			add(pillar, 0xffffff, x, -1.5, z, 1, 1, 1, 0, side === 1 ? Math.PI : 0);
 			const lampX = side * 2.17;
 			add(lamp, 0xffffff, lampX, -1.5, z);
@@ -206,26 +202,22 @@ export async function courtyard(
 				add(wick, 0x21150e, wickX, -0.365, wickZ, 1, 1, 1);
 				firePositions.push({ position: new T.Vector3(wickX, -0.34, wickZ), scale: new T.Vector3(0.82, 0.86, 0.82) });
 			}
-			const lampGlow = glow.clone();
-			lampGlow.material = glow.material.clone();
-			lampGlow.material.color.set(0xff922f);
-			lampGlow.material.opacity = 0.14;
-			lampGlow.scale.set(0.34, 0.34, 1);
-			lampGlow.position.set(lampX, -0.1, z + 0.05);
-			group.add(lampGlow);
+			lighting.add(lampX,-.21,z,5.8,.25,1);
+
 			for (let i = 0; i < 79; i++) {
 				const u = i / 78,
 					a = i * 2.4 + side * z,
 					r = 0.062 + 0.012 * Math.sin(i * 19);
+				const accent=i%26===5 || i%26===6;
 				add(
-					bloom,
-					i % 26 < 5 ? 0xf9921d : i % 26 === 6 ? 0x962133 : 0xfff4d6,
+					accent?rose:bloom,
+					accent?0xffffff:0xfff4df,
 					side * u * 2.8,
 					2.54 - 0.59 * 4 * u * (1 - u) + 0.033 * Math.sin(a),
 					z + 0.315 + 0.044 * Math.cos(a),
-					r,
-					r,
-					r,
+					r*(accent?1.25:1),
+					r*(accent?1.25:1),
+					r*(accent?1.25:1),
 					0.57 * Math.sin(a),
 					0.72 * Math.cos(a),
 					a,
@@ -236,7 +228,7 @@ export async function courtyard(
 					const a = i * 2.4 + j;
 					add(
 						bloom,
-						i % 15 < 3 ? 0xbf2334 : 0xfff1d4,
+						i % 15 < 3 ? 0x8b2639 : 0xfff1d4,
 						side * (2.12 + j * 0.124 + 0.018 * Math.cos(a)),
 						2.5 - i * 0.049,
 						z + 0.32 + 0.017 * Math.sin(a),
@@ -256,14 +248,6 @@ export async function courtyard(
 			add(lotus, 0xffffff, x, -1.60, z, .24, .20, .24, 0, j * 1.92);
 
 		}
-	}
-	// Sparse, low point lights create separate warm pools across the procession path.
-	for (const side of [-1, 1]) for (const [i, z] of [19, 11, 3, -5].entries()) {
-		// Inverse-square warm spill from the paired oil lamps at the runner's edge.
-		const light = new T.PointLight(0xffad62, 22, 8.5, 2);
-		light.position.set(side * 2.17, -0.14, z);
-		group.add(light);
-		pathLights.push({ light, phase: i * 1.7 + side });
 	}
 	const flames = flameBatch(clock, group, firePositions.length);
 	firePositions.forEach(({ position, scale }, i) => { flames.setAt(i, position, scale); });
@@ -384,7 +368,7 @@ export async function courtyard(
 	});
 
 	for (const [shape, items] of batches) {
-		const material = shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === lotusLeaf ? kit.LotusLeaf.material : shape === oilSurface
+		const material = shape === rose ? kit.Rose.material : shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === lotusLeaf ? kit.LotusLeaf.material : shape === oilSurface
 			? new T.MeshPhysicalMaterial({ color: 0x24160d, roughness: 0.2, metalness: 0.14, clearcoat: 0.5, side: T.DoubleSide })
 			: new T.MeshStandardMaterial({
 				vertexColors: shape === bloom,
@@ -396,6 +380,8 @@ export async function courtyard(
 				
 				side: T.DoubleSide,
 			});
+		if (shape===box) applyRoyalBake(material,bake,"floor");
+		else if (shape !== pillar && shape !== lamp && shape !== rose) applyRoyalBake(material,bake,"bounce");
 		const mesh = new T.InstancedMesh(
 			shape,
 			material,
@@ -435,9 +421,7 @@ export async function courtyard(
 				wake * 0.025 * Math.sin(clock.value * 2.6 + photo.phase);
 		}
 		sun.intensity = 1.35 * T.MathUtils.smoothstep(u, 0.24, 0.31);
-		pathLights.forEach(({ light, phase }) => {
-			light.intensity = 21.2 + 0.8 * Math.sin(clock.value * 8.2 + phase) + 0.42 * Math.sin(clock.value * 13.1 + phase);
-		});
+
 	}) as ((u: number, cameraZ: number) => void) & { photoTargets: T.Group[] };
 	playback.photoTargets = hangingPhotos.map((photo) => photo.object);
 	return playback;

@@ -68,3 +68,8 @@ gltfpack -i assets/visual-master/sculptural-kit.glb -o assets/visual-master/scul
 gltfpack -i assets/visual-master/botanical-kit.glb -o assets/visual-master/botanical-kit.meshopt.glb -c -kn -ke
 ```
 The scripts generate editable high-detail .blend masters and the actual Cycles reference PNGs. The browsable JPEGs are reference renders, not the runtime scene. The tower is an original Dravidian-inspired interpretation, not a full photogrammetric temple scan.
+
+## Royal lighting revision
+- Original Cycles proxy scene for full aisle and courtyard ground, static lamp irradiance/contact AO and diffuse bounce maps (384×1536); original Cycles lighting atlas of the licensed pillar (512×512 UE-compatible glTF AO UV1 plus separate irradiance texture). Uses the existing CC BY 4.0 pillar/lamp source, original proxy stone and runner, no new third-party assets. Meshopt pillar replacement retains original 5,200-triangle scan derivative.
+- Fresh rose petals: original Blender-authored layered mesh with vertex color, separate dense editable master; 3,600 runtime triangles. Meshopt compressed. No commercial models or paid services.
+- Actual Cycles gallery and rose reference JPEGs, master Blender files, and scripts in `assets/royal-lighting` and `blender`. See `docs/royal-lighting/README.md` for bake coverage and limitations.

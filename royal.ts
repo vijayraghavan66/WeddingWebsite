@@ -2,14 +2,15 @@ import { floweringGeometry, type HeritageKit } from "./heritage";
 import * as T from "three";
 import { grain } from "./finish";
 import { flameBatch } from "./fire";
+import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
 
 // The procession and the dais share the same gilded, scalloped profile.
-export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }, kit: HeritageKit) {
-	const gold = 0xffc267,
-		oxide = 0x8d431e,
-		wine = 0x7d1024,
-		ivory = 0xffedbe;
-	const bloom = floweringGeometry(kit);
+export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }, kit: HeritageKit, lighting: VilakkuLighting, bake: RoyalBake) {
+	const gold = 0xb99050,
+		oxide = 0x69472d,
+		wine = 0x64172a,
+		ivory = 0xf4e7cf;
+	const bloom = floweringGeometry(kit), rose=kit.Rose.geometry;
 	const trimBead = new T.IcosahedronGeometry(1, 0);
 	const sphere = new T.SphereGeometry(1, 8, 5),
 		box = new T.BoxGeometry(),
@@ -55,20 +56,19 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 	const oilSurface = new T.CircleGeometry(1, 32);
 	const metal = new T.MeshStandardMaterial({
 		color: gold,
-		metalness: 0.4,
-		roughness: 0.31,
+		metalness: 0.86,
+		roughness: 0.41,
 		bumpMap: grain,
 		bumpScale: 0.003,
 	});
-	const velvet = new T.MeshStandardMaterial({
+	const velvet = new T.MeshPhysicalMaterial({
 		color: wine,
 		side: T.DoubleSide,
-		roughness: 0.7,
+		roughness: 0.63, sheen: .75, sheenColor: new T.Color(0x984056), sheenRoughness: .56,
 		bumpMap: grain,
 		bumpScale: 0.008,
 	});
 	const groups = [new T.Group(), new T.Group()];
-	const aisleLights: { light: T.PointLight; phase: number }[] = [];
 	scene.add(...groups);
 	function build(root: T.Group, zone: number) {
 		const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
@@ -108,22 +108,13 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 			if (!batches.has(shape)) batches.set(shape, []);
 			batches.get(shape)?.push([obj.matrix.clone(), c]);
 		}
-		function flower(x: number, y: number, z: number, r: number) {
-			for (let i = 0; i < 10; i++) {
-				const a = (i * Math.PI) / 5;
-				part(
-					sphere,
-					i % 2 ? gold : 0xe29a44,
-					x + r * 0.58 * Math.cos(a),
-					y + r * 0.58 * Math.sin(a),
-					z,
-					r * 0.46,
-					r * 0.18,
-					0.022,
-					a,
-				);
+		function flower(x:number,y:number,z:number,r:number) {
+			// A real layered rose head, interspersed with small jasmine buds.
+			part(rose,0xffffff,x,y,z,r,r,r,Math.sin(x*11+y)*.44,Math.PI/2);
+			for(let i=0;i<3;i++){
+				const a=i*2.094+x*2;
+				part(bloom,ivory,x+Math.cos(a)*r*.93,y+Math.sin(a)*r*.93,z+.035,r*.31,r*.31,r*.31,a);
 			}
-			part(sphere, 0xab2637, x, y, z + 0.025, r * 0.27);
 		}
 		function carvedRosette(x: number, y: number, z: number, r: number) {
 			// Layered repoussé petals, chased veins, beadwork and a deep central boss.
@@ -203,19 +194,14 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 				trim.lineTo(x - 24, 13);
 				trim.lineTo(x + 24, 13);
 				trim.closePath();
-				const fascia = new T.Mesh(
-					new T.ExtrudeGeometry(trim, { depth: 0.18, bevelEnabled: false }),
-					new T.MeshStandardMaterial({
-						color: 0x491223,
-						side: T.DoubleSide,
-						bumpMap: grain,
-						bumpScale: 0.015,
-					}),
-				);
+				const timber=kit.DoorWood.material.clone();
+				timber.side=T.DoubleSide;timber.roughness=.69;
+				const fascia = new T.Mesh(new T.ExtrudeGeometry(trim,{depth:.22,bevelEnabled:true,bevelSize:.035,bevelThickness:.028,bevelSegments:2}),timber);
+				fascia.receiveShadow=true;
 				fascia.position.z = z - 0.22;
 				root.add(fascia);
 				for (const side of [-1, 1]) {
-					for (let i = 0; i < 8; i++) {
+					for (let i = 0; i < 5; i++) {
 						const cx = side * (0.28 + i * 0.48),
 							yy = 7.65 - 0.28 * i;
 						flower(cx, yy, z + 0.12, 0.155);
@@ -306,12 +292,9 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 					scale: new T.Vector3(0.7 * wickScale, 0.86 * wickScale, 0.7 * wickScale),
 				});
 			}
-			const g = halo.clone();
-			g.position.set(x, y + 0.2, z + 0.04);
-			g.material = halo.material.clone();
-			g.material.opacity = 0.1;
-			g.scale.set(0.26, 0.3, 1);
-			root.add(g);
+			// All five wicks share a single physical light candidate. Nearby
+			// candidates compete for the invariant four-light pool.
+			lighting.add(x,y+.25,z+(zone===0?8:0),5.5,0,zone===0?.34:.53);
 		}
 		function umbrella(x: number, y: number, z: number, k: number) {
 			part(shaft, gold, x, y - (y + 1.3) / 2, z, 0.04, y + 1.3, 0.04);
@@ -374,8 +357,8 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 					);
 				}
 				cloth.computeVertexNormals();
-				const silk = new T.MeshStandardMaterial({
-					color: 0x63091d,
+				const silk = new T.MeshPhysicalMaterial({
+					color: 0x68182d, sheen: .75, sheenColor: new T.Color(0x9e4e61), sheenRoughness: .52,
 					roughness: 0.62,
 					bumpMap: grain,
 					bumpScale: 0.007,
@@ -388,7 +371,7 @@ export function regalia(scene: T.Scene, halo: T.Sprite, clock: { value: number }
 float x=vBumpMapUv.x;
 float thread=step(.984,cos(120.*x)*cos(210.*vBumpMapUv.y));
 float jacquard=step(x,.014)+step(abs(x-.027),.003)+step(abs(x-.05),.007)*step(.0,cos(vBumpMapUv.y*195.));
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thread,0.,1.));`,
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.22,.075),clamp(jacquard+.64*thread,0.,1.));`,
 					);
 				};
 				root.add(new T.Mesh(cloth, silk));
@@ -433,12 +416,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 						position: new T.Vector3(s * 1.65, -1.17, z),
 						scale: new T.Vector3(0.68, 0.82, 0.68),
 					});
-					if (i % 16 === 8) {
-						const source = new T.PointLight(0xffa04a, 10, 6.8, 2);
-						source.position.set(s * 1.65, -1.12, z);
-						root.add(source);
-						aisleLights.push({ light: source, phase: i * 0.7 + s });
-					}
+					if (i % 4 === 0) lighting.add(s*1.65,-1.055,z+8,.65,0,.34);
 				}
 				for (const u of [1.22, 1.32, 1.44])
 					part(box, gold, s * u, -1.277, 41.5, 0.032, 0.014, 47);
@@ -449,7 +427,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.95,.51,.124),clamp(jacquard+.64*thre
 				map: grain,
 				bumpMap: grain,
 				bumpScale: 0.009,
-				color: 0xac1530,
+				color: 0x8d2135,
 				roughness: 0.92,
 			});
 			rug.onBeforeCompile = (shader) => {
@@ -464,34 +442,16 @@ vec2 uv=vMapUv-vec2(1.5,0.);
 vec2 tile=fract(uv*vec2(2.,1.3)+.5)-.5;
 float arabesque=length(tile)+.065*cos(8.*atan(tile.y,tile.x));
 float edging=smoothstep(1.03,1.07,abs(uv.x));
-diffuseColor.rgb+=vec3(.39,.163,.038)*(.18+.82*edging)*(1.-smoothstep(.009,.026,abs(arabesque-.31)));
-diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-.265))); `,
+diffuseColor.rgb+=vec3(.095,.052,.018)*(.15+.85*edging)*(1.-smoothstep(.009,.026,abs(arabesque-.31)));
+diffuseColor.rgb*=.85+.12*texture2D(map,vMapUv*3.).r; `,
 				);
 			};
+			applyRoyalBake(rug,bake,"floor");
 			const carpet = new T.Mesh(runner, rug);
+			carpet.receiveShadow=true;
 			carpet.position.set(0, -1.285, 41.5);
 			root.add(carpet);
-			const pools = new T.InstancedMesh(
-				new T.PlaneGeometry(0.94, 0.94).rotateX(-Math.PI / 2),
-				new T.MeshBasicMaterial({
-					map: halo.material.map,
-					transparent: true,
-					opacity: 0.64,
-					blending: T.AdditiveBlending,
-					depthWrite: false,
-				}),
-				160,
-			);
-			for (let i = 0; i < 160; i++)
-				pools.setMatrixAt(
-					i,
-					new T.Matrix4().makeTranslation(
-						(i % 2 ? 1 : -1) * 1.65,
-						-1.269,
-						21 + Math.floor(i / 2) * 0.53,
-					),
-				);
-			root.add(pools);
+
 		} else if (zone === 1) {
 			part(box, 0x452920, 0, 4.63, 30, 15, 0.99, 0.16);
 			for (const y of [4.11, 4.22, 5.06, 5.15])
@@ -533,22 +493,35 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 					carvedRosette(s * 3.46, 1, z + 0.1, 0.41);
 				}
 			}
-			part(box, wine, 0, -1.25, 19, 3, 0.025, 10);
+			const innerRunner=new T.Mesh(new T.PlaneGeometry(3,10).rotateX(-Math.PI/2),new T.MeshStandardMaterial({color:0x72192d,roughness:.88,bumpMap:grain,bumpScale:.007}));
+			innerRunner.position.set(0,-1.235,19);innerRunner.receiveShadow=true;
+			applyRoyalBake(innerRunner.material,bake,"floor");root.add(innerRunner);
 			for (const s of [-1, 1])
 				for (const x of [1.35, 1.42])
 					part(box, gold, s * x, -1.22, 19, 0.035, 0.02, 10);
 		}
 		for (const [geo, items] of batches) {
-			const mat = geo === oilSurface
+			const mat = geo === rose ? kit.Rose.material : geo === oilSurface
 				? new T.MeshPhysicalMaterial({ color: 0x26170e, side: T.DoubleSide, roughness: 0.22, metalness: 0.15, clearcoat: 0.45 })
 				: new T.MeshStandardMaterial({
 						side: T.DoubleSide,
 						vertexColors: geo === bloom,
-						roughness: geo === shade ? 0.72 : 0.39,
-						metalness: geo === shade ? 0.04 : 0.26,
+						roughness: geo === shade ? 0.72 : 0.45,
+						metalness: geo === shade || geo === bloom ? 0 : .76,
 						bumpMap: grain,
 						bumpScale: 0.004,
 					});
+			if (geo !== oilSurface && geo !== bloom && geo !== shade && geo !== rose) {
+				mat.onBeforeCompile=(shader)=>{
+					shader.fragmentShader=shader.fragmentShader.replace("#include <metalnessmap_fragment>",`#include <metalnessmap_fragment>
+					float warmMetal=smoothstep(.018,.10,diffuseColor.g-diffuseColor.b)*smoothstep(.035,.18,diffuseColor.g);
+					metalnessFactor*=warmMetal;`);
+					shader.fragmentShader=shader.fragmentShader.replace("#include <roughnessmap_fragment>",`#include <roughnessmap_fragment>
+					roughnessFactor=clamp(roughnessFactor+.17*(1.-smoothstep(.04,.15,diffuseColor.g)),.35,.85);`);
+				};
+				mat.customProgramCacheKey=()=>"antique-metal-class";
+			}
+			if(geo!==rose)applyRoyalBake(mat,bake,"bounce");
 			// Separate arch and aisle batches so objects behind the guest leave the frustum.
 			const bands = new Map<number, typeof items>();
 			for (const item of items) {
@@ -575,18 +548,7 @@ diffuseColor.rgb*=.82+1.6*exp(-6.*length(vec2(abs(uv.x)-1.65,mod(uv.y+.265,.53)-
 	groups.forEach(build);
 	groups[0].position.z = 8;
 	return (u: number, t: number) => {
-		for (const { light, phase } of aisleLights)
-			light.intensity = 9.3 + 0.82 * Math.sin(t * 8.4 + phase) + 0.4 * Math.sin(t * 13.1 + phase * 1.8);
-		for (const [i, g] of groups.entries()) {
-			if (!g.visible) continue;
-			for (const child of g.children)
-				if (child instanceof T.Sprite)
-					child.scale.setScalar(
-						1.03 +
-							0.13 * Math.sin(t * 6 + child.position.x * 5 + i) +
-							0.07 * Math.cos(t * 13 + child.position.z),
-					);
-		}
+
 		groups[0].visible = u < 0.34;
 		groups[1].visible = u < 0.53;
 	};

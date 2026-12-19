@@ -10,10 +10,10 @@ export function atmosphere(
 	clock: { value: number },
 ) {
 	const bronze = new T.MeshStandardMaterial({
-		color: 0xd79b47,
+		color: 0xb38b51,
 		envMap: reflectedLight,
-		envMapIntensity: 1.15,
-		metalness: 0.46,
+		envMapIntensity: .8,
+		metalness: 0.8,
 		roughness: 0.32,
 		bumpMap: grain,
 		bumpScale: 0.004,
@@ -39,23 +39,12 @@ export function atmosphere(
 		scene.add(group);
 		bells.push(group);
 	}
-	const lights = [
-		[-2.1, 1.4, 29],
-		[2.1, 1.4, 29],
-		[0, 1.65, 18],
-		[0, 1.4, -7],
-		[0, 1.3, 2],
-	].map(([x, y, z]) => {
-		const light = new T.PointLight(0xffa148, 4.6, 5.2, 1.8);
-		light.position.set(x, y, z);
-		scene.add(light);
-		return light;
-	});
 	const drapes: T.Mesh<T.PlaneGeometry, T.MeshStandardMaterial>[] = [];
 	for (const side of [-1, 1]) {
 		for (const z of [-5, -8]) {
 			const fabric = new T.PlaneGeometry(1, 1, 36, 32);
-			const silk = new T.MeshStandardMaterial({
+			const silk = new T.MeshPhysicalMaterial({
+				sheen:.65,sheenColor:new T.Color(0x98445b),sheenRoughness:.55,
 				color: 0x88112b,
 				side: T.DoubleSide,
 				roughness: 0.48,
@@ -105,7 +94,7 @@ export function atmosphere(
 			size: 0.055,
 			map: glow.material.map,
 			transparent: true,
-			opacity: 0.85,
+			opacity: 0.30,
 			depthWrite: false,
 			blending: T.AdditiveBlending,
 		}),
@@ -133,12 +122,13 @@ export function atmosphere(
 		new T.Points(
 			halos,
 			new T.PointsMaterial({
-			size: 0.24,
+			size: 0.13,
 				map: glow.material.map,
 				transparent: true,
 				blending: T.AdditiveBlending,
 				depthWrite: false,
-				color: 0xff8c3b,
+				color: 0xffb06a,
+				opacity: .23,
 			}),
 		),
 	);
@@ -182,9 +172,7 @@ export function atmosphere(
 			g.visible = progress > 0.24;
 			g.rotation.z = 0.085 * Math.sin(t * 1.9 + i);
 		});
-		lights.forEach((l, i) => {
-			l.intensity = (i === 3 ? 6.2 : 3.6) * (1 + 0.045 * Math.sin(t * 7 + i));
-		});
+
 		const updateCloth = t === 0 || t - lastCloth >= 1 / 30;
 		if (updateCloth) lastCloth = t;
 		for (const panel of drapes) {

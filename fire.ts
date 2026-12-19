@@ -50,8 +50,8 @@ void main(){
   float hot=(1.-smoothstep(.22,.83,d))*smoothstep(.055,.19,h)*(1.-smoothstep(.58,.96,h));
   float blue=(1.-smoothstep(.07,.22,h))*(1.-smoothstep(.62,1.,d));
   float hollow=exp(-pow((x-center)*12.,2.))*(1.-smoothstep(.07,.30,h));
-  vec3 color=mix(vec3(1.,.125,.012),vec3(1.,.70,.16),hot);
-  color=mix(color,vec3(1.,.95,.76),hot*hot);
+  vec3 color=mix(vec3(1.,.30,.045),vec3(1.,.78,.29),hot);
+  color=mix(color,vec3(1.,.97,.86),hot*hot);
   color=mix(color,vec3(.16,.29,.72),blue*.64);
   mask*=1.-hollow*.70;
   // A very restrained halo, not an opaque orange billboard.
