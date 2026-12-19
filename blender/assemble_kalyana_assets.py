@@ -71,17 +71,14 @@ def gild(m, tint=(1.0, .74, .34), rough_scale=.35):
         mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = rough_scale
         nt.links.new(r[0].from_socket, mul.inputs[0]); nt.links.new(mul.outputs[0], p.inputs['Roughness'])
 
-# 2. Throne: Poly Haven painted wooden sofa (carved frame, scanned) re-gilded.
-sofa = load('painted_wooden_sofa', 5826)
-for m in sofa.data.materials: gild(m)
-y0, ts = .55, .80
-throne = place(sofa, (0, y0+.05, .44+.36), scale=1.22, rz=0)
-throne.name = 'Gilded simhasana | Poly Haven painted_wooden_sofa (CC0)'
-bpy.ops.object.select_all(action='DESELECT')
-for nm, loc, dim in [('Crimson silk seat cushion', (0, y0-.02, .44+.36+.50), (2.3, .72, .12)), ('Crimson silk back cushion', (0, y0+.36, .44+.36+.86), (2.1, .12, .62))]:
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc); c = bpy.context.object; c.name = nm; c.dimensions = dim
-    bpy.ops.object.transform_apply(scale=True); b = c.modifiers.new('round', 'BEVEL'); b.width = .05; b.segments = 4
-    c.data.materials.append(None); c['cushion'] = True
+# 2. Throne: original South Indian simhasana (blender/simhasana.py; high-res master baked to runtime mesh).
+y0 = .55
+before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(OUT/'simhasana.glb'))
+for o in [o for o in bpy.data.objects if o not in before]:
+    if o.type == 'MESH':
+        mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+        o.location = (o.location.x, o.location.y+y0+.15, o.location.z+.44); o.name = 'Simhasana | ' + o.name
+    else: bpy.data.objects.remove(o, do_unlink=True)
 # 3. Swap silk shading to scanned jacquard / crepe satin fabrics (keep the authored drape geometry).
 def fabric(src_name, name, tint):
     src = load(src_name, 10); m = src.data.materials[0].copy(); m.name = name
@@ -97,7 +94,6 @@ def fabric(src_name, name, tint):
 crimson = fabric('floral_jacquard', 'Kanchipuram jacquard silk | Poly Haven floral_jacquard', (.75, .035, .045))
 maroon = fabric('quatrefoil_jacquard_fabric', 'Maroon zari brocade | Poly Haven quatrefoil_jacquard', (.42, .02, .035))
 for o in bpy.data.objects:
-    if o.get('cushion'): o.data.materials[0] = crimson
     if o.type != 'MESH': continue
     for i, m in enumerate(o.data.materials):
         if m and m.name == 'Kanchipuram crimson silk': o.data.materials[i] = crimson

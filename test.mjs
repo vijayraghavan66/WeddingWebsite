@@ -233,7 +233,7 @@ test('runtime GLBs deliver KTX2 (ETC1S colour, UASTC normals) with Meshopt geome
 test('royal kalyana mandapam stage is the active, batched, meshopt-compressed model', async()=>{
  const src=readFileSync(new URL('./scene.ts',import.meta.url),'utf8');assert.ok(src.includes('royal-kalyana/mandapam-assembled.meshopt.glb'));
  const b=readFileSync(new URL('./assets/royal-kalyana/mandapam-assembled.meshopt.glb',import.meta.url)),l=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+l)),bin=b.subarray(28+l);
- assert.ok(b.length<3_500_000);assert.ok(j.meshes.flatMap(m=>m.primitives).length<=24);
+ assert.ok(b.length<3_000_000);assert.ok(j.meshes.flatMap(m=>m.primitives).length<=20);
  await MeshoptDecoder.ready;
  for(const v of j.bufferViews){const c=v.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
 });

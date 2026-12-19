@@ -6,6 +6,8 @@ import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import courtyardHdr from "./assets/env/evening_museum_courtyard_1k.hdr?url";
 import pavilionData from "./assets/royal-kalyana/mandapam-assembled.meshopt.glb?url";
 import { captureBlueprint } from "./loader";
 import { installLamps } from "./lamp-rig";
@@ -35,20 +37,23 @@ export async function stage(
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.18;
-	const [kit,bake] = await Promise.all([loadHeritage(ktx2),loadRoyalBake()]);
+	r.outputColorSpace = T.SRGBColorSpace;
+	const [kit,bake,hdr] = await Promise.all([loadHeritage(ktx2),loadRoyalBake(),
+		new HDRLoader().loadAsync(courtyardHdr).catch(()=>null)]);
 	const lighting=new VilakkuLighting(scene,4);
-	const reflectedLight = eveningProbe(r);
+	// Poly Haven evening_museum_courtyard (CC0) prefiltered once; procedural probe only if the HDR fails.
+	let reflectedLight:T.Texture;
+	if(hdr){hdr.mapping=T.EquirectangularReflectionMapping;const pm=new T.PMREMGenerator(r);reflectedLight=pm.fromEquirectangular(hdr).texture;pm.dispose();hdr.dispose();}
+	else reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
-	scene.environmentIntensity = 1.0;
-	kit.DoorBrass.material.envMap = reflectedLight;
-	kit.Lamp.material.envMap = reflectedLight;
-	kit.DoorBrass.material.envMapIntensity = .9;
-	kit.Lamp.material.envMapIntensity = 1.05;
-	kit.Lamp.material.color.setHex(0xc3a464);
-	kit.Lamp.material.metalness=.94;
-	kit.Lamp.material.roughness=.37;
-	kit.DoorBrass.material.metalness=.8;
-	kit.DoorBrass.material.roughness=.42;
+	scene.environmentIntensity = .85;
+	// Antique gold/brass: physically based metal; reflections come from scene.environment only.
+	kit.Lamp.material.color.setHex(0xd9b46a);
+	kit.Lamp.material.metalness=1;
+	kit.Lamp.material.roughness=.32;
+	kit.DoorBrass.material.color.setHex(0xc9a05a);
+	kit.DoorBrass.material.metalness=1;
+	kit.DoorBrass.material.roughness=.4;
 	const architecture = temple(scene, clock, kit, bake);
 	// Actual loaded geometry as a blueprint, captured once before material preparation.
 	cam.aspect = 0.68; cam.fov=63; cam.updateProjectionMatrix();
@@ -81,8 +86,6 @@ export async function stage(
 			? object.material
 			: [object.material]) {
 			if ("envMap" in material) {
-				material.envMap = reflectedLight;
-				material.envMapIntensity = 0.65;
 				if (material instanceof T.MeshStandardMaterial && !material.lightMap) applyRoyalBake(material,bake,"bounce");
 			}
 		}

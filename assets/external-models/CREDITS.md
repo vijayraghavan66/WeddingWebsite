@@ -14,3 +14,8 @@ Used in `assets/royal-kalyana/mandapam-assembled.meshopt.glb` via `blender/assem
 - brass_diya_lantern — Bhargav Kubal
 - floral_jacquard, quatrefoil_jacquard_fabric — colormass, Rico Cilliers (silk materials)
 Source: https://polyhaven.com (downloaded via the public API, 2k glTF).
+
+## Poly Haven, round 2 (CC0)
+- evening_museum_courtyard (1K HDR) — runtime PMREM environment and Blender world (`assets/env/`).
+- velour_velvet — throne cushions (`blender/simhasana.py`). twilight_sunset, crepe_satin, granite_wall downloaded to `work/polyhaven/` and not used yet.
+- The throne itself is original geometry (`blender/simhasana.py`); the sofa is no longer used.
