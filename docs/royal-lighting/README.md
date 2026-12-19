@@ -23,3 +23,22 @@ gltfpack -i assets/royal-lighting/rose.glb -o assets/royal-lighting/rose.meshopt
 The Blender master and actual Cycles gallery reference are provided. The reference does not depict all the browser's authored objects.
 
 Initial lighting iteration (before the final rose, teak and lighting gain revision): 20 rendered poses, no console errors, 64 prepared shader programs against 126 before; doorway p95 6.2 ms synchronous submission time, mean 4.14 ms, 134.73 mean GL draws and 1,632,630 triangles. The raw initial run is included. Actual device FPS and GPU timer data are not available on software SwiftShader.
+
+## Final royal art iteration
+
+Private deploy reported succeeded: https://thirunaal-cinematic-preview.zohocorp-7484.chatgpt.site (owner-only). The local production build, not the instrumented profiling build, was packaged for publication.
+
+| Metric | 73bc169f baseline | Final |
+| --- | ---: | ---: |
+| Doorway synchronous submission p95 (ms) | 6.7 | 7.6 |
+| Mean GL draw calls in doorway | 150.91 | 136.18 |
+| Mean triangles in doorway | 1,633,669 | 1,913,594 |
+| Prepared shader programs | 126 | 65 |
+| Doorway shader compile/link events | 0/0 | 0/0 |
+
+20 poses (11 doorway samples including reverse motion); stable 240x520 buffer; zero console errors. Final mean doorway submission 4.25 ms, max 7.6 ms. Final rose detail increases triangles and the p95 slightly regresses. These measurements are software Chromium SwiftShader synchronous submission times, not true GPU times or live scroll FPS. Readback completion takes seconds at some poses under software rasterization. Per-pose texture uploads also occur; none are claimed eliminated. No physical mobile or GTX GPU was available. 
+Production typecheck and bundle pass; automated tests 12/12; lint no errors (warnings remain). Both 390x844 and 320x568 fallback viewport smoke tests passed all reported checks. The final 14-pose browser contact sheet was inspected; warm lamp edges and richer surfaces are visible, but stylized geometry and simplified gallery shapes still fall short of photographic realism. Full-scene individual GI bake and physical-device frame pacing remain open acceptance items.
+
+- [Raw final pose timings](final-poses.json)
+- [Final browser screenshots](final-journey.jpg)
+- [Mobile fallback functional results](final-mobile-fallback.json)
