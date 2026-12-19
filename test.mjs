@@ -135,3 +135,17 @@ test("high-detail sculptural and botanical LODs contain valid compressed geometr
     }
   }
 });
+import { flameBatch } from "./fire.ts";
+test("one wick billboard per lamp keeps each wick attached to its oil bowl", () => {
+  const parent = new THREE.Group();
+  const batch = flameBatch({value: 0},parent,2);
+  const expected = [new THREE.Vector3(7,.2,-13),new THREE.Vector3(-4,.8,16)];
+  expected.forEach((p,i)=>batch.setAt(i,p,new THREE.Vector3(.9,1.1,.9)));
+  batch.update();
+  assert.equal(parent.children.length,1);
+  const mesh=parent.children[0];
+  assert.ok(mesh instanceof THREE.InstancedMesh);
+  const m=new THREE.Matrix4(),p=new THREE.Vector3();
+  expected.forEach((e,i)=>{mesh.getMatrixAt(i,m);p.setFromMatrixPosition(m);assert.ok(p.distanceTo(e)<1e-6);});
+  assert.ok(mesh.material.forceSinglePass);
+});

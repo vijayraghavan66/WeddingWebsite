@@ -1,0 +1,32 @@
+[
+  {
+    "viewport": [
+      390,
+      844
+    ],
+    "fallback": true,
+    "chapters": 8,
+    "translation": true,
+    "calendar": true,
+    "story": true,
+    "share_clicked": true,
+    "local_blessing": true,
+    "no_horizontal_overflow": true,
+    "errors": []
+  },
+  {
+    "viewport": [
+      320,
+      568
+    ],
+    "fallback": true,
+    "chapters": 8,
+    "translation": true,
+    "calendar": true,
+    "story": true,
+    "share_clicked": true,
+    "local_blessing": true,
+    "no_horizontal_overflow": true,
+    "errors": []
+  }
+]
