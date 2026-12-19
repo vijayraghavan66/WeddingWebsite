@@ -28,9 +28,11 @@ export async function stage(
 	r.shadowMap.autoUpdate = false;
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
-	r.toneMappingExposure = 1.12;
+	r.toneMappingExposure = 1.06;
 	const kit = await loadHeritage();
 	const reflectedLight = eveningProbe(r);
+	scene.environment = reflectedLight;
+	scene.environmentIntensity = .34;
 	kit.DoorBrass.material.envMap = reflectedLight;
 	kit.Lamp.material.envMap = reflectedLight;
 	kit.DoorBrass.material.envMapIntensity = .9;
@@ -95,7 +97,7 @@ export async function stage(
 		roughness: 0.29,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xffd1a0, 0x51413b, 1.32));
+	scene.add(new T.HemisphereLight(0xf4e2cf, 0x423c37, 1.02));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xff7820, 1.7, 3.6, 2);
 	lamp.add(
@@ -211,7 +213,13 @@ export async function stage(
 	const lantern = new T.PointLight(0xffba65, 34, 15, 1.6);
 	lantern.position.set(0, 3.5, 68);
 	scene.add(lantern);
-	const fill = new T.DirectionalLight(0xffd0a5, 1.18);
+	// Architectural wash placed above the red carpet, grazing the stone
+	// facade so relief and cornice depth remain visible at blue hour.
+	const facadeWash = new T.SpotLight(0xffe4c2, 1450, 48, .55, .85, 2);
+	facadeWash.position.set(-9, 19, 48);
+	facadeWash.target.position.set(0, 14, 27);
+	scene.add(facadeWash, facadeWash.target);
+	const fill = new T.DirectionalLight(0xffdeb8, 1.24);
 	fill.position.set(-29, 25, 48);
 	fill.target.position.set(0, 5, 33);
 	scene.add(fill.target);

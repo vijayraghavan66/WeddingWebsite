@@ -1,101 +1,92 @@
 import * as T from "three";
 
-// A small oil-wick flame, kept deliberately modest in scale. Two fine translucent
-// sheets give it volume without a glowing teardrop or oversized billboard.
+// A single upright, camera-facing wick flame per instance. The old cross
+// rotated the entire instanced batch, not each flame, displacing some wicks.
 const vertexShader = /* glsl */ `
 uniform float uFireTime;
 attribute float aFireSeed;
 varying vec2 vUv;
 varying float vPhase;
 void main() {
-  vUv = uv;
-  vPhase = aFireSeed;
-  vec3 p = position;
-  float tip = smoothstep(0.02, 0.96, uv.y);
-  p.x += sin(uFireTime * 4.3 + aFireSeed + uv.y * 5.8) * 0.009 * tip;
-  p.x += sin(uFireTime * 8.1 + aFireSeed * 1.7 + uv.y * 11.0) * 0.006 * tip;
+  vUv=uv;
+  vPhase=aFireSeed;
+  mat4 model=modelMatrix;
   #ifdef USE_INSTANCING
-    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0);
-  #else
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    model=modelMatrix*instanceMatrix;
   #endif
-}`;
+  vec3 origin=(model*vec4(0.,0.,0.,1.)).xyz;
+  vec3 up=normalize(model[1].xyz);
+  vec3 toward=normalize(cameraPosition-origin);
+  vec3 right=cross(up,toward);
+  right=length(right)>.001?normalize(right):normalize(model[0].xyz);
+  float t=uFireTime;
+  float bend=sin(t*3.2+aFireSeed)*.010+sin(t*6.7+aFireSeed*2.1)*.004;
+  float height=1.+.065*sin(t*5.2+aFireSeed)+.025*sin(t*13.1+aFireSeed);
+  vec3 world=origin+up*position.y*length(model[1].xyz)*height+
+    right*(position.x+bend*pow(uv.y,1.65))*length(model[0].xyz);
+  gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+}
+`;
 
 const fragmentShader = /* glsl */ `
 uniform float uFireTime;
 varying vec2 vUv;
 varying float vPhase;
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y);
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){
+  vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);
 }
-float noise21(vec2 p) {
-  vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
-  return mix(mix(hash21(i),hash21(i+vec2(1.,0.)),f.x),mix(hash21(i+vec2(0.,1.)),hash21(i+vec2(1.,1.)),f.x),f.y);
+void main(){
+  float t=uFireTime, y=vUv.y, x=(vUv.x-.5)*2.;
+  float turbulence=noise(vec2(y*4.-t*2.1,vPhase*1.7));
+  float center=pow(y,1.5)*(.14*sin(t*3.8+vPhase+y*6.)+.07*(turbulence-.5));
+  float height=.88+.045*sin(t*5.2+vPhase)+.025*(turbulence-.5);
+  float h=y/height;
+  // Rounded lower belly, narrow hot tip, and a dark-blue wick-root.
+  float radius=.38*pow(max(0.,sin(3.14159265*clamp(h,0.,1.))),.75)*(1.-.68*h);
+  float d=abs(x-center)/max(.008,radius);
+  float mask=(1.-smoothstep(.80,1.08,d))*smoothstep(0.,.045,h)*(1.-smoothstep(.94,1.01,h));
+  float hot=(1.-smoothstep(.22,.83,d))*smoothstep(.055,.19,h)*(1.-smoothstep(.58,.96,h));
+  float blue=(1.-smoothstep(.07,.22,h))*(1.-smoothstep(.62,1.,d));
+  float hollow=exp(-pow((x-center)*12.,2.))*(1.-smoothstep(.07,.30,h));
+  vec3 color=mix(vec3(1.,.125,.012),vec3(1.,.70,.16),hot);
+  color=mix(color,vec3(1.,.95,.76),hot*hot);
+  color=mix(color,vec3(.16,.29,.72),blue*.64);
+  mask*=1.-hollow*.70;
+  // A very restrained halo, not an opaque orange billboard.
+  float halo=exp(-d*d*1.8)*(1.-smoothstep(.45,1.,h))*smoothstep(0.,.10,h)*.065;
+  float alpha=clamp(mask*.94+halo,0.,1.);
+  if(alpha<.008)discard;
+  gl_FragColor=vec4(color,alpha);
 }
-float fbm(vec2 p) {
-  float s=0., w=.55;
-  for(int i=0;i<4;i++){s+=w*noise21(p);p=p*2.03+vec2(7.2,3.1);w*=.5;}
-  return s;
-}
-void main() {
-  float t=uFireTime+vPhase, y=vUv.y;
-  float flow=fbm(vec2((vUv.x-.5)*3.8,y*3.-uFireTime*1.8+vPhase));
-  float detail=fbm(vec2((vUv.x-.5)*10.,y*8.-uFireTime*3.6+vPhase));
-  float center=.5+.10*sin(t*3.2+y*5.5)+(flow-.5)*.16+(detail-.5)*.035;
-  float taper=pow(max(0.,1.-y),.58), base=smoothstep(0.,.13,y);
-  float width=(.145*taper*base+.002)*(.56+flow*.92+(detail-.5)*.44);
-  float side=abs(vUv.x-center), ragged=(flow-.5)*.065+(detail-.5)*.04;
-  float body=1.-smoothstep(width*.76+ragged,width*1.12+ragged,side);
-  float tip=.70+(flow-.5)*.24+.055*sin(t*7.+y*13.);
-  float alpha=body*smoothstep(0.,.055,y)*(1.-smoothstep(tip,tip+.2,y))*(.68+detail*.32);
-  if(alpha<.012) discard;
-  float edge=clamp(side/max(width,.001),0.,1.);
-  float core=exp(-edge*9.)*(1.-smoothstep(.10,.54,y));
-  vec3 c=mix(vec3(.30,.008,.001),vec3(.88,.055,.002),smoothstep(.02,.48,y+(flow-.5)*.1));
-  c=mix(c,vec3(1.,.25,.008),smoothstep(.12,.62,y+(detail-.5)*.1));
-  c=mix(c,vec3(1.,.66,.10),smoothstep(.18,.45,y)*(1.-smoothstep(.53,.9,y))*(1.-smoothstep(.72,.96,edge))*.62);
-  c=mix(c,vec3(1.,.9,.60),core*.78);
-  gl_FragColor=vec4(c*(1.04+detail*.30),alpha*.9);
-}`;
+`;
 
-const geometry = new T.PlaneGeometry(0.2, 0.23, 1, 16);
-geometry.translate(0, 0.115, 0);
+const geometry = new T.PlaneGeometry(.15,.23,1,12);
+geometry.translate(0,.115,0);
 const material = (clock: { value: number }) => new T.ShaderMaterial({
-  uniforms: { uFireTime: clock }, vertexShader, fragmentShader,
-  transparent: true, depthWrite: false, toneMapped: false,
-  side: T.DoubleSide,
+  uniforms:{uFireTime:clock}, vertexShader,fragmentShader,
+  transparent:true,depthWrite:false,toneMapped:false,side:T.DoubleSide,
+  forceSinglePass:true,
 });
-
-export function oilFlame(clock: { value: number }, phase = 0) {
-  const group = new T.Group();
-  const geo = geometry.clone();
-  geo.setAttribute("aFireSeed", new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(phase), 1));
-  const mat = material(clock);
-  const front = new T.Mesh(geo, mat), cross = new T.Mesh(geo, mat);
-  cross.rotation.y = Math.PI / 2;
-  front.renderOrder = cross.renderOrder = 2;
-  front.frustumCulled = cross.frustumCulled = false;
-  group.add(front, cross);
+export function oilFlame(clock: { value: number }, phase=0) {
+  const group=new T.Group(),geo=geometry.clone();
+  geo.setAttribute("aFireSeed",new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(phase),1));
+  const mesh=new T.Mesh(geo,material(clock));
+  mesh.renderOrder=2;mesh.frustumCulled=false;group.add(mesh);
   return group;
 }
-
-export function flameBatch(clock: { value: number }, parent: T.Object3D, count: number) {
-  const geo = geometry.clone();
-  const seeds = new Float32Array(count);
-  for (let i = 0; i < count; i++) seeds[i] = (i * 2.399963) % (Math.PI * 2);
-  geo.setAttribute("aFireSeed", new T.InstancedBufferAttribute(seeds, 1));
-  const front = new T.InstancedMesh(geo, material(clock), count);
-  const cross = new T.InstancedMesh(geo, material(clock), count);
-  cross.rotation.y = Math.PI / 2;
-  front.frustumCulled = cross.frustumCulled = false;
-  front.renderOrder = cross.renderOrder = 2;
-  parent.add(front, cross);
-  const dummy = new T.Object3D();
+export function flameBatch(clock: { value: number },parent:T.Object3D,count:number) {
+  const geo=geometry.clone(),seeds=new Float32Array(count);
+  for(let i=0;i<count;i++)seeds[i]=(i*2.399963)%(Math.PI*2);
+  geo.setAttribute("aFireSeed",new T.InstancedBufferAttribute(seeds,1));
+  const mesh=new T.InstancedMesh(geo,material(clock),count);
+  mesh.frustumCulled=false;mesh.renderOrder=2;parent.add(mesh);
+  const dummy=new T.Object3D();
   return {
-    setAt(i: number, position: T.Vector3, scale: T.Vector3) {
-      dummy.position.copy(position); dummy.scale.copy(scale); dummy.rotation.set(0, 0, 0);
-      dummy.updateMatrix(); front.setMatrixAt(i, dummy.matrix); cross.setMatrixAt(i, dummy.matrix);
+    setAt(i:number,position:T.Vector3,scale:T.Vector3){
+      dummy.position.copy(position);dummy.scale.copy(scale);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix);
     },
-    update() { front.instanceMatrix.needsUpdate = true; cross.instanceMatrix.needsUpdate = true; },
+    update(){mesh.instanceMatrix.needsUpdate=true;},
   };
 }

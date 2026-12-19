@@ -1,4 +1,5 @@
 import type { HeritageKit } from "./heritage";
+import reliefPositions from "./assets/visual-master/tower-reliefs.json";
 import { granite } from "./finish";
 import { flameBatch } from "./fire";
 import * as T from "three";
@@ -53,7 +54,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 		if (!batches.has(shape)) batches.set(shape, []);
 		batches.get(shape)?.push([m, color]);
 	}
-	const crowns: { mesh: T.Mesh; z: number }[] = [];
+	const crowns: { mesh: T.Group; z: number }[] = [];
 	const stone = 0x9b8978,
 		red = 0x8e4837,
 		gold = 0xbb905d,
@@ -92,16 +93,42 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 		// Avoid sky slivers through the base of the textured crown.
 		put(box, 0xb6a68b, 0, 6.75, 0, 15.6, .55, 6.55);
 		put(box, stone, 0, 7.10, 0, 15.1, .28, 6.25);
-		// Replace thousands of primitive reliefs with the textured CC0 tower
-		// crop. The original portal plinth and its opening remain unchanged.
-		const crown = kit.TowerCrown.clone();
+		// The hero tower uses the original detailed stone master; other gates
+		// use a dedicated 18k LOD. The sculptural normal bake is shared.
+		const hero = z === 27;
+		const root = new T.Group();
+		const crown = (hero ? kit.TowerCrown : kit.TowerFar).clone();
 		const size = crown.geometry.boundingBox!.getSize(new T.Vector3());
-		crown.position.set(x, 4.10 * scale + (scale - 1) * 1.35, z);
-		crown.rotation.y = a;
-		crown.scale.set(15.45 * scale / size.x, 20.25 * scale / size.y, 6.4 * scale / size.z);
+		root.position.set(x, 5.8 * scale + (scale - 1) * 1.35, z);
+		root.rotation.y = a;
+		root.scale.set(15.45 * scale / size.x, 20.25 * scale / size.y, 6.4 * scale / size.z);
 		crown.castShadow = crown.receiveShadow = true;
-		scene.add(crown);
-		crowns.push({ mesh: crown, z });
+		root.add(crown);
+		// Blender -Y is glTF +Z. Only the front-facing reliefs are mounted
+		// on the approach. Distant silhouettes retain central reliefs.
+		const placements = reliefPositions.filter(([px, , pz, side]) =>
+			hero ? side === -1 : side === -1 && Math.abs(px) < .5 && pz > 2);
+		// Concentrate the original high-detail mesh in prominent central niches.
+		// Other figures retain the same scanned normal/albedo on the lower LOD.
+		const detail = placements.filter(([px, , pz, , size]) => hero && Math.abs(px) < 1.0 && size > .7 && pz < 14);
+		const distant = placements.filter(p => !detail.includes(p));
+		for (const [sculpture, points, near] of [[kit.Sculpture, detail, true], [kit.SculptureFar, distant, false]] as const) {
+			if (!points.length) continue;
+			const sculptures = new T.InstancedMesh(sculpture.geometry, sculpture.material, points.length);
+			const matrix = new T.Matrix4(), position = new T.Vector3(), rotation = new T.Quaternion(), scaling = new T.Vector3(), vertical = new T.Vector3(0, 1, 0);
+			points.forEach(([px, py, pz, , size], i) => {
+				const variation = Math.sin(px * 9.7 + pz * 3.8);
+				rotation.setFromAxisAngle(vertical, variation * .13);
+				matrix.compose(position.set(px, pz, -py), rotation, scaling.set(size * (1 + variation * .08), size, size));
+				sculptures.setMatrixAt(i, matrix);
+				const stone = .77 + .18 * (variation * .5 + .5);
+				sculptures.setColorAt(i, new T.Color().setRGB(stone, stone * (.97 + .02 * variation), stone * .93));
+			});
+			sculptures.castShadow = near; sculptures.receiveShadow = true;
+			root.add(sculptures);
+		}
+		scene.add(root);
+		crowns.push({ mesh: root, z });
 	}
 	tower(0, 27, 0, 1);
 	tower(1.75, -32, -0.13, 0.87);
@@ -236,19 +263,11 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			for (const y of [0.6, 1, 3.85, 4.12])
 				put(cap, gold, x, y, z, 0.85, 0.12, 0.85);
 			put(box, red, x, 4.5, z, 1.5, 0.5, 1.5);
-			// Temple-hall pillar faces carry a compact yali, rosette halo and bead borders.
-			put(box, 0x4b3c35, x, 2.27, z + 0.34, 0.82, 2.35, 0.16);
-			put(halo, gold, x, 2.87, z + 0.47, 0.64, 0.72, 0.24);
-			put(statue, 0x9b7958, x, 2.31, z + 0.53, 0.25, 0.38, 0.2);
-			put(statue, 0xa88a65, x, 2.72, z + 0.55, 0.31, 0.25, 0.19);
-			put(statue, 0xb99569, x, 3.04, z + 0.58, 0.26, 0.25, 0.2);
-			put(tip, 0xc39a62, x, 3.31, z + 0.59, 0.2, 0.35, 0.2);
-			for (const side of [-1, 1]) {
-				put(statue, 0x816b57, x + side * 0.22, 2.36, z + 0.54, 0.14, 0.38, 0.17, side * 0.5);
-				put(statue, 0xd0aa6c, x + side * 0.11, 3.08, z + 0.73, 0.035, 0.045, 0.025);
-			}
-			for (let bead = -3; bead <= 3; bead++)
-				put(ball, 0xc09b67, x + bead * 0.1, 1.12, z + 0.41, 0.035, 0.04, 0.03);
+			// Scan-derived sculptural capital in a stone niche, replacing
+			// the former sphere-built approximation.
+			put(box, 0x6b5a49, x, 2.26, z + 0.34, 0.82, 1.65, 0.14);
+			put(kit.SculptureFar.geometry, 0xffffff, x, 1.57, z + 0.48, .79, 1.38, .78);
+
 		}
 		put(box, stone, side * 12, 4.91, -1, 2, 0.43, 24);
 		put(box, gold, side * 0.72, 0.94, -9, 1.35, 0.44, 1.2);
@@ -297,7 +316,7 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 			zones.get(key)?.push(entry);
 		}
 		for (const items of zones.values()) {
-			const mat = geo === floorbox ? floorPBR : geo === box ? stonePBR : granite();
+			const mat = geo === floorbox ? floorPBR : geo === box ? stonePBR : geo === kit.SculptureFar.geometry ? kit.SculptureFar.material : granite();
 
 			const mesh = new T.InstancedMesh(geo, mat, items.length);
 			items.forEach(([m, c], i) => {

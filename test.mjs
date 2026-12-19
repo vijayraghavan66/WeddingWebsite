@@ -113,3 +113,25 @@ test("pavilion delivery excludes displaced scans and decodes meshopt geometry", 
 		if(c) MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,binary.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);
 	}
 });
+test("high-detail sculptural and botanical LODs contain valid compressed geometry and bakes", async () => {
+  await MeshoptDecoder.ready;
+  for (const [name, counts] of [["sculptural", [13513,13012,82886,17568]], ["botanical", [210,5040,341]]]) {
+    const file=readFileSync(new URL(`./assets/visual-master/${name}-kit.meshopt.glb`,import.meta.url));
+    const len=file.readUInt32LE(12);
+    const gltf=JSON.parse(file.toString("utf8",20,20+len));
+    const binary=file.subarray(28+len);
+    const meshes=gltf.meshes.map(m=>m.primitives.reduce((n,p)=>n+gltf.accessors[p.indices].count/3,0));
+    assert.deepEqual(meshes,counts);
+    for(const view of gltf.bufferViews) {
+      const c=view.extensions?.EXT_meshopt_compression;
+      if(c) MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,binary.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);
+    }
+    if(name==="sculptural"){
+      assert.ok(gltf.meshes[2].primitives[0].attributes.TEXCOORD_1 !== undefined);
+      assert.equal(gltf.materials[1].occlusionTexture.texCoord,1);
+      assert.ok(gltf.materials[0].normalTexture);
+    } else {
+      for(const mesh of gltf.meshes) assert.ok(mesh.primitives[0].attributes.COLOR_0 !== undefined);
+    }
+  }
+});

@@ -3,23 +3,47 @@ import { bakeHeritageGeometry } from "./heritage-geometry";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import kitUrl from "./assets/reconstruction/heritage-kit.meshopt.glb?url";
+import lightmapUrl from "./assets/visual-master/tower-indirect.png?url";
+import botanicalUrl from "./assets/visual-master/botanical-kit.meshopt.glb?url";
+import sculptureUrl from "./assets/visual-master/sculptural-kit.meshopt.glb?url";
 
-export type HeritagePart = "Pillar" | "Lamp" | "TowerCrown" | "DoorWood" | "DoorBrass" | "Jasmine" | "Lotus" | "GalleryStone" | "Paving";
-const parts: HeritagePart[] = ["Pillar", "Lamp", "TowerCrown", "DoorWood", "DoorBrass", "Jasmine", "Lotus", "GalleryStone", "Paving"];
+export type HeritagePart = "Pillar" | "Lamp" | "TowerCrown" | "DoorWood" | "DoorBrass" | "Jasmine" | "Lotus" | "GalleryStone" | "Paving" | "TowerFar" | "Sculpture" | "SculptureFar" | "LotusLeaf";
+const parts: HeritagePart[] = ["Pillar", "Lamp", "TowerCrown", "DoorWood", "DoorBrass", "Jasmine", "Lotus", "GalleryStone", "Paving", "TowerFar", "Sculpture", "SculptureFar", "LotusLeaf"];
 export type HeritageKit = Record<HeritagePart, T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>;
 
 // Decode once, before stage preparation. Bake glTF node transforms into reusable
 // geometry so instanced objects retain their normalized dimensions after quantization.
 export async function loadHeritage(): Promise<HeritageKit> {
-	const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(kitUrl);
+	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+	const [gltf, sculpture, botanical, indirect] = await Promise.all([loader.loadAsync(kitUrl), loader.loadAsync(sculptureUrl), loader.loadAsync(botanicalUrl), new T.TextureLoader().loadAsync(lightmapUrl)]);
+	indirect.colorSpace = T.SRGBColorSpace;
+	indirect.flipY = false;
 	gltf.scene.updateMatrixWorld(true);
+	sculpture.scene.updateMatrixWorld(true);
+	botanical.scene.updateMatrixWorld(true);
 	const entries = parts.map((name) => {
-		const root = gltf.scene.getObjectByName(name);
+		const root = botanical.scene.getObjectByName(name) ?? sculpture.scene.getObjectByName(name) ?? gltf.scene.getObjectByName(name);
 		let source: T.Mesh | undefined;
 		root?.traverse((o) => { if (o instanceof T.Mesh) source = o; });
 		if (!source || Array.isArray(source.material)) throw new Error("Missing heritage module: " + name);
 		const geometry = bakeHeritageGeometry(source.geometry, source.matrixWorld);
 		const material = source.material as T.MeshStandardMaterial;
+		if (name === "TowerCrown") {
+			material.aoMapIntensity = .78;
+			// Match the meshopt UV1 atlas transform used by the baked AO.
+			// Irradiance is from the actual Cycles indirect-only diffuse pass.
+			if (material.aoMap) {
+				indirect.channel = material.aoMap.channel;
+				indirect.offset.copy(material.aoMap.offset);
+				indirect.repeat.copy(material.aoMap.repeat);
+				indirect.rotation = material.aoMap.rotation;
+				indirect.wrapS = material.aoMap.wrapS;
+				indirect.wrapT = material.aoMap.wrapT;
+				material.lightMap = indirect;
+				material.lightMapIntensity = .65;
+			}
+		}
+		if (name === "Sculpture" || name === "SculptureFar") material.color.setRGB(.73, .64, .52);
 		const mesh = new T.Mesh(geometry, material);
 		mesh.name = name;
 		return [name, mesh] as const;

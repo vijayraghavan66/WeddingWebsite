@@ -41,3 +41,30 @@ Step 4 produces editable `entrance-workshop.blend` and real Cycles reference ren
 ## Optimized mandapam delivery
 `ceremony-pavilion.meshopt.glb`: 4,443,164 bytes versus 13,610,032-byte original. The nine remaining source scene root meshes preserve the prior pavilion's authored design and textures. Three displaced scan batches (previously detached at runtime) are removed before compression; their newly positioned heritage replacements are loaded through the kit.
 Reproduce: `python blender/prune_pavilion.py assets/ceremony-pavilion.glb /tmp/pruned-pavilion.glb`, then `gltfpack -i /tmp/pruned-pavilion.glb -o assets/ceremony-pavilion.meshopt.glb -c -kn -ke`. Original uncompressed GLB and Blender project remain untouched. Legacy texture-coordinate metadata is normalized to UV0 before packing.
+
+## Visual master reconstruction
+
+The previous crown and flowers are superseded in the interactive scene (the previous kit remains for doors, lamps, pillars and grounds).
+
+| Runtime asset | Triangles | Source |
+|---|---:|---|
+| TowerCrown | 82,886 | Original seven-tier carved stone tower; photographed CC0 granite maps |
+| TowerFar | 17,568 | Decimated tower master |
+| Sculpture | 13,513 | Defoe Shamin CC BY 4.0 Indian Temple Pillar capital, 359,061-face source, cropped and baked |
+| SculptureFar | 13,012 | Same baked capital, modest simplification only (not the intended 3k) |
+| Jasmine | 210 | Original tapered petal mesh |
+| Lotus | 5,040 | Original layered petal geometry with vertex pigmentation |
+| LotusLeaf | 341 | Original waxy leaf geometry |
+
+The sculptural kit is 3.2 MB, Meshopt-compressed. Sculptural albedo and tangent normal maps are 1024², plus tower AO on a separate 1024² UV atlas. The 1024² Cycles indirect-only diffuse bake is applied to the hero tower using the AO atlas transform. Other scenes use environmental illumination and real-time lighting, not full-scene baked GI. Botanical GLB is about 39 KB with vertex colors.
+
+Regenerate from the committed scan and material kit:
+```sh
+python blender/extract_visual_sources.py /tmp/heritage-source
+blender -b -t 4 --python blender/visual_masters.py -- /tmp/heritage-source
+blender -b -t 4 --python blender/bake_tower_indirect.py
+blender -b -t 4 --python blender/botanical_masters.py
+gltfpack -i assets/visual-master/sculptural-kit.glb -o assets/visual-master/sculptural-kit.meshopt.glb -c -kn -ke
+gltfpack -i assets/visual-master/botanical-kit.glb -o assets/visual-master/botanical-kit.meshopt.glb -c -kn -ke
+```
+The scripts generate editable high-detail .blend masters and the actual Cycles reference PNGs. The browsable JPEGs are reference renders, not the runtime scene. The tower is an original Dravidian-inspired interpretation, not a full photogrammetric temple scan.

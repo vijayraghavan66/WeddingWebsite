@@ -13,7 +13,7 @@ export async function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 384 : 512;
+	const res = innerWidth < 700 ? 512 : 768;
 	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
 		textureWidth: res,
 		textureHeight: res,
@@ -83,16 +83,25 @@ export async function courtyard(
  +slope(p,normalize(vec2(.53,-.84)),10.6,.0018,1.72);
  vec3 N=normalize(vec3(-g.x,1.,-g.y));
  vec3 V=normalize(cameraPosition-worldPoint);
- float f=.025+.975*pow(1.-clamp(dot(N,V),0.,1.),5.);
+ float NoV=clamp(dot(N,V),.02,1.);
+ float f=.02037+.97963*pow(1.-NoV,5.);
  vec2 uv=vUv.xy/vUv.w+g*vec2(.027,.020);
  uv=clamp(uv,texel*1.5,1.-texel*1.5);
  vec3 refl=texture2D(tDiffuse,uv).rgb*.60+
  (texture2D(tDiffuse,uv+texel*vec2(.65,.35)).rgb+texture2D(tDiffuse,uv-texel*vec2(.65,.35)).rgb)*.20;
- float depth=smoothstep(0.,1.2,min(7.5-abs(surfacePoint.x),12.5-abs(surfacePoint.y)));
- vec3 colour=mix(vec3(.073,.096,.066),vec3(.025,.055,.049),depth);
- // Absorption adds colour beneath the mirror reflection and changes with the viewing angle.
- float body=.24+.71*f;
- vec3 c=mix(colour,refl*vec3(.93,.96,.91),body);
+ float edge=min(7.5-abs(surfacePoint.x),12.5-abs(surfacePoint.y));
+ float depth=mix(.22,1.48,smoothstep(0.,1.65,edge));
+ // Snell refraction and Beer-Lambert attenuation through water.
+ float cosT=sqrt(max(.01,1.-(1.-NoV*NoV)/(1.333*1.333)));
+ vec3 absorption=exp(-vec3(.56,.18,.22)*depth/cosT);
+ vec2 floorUV=p*.92+g*.35;
+ float sediment=.87+.09*sin(floorUV.x*6.1)*sin(floorUV.y*7.4)+.035*sin(floorUV.x*22.+floorUV.y*17.);
+ vec3 bed=vec3(.095,.105,.068)*sediment;
+ float caustic=pow(max(0.,sin(p.x*8.1+p.y*3.9+time*.55)*sin(p.y*9.8-p.x*4.1-time*.43)),5.);
+ bed+=vec3(.025,.020,.008)*caustic*(1.-smoothstep(.3,1.2,depth));
+ vec3 scatter=vec3(.014,.046,.036);
+ vec3 transmitted=bed*absorption+scatter*(1.-absorption);
+ vec3 c=mix(transmitted,refl,f);
  vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
  float glint=pow(max(dot(N,H),0.),155.);
  c+=vec3(1.,.53,.18)*glint*.15;
@@ -138,7 +147,7 @@ export async function courtyard(
 		baseRoll: number;
 		end: number;
 	}[] = [];
-	const pillar = kit.Pillar.geometry, lamp = kit.Lamp.geometry, lotus = kit.Lotus.geometry;
+	const pillar = kit.Pillar.geometry, lamp = kit.Lamp.geometry, lotus = kit.Lotus.geometry, lotusLeaf = kit.LotusLeaf.geometry;
 	const bloom = floweringGeometry(kit);
 	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
 	const pathLights: { light: T.PointLight; phase: number }[] = [];
@@ -243,7 +252,7 @@ export async function courtyard(
 		for (let j = 0; j < 13; j++) {
 			const x = side * (1.1 + 0.75 * Math.abs(Math.sin(j * 13))),
 				z = 4 - j * 0.9;
-			add(bead, 0x254e36, x, -1.62, z, 0.35, 0.025, 0.28);
+			add(lotusLeaf, 0xffffff, x, -1.65, z, .34, .32, .30, 0, j * 2.3);
 			add(lotus, 0xffffff, x, -1.60, z, .24, .20, .24, 0, j * 1.92);
 
 		}
@@ -375,7 +384,7 @@ export async function courtyard(
 	});
 
 	for (const [shape, items] of batches) {
-		const material = shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === oilSurface
+		const material = shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === lotusLeaf ? kit.LotusLeaf.material : shape === oilSurface
 			? new T.MeshPhysicalMaterial({ color: 0x24160d, roughness: 0.2, metalness: 0.14, clearcoat: 0.5, side: T.DoubleSide })
 			: new T.MeshStandardMaterial({
 				vertexColors: shape === bloom,
