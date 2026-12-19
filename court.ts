@@ -17,8 +17,18 @@ export async function courtyard(
 ) {
 	const group = new T.Group();
 	scene.add(group);
-	const res = innerWidth < 700 ? 384 : 768;
-	const pond = new Reflector(new T.PlaneGeometry(15, 25), {
+	const res = innerWidth < 700 ? 256 : 512;
+	// A single reflection target spans two continuous lotus channels beside the bridge.
+	const waterGeometry=new T.BufferGeometry();
+	const waterPositions:number[]=[],waterIndices:number[]=[];
+	for(const [x0,x1] of [[-4.0,-2.1],[2.1,4.0]]){
+		const start=waterPositions.length/3;
+		waterPositions.push(x0,-12.5,0,x1,-12.5,0,x1,12.5,0,x0,12.5,0);
+		waterIndices.push(start,start+1,start+2,start,start+2,start+3);
+	}
+	waterGeometry.setAttribute('position',new T.Float32BufferAttribute(waterPositions,3));
+	waterGeometry.setIndex(waterIndices);waterGeometry.computeVertexNormals();
+	const pond = new Reflector(waterGeometry, {
 		textureWidth: res,
 		textureHeight: res,
 		multisample: 0,
@@ -27,7 +37,7 @@ export async function courtyard(
 	});
 	pond.name="RoyalLotusTank";
 	pond.rotation.x = -Math.PI / 2;
-	pond.position.y = -1.65;
+	pond.position.y = -1.31;
 	group.add(pond);
 	// The projected reflection is independent of the ripple shader.
 	const refresh = pond.onBeforeRender.bind(pond);
@@ -56,6 +66,7 @@ export async function courtyard(
 		view.copy(camera.matrixWorld);
 		projection.copy(camera.projectionMatrix);
 		sampled = clock.value;
+		const qa=(window as unknown as {qa?:{refl?:number}}).qa;if(qa)qa.refl=(qa.refl??0)+1;
 		refresh(renderer, world, camera, geo, mat, batch);
 	};
 	const water = pond.material as T.ShaderMaterial;
@@ -183,7 +194,9 @@ export async function courtyard(
 		batches.get(shape)?.push({ matrix: obj.matrix, color });
 	}
 	for (const side of [-1, 1]) {
-		add(box, 0x8d8270, side * 4.95, -1.50, 0, 5.9, 0.32, 25);
+		// Raised granite walk strips leave a sunken, visible lotus-water channel at each side.
+		add(box, 0x8d8270, side * 5.95, -1.50, 0, 3.7, 0.32, 25);
+		add(box, 0x9b8d78, side * 4.05, -1.48, 0, 0.14, 0.22, 25);
 		for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 			const x = side * 2.8;
 			if (z > 10) {
@@ -232,13 +245,18 @@ export async function courtyard(
 					);
 				}
 		}
+		// Keep practical flame pools along the lotus-channel banks after the portal lamps fall behind the camera.
+		for(let i=0;i<9;i++){
+			const z=11-i*2.75;
+			lampPlacements.push({position:new T.Vector3(side*4.12,-1.34,z),scale:.76,yaw:side*.2+z});
+		}
 		for (let j = 0; j < 10; j++) {
-			const x = side * (1.13 + .48 * Math.abs(Math.sin(j * 13+side))),
+			const x = side * (2.34 + 1.12 * Math.abs(Math.sin(j * 13+side))),
 				z = 4 - j * 1.19 + .45*Math.sin(j*7.7+side);
 			const r=.25+.09*Math.sin(j*5.7);
-			add(lotusLeaf, 0xffffff, x, -1.63, z, r, .45, r*.92, 0, j * 2.3);
-			if(j%3===0||j%7===2)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.59, z, .15+.035*Math.cos(j*4), .15, .16, 0, j * 1.92);
-			if(j%2===0)add(lotusLeaf,0xffffff,x+side*.52,-1.63,z+.35,r*.7,.4,r*.8,0,j*1.14);
+			add(lotusLeaf, 0xffffff, x, -1.28, z, r, .45, r*.92, 0, j * 2.3);
+			if(j%3===0||j%7===2)add(lotus, 0xffffff, x+.08*Math.sin(j), -1.25, z, .15+.035*Math.cos(j*4), .15, .16, 0, j * 1.92);
+			if(j%2===0)add(lotusLeaf,0xffffff,x+side*.52,-1.28,z+.35,r*.7,.4,r*.8,0,j*1.14);
 
 		}
 	}
@@ -246,11 +264,13 @@ export async function courtyard(
  // The reference hall has a polished stone floor and continuous shadowed
  // ceiling. The hall ends before the tank; never cover the reflecting water.
  const hallStone=kit.GalleryStone.material.clone();
- hallStone.color.setHex(0xc9bdab);hallStone.roughness=.78;
+ hallStone.color.setHex(0xd2c6b2);hallStone.roughness=.78;
+ hallStone.onBeforeCompile=(shader)=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\nfloat hallLum=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(hallLum)*vec3(1.05,.98,.88),.72);");};
+ hallStone.customProgramCacheKey=()=>"hall-granite";
  applyRoyalBake(hallStone,bake,"bounce");
  const hallFloor=kit.Paving.material.clone();
  hallFloor.onBeforeCompile=(shader)=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.245,.19),.20);");};
- hallFloor.color.setHex(0xffffff);hallFloor.roughness=.58;hallFloor.roughnessMap=null;
+ hallFloor.color.setHex(0xffffff);hallFloor.roughness=.34;hallFloor.roughnessMap=null;
  // Floor PBR and local lamp specular highlights reproduce natural polished granite.
  applyRoyalBake(hallFloor,bake,"floor");
  const tile=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallFloor,48);

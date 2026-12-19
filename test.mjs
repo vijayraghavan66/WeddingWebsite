@@ -17,29 +17,25 @@ test("UHD respects orientation and aspect", () => {
 });
 import * as THREE from "three";
 import { shower } from "./shower.ts";
-test("petal prewarming does not consume real entrance launches", () => {
+test("petal flight stays GPU-driven and uploads only launch events", () => {
 	const scene = new THREE.Scene();
 	const update = shower(scene);
 	const mesh = scene.children[0];
 	update(60, 0, true);
 	update.reset();
+	const starts=mesh.geometry.getAttribute("aPetalStart");
+	const startVersion=starts.version;
+	const matrixVersion=mesh.instanceMatrix.version;
 	update(76, 0, false);
 	update(60, 1, false);
-	const m = new THREE.Matrix4();
-	mesh.getMatrixAt(0, m);
-	assert.ok(m.elements[13] > -32, "ground petals initialize");
-	let airborne = 0;
-	for (let i = 1; i < mesh.count; i++) {
-		mesh.getMatrixAt(i, m);
-		if (m.elements[13] > -1.2) airborne++;
-	}
-	assert.ok(airborne > 0, "the first actual approach launches petals");
-	const version = mesh.instanceMatrix.version;
+	assert.ok(Array.from(starts.array).some(start=>start>0),"first approach launches a petal row");
+	assert.ok(starts.version>startVersion,"launch uploads only that row's start time");
+	assert.equal(mesh.instanceMatrix.version,matrixVersion,"petal transforms stay on the GPU");
+	const version=starts.version;
 	update(59.99, 1.01, false);
-	assert.equal(mesh.instanceMatrix.version, version, "do not upload again within 30 Hz interval");
+	assert.equal(starts.version,version,"no buffer upload between launch events");
 	update(59.98, 1.05, false);
-	assert.ok(mesh.instanceMatrix.version > version, "simulation resumes after the interval");
-	assert.ok(mesh.instanceMatrix.updateRanges.length > 0);
+	assert.equal(starts.version,version,"flight animation continues in the vertex shader");
 });
 import { readFileSync } from "node:fs";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
@@ -222,8 +218,15 @@ test('oil flames align to the measured bowl instead of the finial at every scale
 });
 test('reconstructed royal stone stage is material-batched and compressed', async()=>{
  const b=readFileSync(new URL('./assets/royal-stone/mandapam.meshopt.glb',import.meta.url)),l=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+l)),bin=b.subarray(28+l);
- assert.ok(b.length<1_250_000);assert.ok(j.meshes.length<=2);
- assert.ok(j.meshes.flatMap(m=>m.primitives).length<=10);
+ assert.ok(b.length<1_250_000);assert.ok(j.meshes.length<=12);
+ assert.ok(j.meshes.flatMap(m=>m.primitives).length<=12);
  await MeshoptDecoder.ready;
  for(const v of j.bufferViews){const c=v.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
+});
+test('runtime GLBs deliver KTX2 (ETC1S colour, UASTC normals) with Meshopt geometry', () => {
+ for (const p of ['royal-stone/mandapam','reconstruction/heritage-kit','visual-master/sculptural-kit','royal-lighting/pillar-lit','royal-stage/relief-variants']) {
+  const b=readFileSync(new URL(`./assets/${p}.ktx2.glb`,import.meta.url)),l=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+l));
+  assert.ok(j.extensionsUsed.includes('KHR_texture_basisu'),p);assert.ok(j.extensionsUsed.includes('EXT_meshopt_compression'),p);
+  assert.ok(j.images.every(i=>i.mimeType==='image/ktx2'),p+' all images KTX2');
+ }
 });

@@ -41,7 +41,7 @@ export function atmosphere(
 	for (const side of [-1, 1]) {
 		for (let i = 0; i < 2; i++) {
 			const ring = new T.Mesh(
-				new T.TorusGeometry(0.205, 0.041, 10, 36),
+				new T.TorusGeometry(0.11, 0.022, 10, 36),
 				bronze,
 			);
 			ring.position.set(side * 0.48, 1.2, 27.24);
@@ -51,7 +51,7 @@ export function atmosphere(
 				(o) => o.position.z === 27 && Math.sign(o.position.x) === side,
 			);
 			if (leaf) {
-				ring.position.set(-side * 1.82, 2.53, 0.27);
+				ring.position.set(-side * 1.82, 1.55, 0.27);
 				leaf.add(ring);
 			}
 		}

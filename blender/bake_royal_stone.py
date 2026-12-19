@@ -8,8 +8,16 @@ from mathutils import Vector
 ROOT=pathlib.Path(__file__).resolve().parents[1]; OUT=ROOT/'assets/royal-stone'; OUT.mkdir(exist_ok=True)
 bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 scene=bpy.context.scene
-scene.render.engine='CYCLES';scene.cycles.samples=16;scene.cycles.use_denoising=False
+scene.render.engine='CYCLES';scene.cycles.samples=48;scene.cycles.use_denoising=False
 scene.cycles.max_bounces=7;scene.cycles.diffuse_bounces=4;scene.cycles.glossy_bounces=3
+cyclesPreferences=bpy.context.preferences.addons['cycles'].preferences
+cyclesPreferences.compute_device_type='METAL';cyclesPreferences.get_devices()
+metalDevices=[device for device in cyclesPreferences.devices if device.type=='METAL']
+if metalDevices:
+ for device in cyclesPreferences.devices:device.use=device.type=='METAL'
+ scene.cycles.device='GPU';print('Vilakku GI bake device:',[(d.name,d.type,d.use) for d in cyclesPreferences.devices],flush=True)
+else:
+ scene.cycles.device='CPU';print('No Apple Metal device; using Blender CPU fallback',flush=True)
 scene.world.use_nodes=True;scene.world.node_tree.nodes['Background'].inputs['Color'].default_value=(.20,.29,.45,1)
 scene.world.node_tree.nodes['Background'].inputs['Strength'].default_value=.08
 def select(o):
@@ -28,33 +36,39 @@ def point(name,x,y,z,power,radius):
 def cylinder(name,x,y,z,r,depth,m):
     bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=r,depth=depth,location=world(x,y,z));o=bpy.context.object;o.name=name;o.data.materials.append(m);return o
 # Import ordinary GLB for the actual scanned assets. Reproducible from reconstruct.py.
-bpy.ops.import_scene.gltf(filepath=str(ROOT/'assets/reconstruction/heritage-kit.glb'))
+bpy.ops.import_scene.gltf(filepath=str(ROOT/'assets/reconstruction/heritage-kit.meshopt.glb'))
 bpy.context.view_layer.update()
 kit={}
 for o in list(bpy.context.scene.objects):
-    if o.type=='MESH':apply(o);kit[o.name]=o
+    if o.type=='MESH':
+        name=o.parent.name if o.parent else o.name
+        apply(o);kit[name]=o
 pillar=kit['Pillar'];lamp=kit['Lamp']
 for o in kit.values():o.hide_render=True;o.hide_set(True)
-def clone(src,x,y,z,angle=0):
-    o=src.copy();o.data=src.data;bpy.context.collection.objects.link(o);o.location=world(x,y,z);o.rotation_euler.z=-angle;o.hide_render=False;o.hide_set(False);return o
+def clone(src,x,y,z,angle=0,scale=1):
+    o=src.copy();o.data=src.data;bpy.context.collection.objects.link(o);o.location=world(x,y,z);o.rotation_euler.z=-angle;o.scale=(scale,scale,scale);o.hide_render=False;o.hide_set(False);return o
 # The runtime's only flame emitters are the scanned lamps with measured
 # bowl height .79 m. No ghost lights from the deleted ground diyas.
 for side in [-1,1]:
  for i in range(11):
     x=side*(2.02+.10*math.sin(i*2));z=31.5+i*3.55
     clone(lamp,x,-1.34,z,i*2.4)
-    point('Aisle oil bowl',x,-.45,z,5.5,.13)
+    point('Aisle oil bowl',x,-.45,z,17,.18)
  for z in [23,20,17,14,3,-1,-5,-8]:
     if z>10:clone(pillar,side*2.8,-1.04,z,math.pi if side==1 else 0)
     clone(lamp,side*2.17,-1.34,z)
-    point('Courtyard oil bowl',side*2.17,-.45,z,5.5,.13)
+    point('Courtyard oil bowl',side*2.17,-.45,z,17,.18)
+ for i in range(9):
+    z=11-i*2.75;scale=.76;x=side*4.12
+    clone(lamp,x,-1.34,z,i*2.4,scale)
+    point('Lotus channel vilakku',x,-1.34+.79*scale,z,17*scale,.18*scale)
  cube('Portal stone pier',side*4.8,1.65,27,5,6,5,stone)
  cube('Gallery wall',side*7.8,.5,7,1.0,4,42,stone)
  for z in [14,17,20,23]:
     cube('Hall capital',side*2.8,2.74,z,1.2,.22,.88,stone)
  cube('Side hall architrave',side*2.8,2.92,19,1.02,.39,13.1,stone)
  for x,y,z,scale in [(side*3.45,-.91,-8.03,1.12),(side*4.06,-1.35,-9.18,.85)]:
-    point('Mandapam oil bowl',x,y+.89*scale,z,6.0*scale,.13)
+    point('Mandapam oil bowl',x,y+.89*scale,z,20.0*scale,.20*scale)
 cube('Hall roof',0,3.35,19,6.92,.28,12,stone)
 cube('Portal architrave',0,4.7,27,15,1.25,6,stone)
 # Receiver is the same world-space horizontal plane sampled by carpet / paving shaders.
@@ -81,7 +95,7 @@ def bake(obj,name,w,h,kind='DIFFUSE',direct=True,indirect=True,scale=1,uv_index=
     encoded.filepath_raw=str(OUT/(name+'.png'));encoded.file_format='PNG';encoded.save();encoded.pack()
     nodes.remove(node);return encoded
 # Static direct and multi-bounce indirect separated for audit and control.
-bake(floor,'floor-lamp-irradiance',384,1536,scale=2)
-bake(floor,'floor-indirect',384,1536,direct=False,indirect=True,scale=.4)
+bake(floor,'floor-lamp-irradiance',384,1536,scale=3)
+bake(floor,'floor-indirect',384,1536,direct=False,indirect=True,scale=.8)
 scene.cycles.samples=12;bake(floor,'floor-contact-ao',384,1536,kind='AO',scale=1)
 print('Completed updated Cycles floor irradiance, indirect and contact AO atlases',flush=True)

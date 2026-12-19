@@ -5,7 +5,7 @@ import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
-	scene.fog = new T.FogExp2(0xc7b7a2, 0.0025);
+	scene.fog = new T.FogExp2(0x5a3c3a, 0.0042);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -17,9 +17,9 @@ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.07)+.05*noise(p*8.13);}
 void main(){vec3 d=normalize(v);float s=length(d-normalize(vec3(-.43,.18,-1.)));float h=smoothstep(-.05,.65,d.y);
-vec3 c=mix(vec3(.83,.69,.53),vec3(.30,.46,.65),h);
-vec2 p=d.xz/max(.16,d.y+.24)*2.4;float cloud=smoothstep(.44,.75,fbm(p));cloud*=smoothstep(-.03,.12,d.y);
-c=mix(c,mix(vec3(.96,.80,.59),vec3(.89,.88,.81),h),cloud*.74);
+vec3 c=mix(vec3(.98,.50,.20),mix(vec3(.42,.18,.22),vec3(.035,.04,.11),smoothstep(.12,.7,d.y)),smoothstep(-.04,.22,d.y));
+vec2 p=d.xz/max(.16,d.y+.24)*2.4;float cloud=smoothstep(.52,.80,fbm(p))*.55;cloud*=smoothstep(-.03,.12,d.y);
+c=mix(c,mix(vec3(.85,.42,.24),vec3(.16,.10,.18),h),cloud*.7);
 c+=vec3(1.,.55,.20)*(.032/(s+.045)+.50*(1.-smoothstep(.022,.034,s)));
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
@@ -267,11 +267,15 @@ gl_FragColor=vec4(c,1.);
 				vec3 n=abs(mat3(instanceMatrix)*normal);
 				vec2 tiledUv=(n.y>max(n.x,n.z)?pos.xz:(n.x>n.z?pos.zy:pos.xy))*${scale.toFixed(3)};
 				vMapUv=tiledUv;vNormalMapUv=tiledUv;vRoughnessMapUv=tiledUv;`);
+			shader.fragmentShader = shader.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+				float graniteLum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
+				diffuseColor.rgb=mix(diffuseColor.rgb,vec3(graniteLum)*vec3(1.05,.98,.88),.72);`);
 		};
 		mat.customProgramCacheKey = () => "heritage-tile-" + scale;
 		return mat;
 	}
-	const stonePBR=tiled(kit.GalleryStone.material,.65), floorPBR=tiled(kit.Paving.material,.52);
+	const stonePBR=tiled(kit.GalleryStone.material,1.7), floorPBR=tiled(kit.Paving.material,.9);
+ stonePBR.color.setHex(0xd8c8b0);
  stonePBR.normalScale.multiplyScalar(.60);floorPBR.normalScale.multiplyScalar(.60);
 	applyRoyalBake(stonePBR,bake,"bounce");applyRoyalBake(floorPBR,bake,"floor");
 	for (const [geo, instances] of batches) {

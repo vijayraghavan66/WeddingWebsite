@@ -5,6 +5,7 @@ import { shower } from "./shower";
 import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import pavilionData from "./assets/royal-stone/mandapam.meshopt.glb?url";
 import { captureBlueprint } from "./loader";
 import { installLamps } from "./lamp-rig";
@@ -26,6 +27,7 @@ export async function stage(
 	const r = new T.WebGLRenderer({ canvas, antialias: true }),
 		scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(53.13, 1, 0.1, 360);
+	const ktx2=new KTX2Loader().detectSupport(r); // Default path: Vite emits one hashed module-relative transcoder (works under GitHub Pages subpaths).
 	const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 	const clock = { value: 0 };
 	r.shadowMap.enabled = true;
@@ -33,7 +35,7 @@ export async function stage(
 	r.shadowMap.type = T.PCFShadowMap;
 	r.toneMapping = T.ACESFilmicToneMapping;
 	r.toneMappingExposure = 1.18;
-	const [kit,bake] = await Promise.all([loadHeritage(),loadRoyalBake()]);
+	const [kit,bake] = await Promise.all([loadHeritage(ktx2),loadRoyalBake()]);
 	const lighting=new VilakkuLighting(scene,4);
 	const reflectedLight = eveningProbe(r);
 	scene.environment = reflectedLight;
@@ -60,7 +62,7 @@ export async function stage(
 	await report(25);
 	const dais = new T.Group();
 	scene.add(dais);
-	const pavilionLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+	const pavilionLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
 	let modelProgress = 25;
 	const pavilion = await pavilionLoader.loadAsync(pavilionData, (event) => {
 		if (!event.total) return;
@@ -95,11 +97,17 @@ export async function stage(
  }
  dais.add(pavilion.scene);
 	weddingFlowers(pavilion.scene,kit,clock,lighting);
-	const stageWash = new T.SpotLight(0xffe2bb, 155, 19, .69, .82, 2);
-	stageWash.position.set(-2,4.8,-3.4); stageWash.target.position.set(0,1.15,-10.0);
+	const stageWash = new T.SpotLight(0xffdfbd, 255, 28, .92, .68, 2);
+	stageWash.position.set(0,6.0,-5.8); stageWash.target.position.set(0,1.65,-10.0);
 	scene.add(stageWash,stageWash.target);
-	const stageBounce = new T.DirectionalLight(0xffdfb8,.45);
-	stageBounce.position.set(4,5,-2);scene.add(stageBounce);
+	const stageBounce = new T.DirectionalLight(0xffd5a8,.66);
+	stageBounce.position.set(-1,7,-4);stageBounce.target.position.set(0,1.4,-10);
+	scene.add(stageBounce,stageBounce.target);
+	// Broad, no-shadow practical bounce lifts the sculpted throne from the canopy shade.
+	for(const side of [-1,1]){
+		const bounce=new T.PointLight(0xffc286,12,10,2);
+		bounce.position.set(side*2.7,2.8,-8.6);scene.add(bounce);
+	}
 	await report(50);
 	const doors = [-1, 1].map((side) => {
 		const pivot = new T.Group();
@@ -121,7 +129,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xe3e7e7, 0xbca98e, 1.65));
+	scene.add(new T.HemisphereLight(0x8a7fa8, 0x6b4a2e, 0.75));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(
@@ -306,7 +314,10 @@ export async function stage(
 	const travel = { u: 0 };
 	let target = 0;
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
-	let adaptiveScale = 1;
+	// Start high-DPR phones near a practical 60 fps pixel budget instead of spending
+	// the first several seconds dropping frames while the adaptive scaler catches up.
+	const adaptiveScaleCap = devicePixelRatio >= 2.5 ? 0.58 : devicePixelRatio >= 1.5 ? 0.62 : 1;
+	let adaptiveScale = adaptiveScaleCap;
 	let sampleTime = 0;
 	let pendingScale: number | undefined;
 	let pendingResize = false;
@@ -381,7 +392,7 @@ export async function stage(
 			await report(75);
 			const initialU = travel.u;
 			const initialTarget = target;
-			const checkpoints=[0.18, 0.22, 0.245, 0.26, 0.275, 0.29, 0.32, 0.335, 0.35, 0.40, 0.44, 0.55, 0.78, 0.92];
+			const checkpoints=[0.18, 0.22, 0.245, 0.26, 0.275, 0.29, 0.32, 0.327, 0.335, 0.34, 0.35, 0.40, 0.409, 0.426, 0.44, 0.449, 0.55, 0.78, 0.92, 0.925, 0.966];
 			for (const [i,checkpoint] of checkpoints.entries()) {
 				travel.u = target = checkpoint;
 				draw(false, true);
@@ -389,6 +400,16 @@ export async function stage(
 				draw();
 				await report(76+Math.floor((i+1)/checkpoints.length*17));
 			}
+			// Reflector passes render into a linear, un-tonemapped target, which yields distinct
+			// program variants. Compile every object (including currently hidden chapters) for it.
+			const hidden: T.Object3D[] = [];
+			scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+			const reflectionTargets: T.WebGLRenderTarget[] = [];
+			scene.traverse((o) => { const t = (o as unknown as { getRenderTarget?: () => T.WebGLRenderTarget }).getRenderTarget?.(); if (t) reflectionTargets.push(t); });
+			for (const target of reflectionTargets) { r.setRenderTarget(target); await r.compileAsync(scene, cam); }
+			r.setRenderTarget(null);
+			await r.compileAsync(scene, cam);
+			for (const o of hidden) o.visible = false;
 			// Leave the planar projection on the first clear view of the tank.
 			travel.u=target=.335;draw();
 			travel.u = initialU;
@@ -402,6 +423,26 @@ export async function stage(
 		document.body.classList.add("scene-ready");
 		await report(95);
 	}
+	// Profiling only (?profile): GPU frame time via EXT_disjoint_timer_query_webgl2, reported to window.qa.
+	if (new URLSearchParams(location.search).has("profile")) (window as unknown as {__r:unknown,__s:unknown}).__r = r, (window as unknown as {__s:unknown}).__s = scene;
+	const gpuTimer = new URLSearchParams(location.search).has("profile") ? (() => {
+		const gl = r.getContext() as WebGL2RenderingContext;
+		const ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+		const qa = ((window as unknown as { qa?: Record<string, unknown> }).qa ??= {});
+		if (!ext) { qa.gpuTimer = "unavailable: EXT_disjoint_timer_query_webgl2 not exposed"; return undefined; }
+		qa.gpuTimer = "EXT_disjoint_timer_query_webgl2";
+		const pending: WebGLQuery[] = [];
+		return (render: () => void) => {
+			while (pending.length && gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
+				const q = pending.shift()!;
+				if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) qa.lastGpu = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6;
+				gl.deleteQuery(q);
+			}
+			if (pending.length > 4) { render(); return; }
+			const q = gl.createQuery()!;
+			gl.beginQuery(ext.TIME_ELAPSED_EXT, q); render(); gl.endQuery(ext.TIME_ELAPSED_EXT); pending.push(q);
+		};
+	})() : undefined;
 	function draw(warm = false, updateOnly = false) {
 		const t = clock.value,
 			u = travel.u;
@@ -485,7 +526,8 @@ export async function stage(
 			r.render(scene, cam);
 			for (const o of reflectors) o.visible = true;
 			for (const o of hidden) o.visible = false;
-		} else r.render(scene, cam);
+		} else if (gpuTimer) gpuTimer(() => r.render(scene, cam));
+		else r.render(scene, cam);
 	}
 	function frame(ms: number) {
 		if (document.querySelector("dialog[open]")) {
@@ -515,10 +557,10 @@ export async function stage(
 			if (sampleTime >= 1600) {
 				const averageFrame = sampleTime / sampleFrames;
 				const nextScale =
-					averageFrame > 24
-						? Math.max(0.68, adaptiveScale - 0.18)
-						: averageFrame < 18
-							? Math.min(1, adaptiveScale + 0.18)
+					averageFrame > 20
+						? Math.max(0.52, adaptiveScale - 0.12)
+						: averageFrame < 14
+							? Math.min(adaptiveScaleCap, adaptiveScale + 0.08)
 							: adaptiveScale;
 				if (nextScale !== adaptiveScale) {
 					pendingScale = nextScale;
@@ -530,7 +572,10 @@ export async function stage(
 			sampleTime = 0;
 			sampleFrames = 0;
 		}
-		if (!critical(travel.u) && !critical(target) && Math.abs(delta) < 0.000025 && (pendingScale !== undefined || pendingResize)) {
+		const safePath = !critical(travel.u) && !critical(target);
+		const canRescale = safePath && pendingScale !== undefined;
+		const canResize = safePath && Math.abs(delta) < 0.000025 && pendingResize;
+		if (canRescale || canResize) {
 			if (pendingScale !== undefined) adaptiveScale = pendingScale;
 			pendingScale = undefined;
 			pendingResize = false;

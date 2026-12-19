@@ -7,7 +7,7 @@ import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting
 /** A stone-first processional court. Decorations attach to architecture;
  * there is deliberately no freestanding curtain, umbrella, or gold arch. */
 export function regalia(scene: T.Scene, _halo: T.Sprite, clock: { value: number }, kit: HeritageKit, lighting: VilakkuLighting, bake: RoyalBake) {
- const court=new T.Group(), gate=new T.Group();scene.add(court,gate);
+ const court=new T.Group(), gate=new T.Group(), processionLamps=new T.Group();scene.add(court,gate,processionLamps);
  const dummy=new T.Object3D();
  const paving=kit.Paving.material.clone();
  paving.color.setHex(0xc7bba6);paving.roughness=.57;
@@ -33,7 +33,7 @@ export function regalia(scene: T.Scene, _halo: T.Sprite, clock: { value: number 
  // dynamic emitters compete for the existing constant four-light pool.
  const positions: T.Vector3[]=[];
  for(const s of [-1,1])for(let i=0;i<11;i++)positions.push(new T.Vector3(s*(2.02+.10*Math.sin(i*2)), -1.34, 31.5+i*3.55));
- installLamps(court,kit,clock,positions.map((position,i)=>({position,yaw:i*2.4})),lighting,0,.34);
+ installLamps(processionLamps,kit,clock,positions.map((position,i)=>({position,yaw:i*2.4})),lighting,0,1);
  // Subtle real garlands on the existing stone doorway lintel only. The
  // sculptural silhouette and monumental teak doors remain unobstructed.
  const flower=floweringGeometry(kit),jasmine=new T.MeshStandardMaterial({color:0xece1c7,vertexColors:true,roughness:.76,side:T.DoubleSide});

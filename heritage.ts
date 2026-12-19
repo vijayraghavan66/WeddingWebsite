@@ -1,6 +1,7 @@
 import * as T from "three";
 import { bakeHeritageGeometry } from "./heritage-geometry";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import type { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import kitUrl from "./assets/reconstruction/heritage-kit.meshopt.glb?url";
 import lightmapUrl from "./assets/visual-master/tower-indirect.png?url";
@@ -17,8 +18,8 @@ export type HeritageKit = Record<HeritagePart, T.Mesh<T.BufferGeometry, T.MeshSt
 
 // Decode once, before stage preparation. Bake glTF node transforms into reusable
 // geometry so instanced objects retain their normalized dimensions after quantization.
-export async function loadHeritage(): Promise<HeritageKit> {
-	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+export async function loadHeritage(ktx2:KTX2Loader): Promise<HeritageKit> {
+	const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(ktx2);
 	const [gltf, sculpture, botanical, indirect, litPillar, pillarLighting, rose, variants] = await Promise.all([loader.loadAsync(kitUrl), loader.loadAsync(sculptureUrl), loader.loadAsync(botanicalUrl), new T.TextureLoader().loadAsync(lightmapUrl),loader.loadAsync(pillarUrl),new T.TextureLoader().loadAsync(pillarLightingUrl),loader.loadAsync(roseUrl),loader.loadAsync(variantsUrl)]);
 	variants.scene.updateMatrixWorld(true);litPillar.scene.updateMatrixWorld(true);rose.scene.updateMatrixWorld(true);
 	pillarLighting.colorSpace=T.NoColorSpace;pillarLighting.flipY=false;
