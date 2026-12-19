@@ -8,6 +8,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
+import twilightHdr from "./assets/env/twilight_sunset_1k.hdr?url";
 import courtyardHdr from "./assets/env/evening_museum_courtyard_1k.hdr?url";
 import pavilionData from "./assets/royal-kalyana/mandapam-assembled.meshopt.glb?url";
 import { installBlueprint, materialise, blueprintPass } from "./blueprint";
@@ -41,6 +42,7 @@ export async function stage(
 	r.outputColorSpace = T.SRGBColorSpace;
 	const [kit,bake,hdr] = await Promise.all([loadHeritage(ktx2),loadRoyalBake(),
 		new HDRLoader().loadAsync(courtyardHdr).catch(()=>null)]);
+	const twilight=await new HDRLoader().loadAsync(twilightHdr).catch(()=>null);
 	const lighting=new VilakkuLighting(scene,4);
 	// Poly Haven evening_museum_courtyard (CC0) prefiltered once; procedural probe only if the HDR fails.
 	let reflectedLight:T.Texture;
@@ -65,7 +67,7 @@ export async function stage(
 	installBlueprint(scene);materialise.value=0;
 	const sky=scene.children.find(o=>o.name==="HeritageSky");
 	r.setClearColor(0x080b10);
-	void sky;const blueprintFrame=()=>blueprintPass(scene,()=>r.render(scene,cam));
+	if(sky&&twilight){const u=((sky as T.Mesh).material as T.ShaderMaterial).uniforms;twilight.colorSpace=T.LinearSRGBColorSpace;u.photo.value=twilight;u.photoMix.value=.82;}const blueprintFrame=()=>blueprintPass(scene,()=>r.render(scene,cam));
 	r.setSize(Math.round(innerWidth*Math.min(devicePixelRatio,1.5)),Math.round(innerHeight*Math.min(devicePixelRatio,1.5)),false);
 	cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
 	blueprintFrame();document.body.classList.add("blueprint-live");
@@ -92,6 +94,16 @@ export async function stage(
 		for (const material of Array.isArray(object.material)
 			? object.material
 			: [object.material]) {
+			if (material instanceof T.MeshStandardMaterial && /silk|brocade|velvet/i.test(material.name)) {
+				// Woven textiles are dielectric: deep crimson, soft sheen, no metallic glare.
+				material.metalness = 0; material.roughness = /velvet/i.test(material.name) ? .78 : .55;
+				material.color.multiplyScalar(.82);
+				material.envMapIntensity = .35;
+			}
+			if (material instanceof T.MeshStandardMaterial && material.metalness > .3) {
+				// Gilt keeps relief detail instead of clipping to white under the stage wash.
+				material.roughness = Math.max(material.roughness, .42); material.envMapIntensity = .7;
+			}
 			if ("envMap" in material) {
 				if (material instanceof T.MeshStandardMaterial && !material.lightMap) applyRoyalBake(material,bake,"bounce");
 			}
@@ -107,10 +119,10 @@ export async function stage(
  }
  dais.add(pavilion.scene);
 	weddingFlowers(pavilion.scene,kit,clock,lighting);
-	const stageWash = new T.SpotLight(0xffdfbd, 255, 28, .92, .68, 2);
+	const stageWash = new T.SpotLight(0xffd2a4, 150, 28, .80, .72, 2);
 	stageWash.position.set(0,6.0,-5.8); stageWash.target.position.set(0,1.65,-10.0);
 	scene.add(stageWash,stageWash.target);
-	const stageBounce = new T.DirectionalLight(0xffd5a8,.66);
+	const stageBounce = new T.DirectionalLight(0xffd5a8,.42);
 	stageBounce.position.set(-1,7,-4);stageBounce.target.position.set(0,1.4,-10);
 	scene.add(stageBounce,stageBounce.target);
 	// Broad, no-shadow practical bounce lifts the sculpted throne from the canopy shade.

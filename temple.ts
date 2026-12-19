@@ -10,10 +10,11 @@ export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKi
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
+			uniforms:{photo:{value:new T.DataTexture(new Uint8Array([40,30,40,255]),1,1)},photoMix:{value:0}},
 			side: T.BackSide,
 			depthWrite: false,
 			vertexShader: `varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position+cameraPosition,1.);}`,
-			fragmentShader: `varying vec3 v;
+			fragmentShader: `varying vec3 v;uniform sampler2D photo;uniform float photoMix;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){return .55*noise(p)+.27*noise(p*2.03)+.13*noise(p*4.07)+.05*noise(p*8.13);}
@@ -22,6 +23,10 @@ vec3 c=mix(vec3(.98,.50,.20),mix(vec3(.42,.18,.22),vec3(.035,.04,.11),smoothstep
 vec2 p=d.xz/max(.16,d.y+.24)*2.4;float cloud=smoothstep(.52,.80,fbm(p))*.55;cloud*=smoothstep(-.03,.12,d.y);
 c=mix(c,mix(vec3(.85,.42,.24),vec3(.16,.10,.18),h),cloud*.7);
 c+=vec3(1.,.55,.20)*(.032/(s+.045)+.50*(1.-smoothstep(.022,.034,s)));
+// Photographic twilight (Poly Haven twilight_sunset, CC0), rotated so its sun matches the key light.
+vec2 eq=vec2(atan(d.z,d.x)*.1591549+.5+.18,asin(clamp(d.y,-1.,1.))*.3183099+.5);
+vec3 ph=texture2D(photo,eq).rgb;ph=ph/(1.+ph*.55)*1.15;
+c=mix(c,ph*vec3(1.04,.97,.92),photoMix*smoothstep(-.06,.02,d.y));
 gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`,
@@ -195,7 +200,7 @@ gl_FragColor=vec4(c,1.);
  // Coconut palms use curved individual leaflets rather than spherical blobs.
  const palms=new T.Group();scene.add(palms);
  const bark=new T.MeshStandardMaterial({color:0x756149,roughness:.97});
- const leafMat=new T.MeshStandardMaterial({color:0x435d36,roughness:.86,side:T.DoubleSide});
+ const leafMat=new T.MeshStandardMaterial({color:0x4f5a3c,roughness:.8,side:T.DoubleSide});
  const trunk=new T.CylinderGeometry(.12,.24,1,9,6);
  const verts:number[]=[],indices:number[]=[];
  for(let frond=0;frond<12;frond++){

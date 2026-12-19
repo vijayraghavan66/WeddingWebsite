@@ -98,7 +98,8 @@ export async function courtyard(
  vec2 p=worldPoint.xz;
  vec2 g=slope(p,normalize(vec2(.83,.32)),2.7,.012,.79)
  +slope(p,normalize(vec2(-.31,.95)),5.2,.005,1.13)
- +slope(p,normalize(vec2(.53,-.84)),10.6,.0018,1.72);
+ +slope(p,normalize(vec2(.53,-.84)),10.6,.0018,1.72)
+ +slope(p,normalize(vec2(.97,.21)),23.,.0007,2.6);
  vec3 N=normalize(vec3(-g.x,1.,-g.y));
  vec3 V=normalize(cameraPosition-worldPoint);
  float NoV=clamp(dot(N,V),.02,1.);
@@ -118,9 +119,9 @@ export async function courtyard(
  float caustic=pow(max(0.,sin(p.x*8.1+p.y*3.9+time*.55)*sin(p.y*9.8-p.x*4.1-time*.43)),5.);
  bed+=vec3(.07,.065,.025)*caustic*(1.-smoothstep(.3,1.2,depth));
  // Deeper water scatters to a dark jade; shallows keep warm stone sediment.
- vec3 scatter=mix(vec3(.02,.04,.032),vec3(.006,.022,.024),smoothstep(.3,1.2,depth));
+ vec3 scatter=mix(vec3(.03,.065,.05),vec3(.008,.035,.03),smoothstep(.3,1.2,depth));
  vec3 transmitted=bed*absorption+scatter*(1.-absorption);
- vec3 c=mix(transmitted,refl,clamp(f*1.15+.09*(1.-NoV)+.05,0.,1.));
+ vec3 c=mix(transmitted,refl*vec3(.92,.96,.94),clamp(f*.85+.03,0.,.62));
  vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
  float glint=pow(max(dot(N,H),0.),155.);
  c+=vec3(1.,.53,.18)*glint*.15;
@@ -283,11 +284,27 @@ export async function courtyard(
   const v=.9+.10*Math.sin(a*3+b*8)**2;tile.setColorAt(tileIndex++,new T.Color().setRGB(v,v*.99,v*.97));
  }
  tile.receiveShadow=true;group.add(tile);
- const bridge=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallFloor,15);
+ // Weathered walkway granite: darker, rougher, with sunken joints and worn centre.
+ const walkStone=kit.Paving.material.clone();
+ walkStone.color.setHex(0x9a8d7a);walkStone.roughness=.72;
+ walkStone.onBeforeCompile=(shader)=>{shader.vertexShader=shader.vertexShader.replace("#include <common>","#include <common>\nvarying vec3 walkP;").replace("#include <worldpos_vertex>","#include <worldpos_vertex>\nwalkP=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;");
+  shader.fragmentShader=shader.fragmentShader.replace("#include <common>","#include <common>\nvarying vec3 walkP;").replace("#include <map_fragment>",`#include <map_fragment>
+  float jz=abs(fract((walkP.z-11.75)/1.62+.5)-.5)*1.62;float jx=abs(fract(walkP.x/.95+.5)-.5)*.95;
+  float joint=smoothstep(.012,.04,min(jz,jx));
+  float wear=.86+.14*fract(sin(dot(floor(vec2(walkP.x/.95,walkP.z/1.62)),vec2(12.9,78.2)))*43758.5);
+  float edgeShade=mix(.62,1.,smoothstep(.95,.55,abs(walkP.x)));
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.33)))*vec3(1.03,.97,.88),.45)*wear*edgeShade*mix(.35,1.,joint);`);};
+ walkStone.customProgramCacheKey=()=>"walk-granite";
+ applyRoyalBake(walkStone,bake,"floor");
+ const bridge=new T.InstancedMesh(new T.BoxGeometry(1,1,1),walkStone,15);
  for(let i=0;i<15;i++){
   transform.position.set(0,-1.41,11.75-i*1.62);transform.scale.set(1.90,.15,1.602);transform.updateMatrix();bridge.setMatrixAt(i,transform.matrix);
  }
  bridge.castShadow=bridge.receiveShadow=true;group.add(bridge);
+ // Restrained crimson ceremonial runner with a thin zari border.
+ const runner=new T.Mesh(new T.PlaneGeometry(.78,23.6),new T.MeshStandardMaterial({color:0x5e0d14,roughness:.86,metalness:0}));
+ runner.rotation.x=-Math.PI/2;runner.position.set(0,-1.329,-.2);runner.receiveShadow=true;group.add(runner);
+ for(const sx of [-1,1]){const zari=new T.Mesh(new T.PlaneGeometry(.035,23.6),new T.MeshStandardMaterial({color:0xa27a3a,roughness:.5,metalness:.6}));zari.rotation.x=-Math.PI/2;zari.position.set(sx*.41,-1.328,-.2);group.add(zari);}
 
  const beams=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallStone,22);
  let beamIndex=0;
