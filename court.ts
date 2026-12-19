@@ -21,7 +21,7 @@ export async function courtyard(
 	// A single reflection target spans two continuous lotus channels beside the bridge.
 	const waterGeometry=new T.BufferGeometry();
 	const waterPositions:number[]=[],waterIndices:number[]=[];
-	for(const [x0,x1] of [[-4.0,-2.1],[2.1,4.0]]){
+	for(const [x0,x1] of [[-4.0,-0.96],[0.96,4.0]]){
 		const start=waterPositions.length/3;
 		waterPositions.push(x0,-12.5,0,x1,-12.5,0,x1,12.5,0,x0,12.5,0);
 		waterIndices.push(start,start+1,start+2,start,start+2,start+3);

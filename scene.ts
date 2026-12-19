@@ -129,7 +129,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0x8a7fa8, 0x6b4a2e, 0.75));
+	scene.add(new T.HemisphereLight(0xb7a6c4, 0x8a6a48, 1.15));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(

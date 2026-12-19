@@ -5,7 +5,7 @@ import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
 export function temple(scene: T.Scene, clock: { value: number }, kit: HeritageKit, bake: RoyalBake) {
-	scene.fog = new T.FogExp2(0x5a3c3a, 0.0042);
+	scene.fog = new T.FogExp2(0x8a6458, 0.0032);
 	const sky = new T.Mesh(
 		new T.SphereGeometry(230, 48, 24),
 		new T.ShaderMaterial({
@@ -274,7 +274,7 @@ gl_FragColor=vec4(c,1.);
 		mat.customProgramCacheKey = () => "heritage-tile-" + scale;
 		return mat;
 	}
-	const stonePBR=tiled(kit.GalleryStone.material,1.7), floorPBR=tiled(kit.Paving.material,.9);
+	const stonePBR=tiled(kit.GalleryStone.material,.65), floorPBR=tiled(kit.Paving.material,.52);
  stonePBR.color.setHex(0xd8c8b0);
  stonePBR.normalScale.multiplyScalar(.60);floorPBR.normalScale.multiplyScalar(.60);
 	applyRoyalBake(stonePBR,bake,"bounce");applyRoyalBake(floorPBR,bake,"floor");
