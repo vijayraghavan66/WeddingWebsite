@@ -5,8 +5,9 @@ import { shower } from "./shower";
 import { regalia } from "./royal";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import pavilionData from "./assets/cinematic-hall/mandapam.meshopt.glb?url";
+import pavilionData from "./assets/royal-stone/mandapam.meshopt.glb?url";
 import { captureBlueprint } from "./loader";
+import { installLamps } from "./lamp-rig";
 import { weddingFlowers } from "./stage-flowers";
 import { atmosphere } from "./atmosphere";
 import { temple } from "./temple";
@@ -40,10 +41,10 @@ export async function stage(
 	kit.DoorBrass.material.envMap = reflectedLight;
 	kit.Lamp.material.envMap = reflectedLight;
 	kit.DoorBrass.material.envMapIntensity = .9;
-	kit.Lamp.material.envMapIntensity = .65;
-	kit.Lamp.material.color.setHex(0xb99b66);
-	kit.Lamp.material.metalness=.83;
-	kit.Lamp.material.roughness=.31;
+	kit.Lamp.material.envMapIntensity = 1.05;
+	kit.Lamp.material.color.setHex(0xc3a464);
+	kit.Lamp.material.metalness=.94;
+	kit.Lamp.material.roughness=.37;
 	kit.DoorBrass.material.metalness=.8;
 	kit.DoorBrass.material.roughness=.42;
 	const architecture = temple(scene, clock, kit, bake);
@@ -84,17 +85,13 @@ export async function stage(
 			}
 		}
 	});
-	// Displaced scan nodes are excluded from the delivery GLB; add the correct modules.
-	for (const side of [-1, 1]) {
-		const lamp = kit.Lamp.clone();
-		lamp.position.set(side * 4.18, 0, 2.15);
-		lamp.castShadow = lamp.receiveShadow = true;
-		pavilion.scene.add(lamp);
-		lighting.add(side*4.18,-.07,-8.03,12.0,.30,1);
-	}
+ installLamps(pavilion.scene,kit,clock,[-1,1].flatMap(side=>[
+ {position:new T.Vector3(side*3.45,.44,2.15),scale:1.12},
+ {position:new T.Vector3(side*4.06,.44,1.0),scale:.85}
+ ]),lighting,.30,1,new T.Vector3(0,-1.35,-10.18));
 	// Authored stone roof rests on scanned, sculpted granite piers.
  for(const x of [-3.24,3.24])for(const z of [-1.62,1.62]){
-  const column=kit.Pillar.clone();column.position.set(x,.68,z);column.scale.set(1.40,.79,1.30);column.rotation.y=z<0?Math.PI:0;column.castShadow=column.receiveShadow=true;pavilion.scene.add(column);
+  const column=kit.Pillar.clone();column.position.set(x,.68,z);column.scale.set(1.40,.89,1.30);column.rotation.y=z<0?Math.PI:0;column.castShadow=column.receiveShadow=true;pavilion.scene.add(column);
  }
  dais.add(pavilion.scene);
 	weddingFlowers(pavilion.scene,kit,clock,lighting);
@@ -124,7 +121,7 @@ export async function stage(
 		roughness: .38,
 		side: T.DoubleSide,
 	});
-	scene.add(new T.HemisphereLight(0xe2e7e7, 0xb19a83, 1.42));
+	scene.add(new T.HemisphereLight(0xe3e7e7, 0xbca98e, 1.65));
 	const lamp = new T.Group(),
 		fire = new T.PointLight(0xffb16a, 1.7, 3.6, 2);
 	lamp.add(

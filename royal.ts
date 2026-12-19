@@ -1,7 +1,7 @@
 import { floweringGeometry, type HeritageKit } from "./heritage";
 import * as T from "three";
 import { grain } from "./finish";
-import { flameBatch } from "./fire";
+import { installLamps } from "./lamp-rig";
 import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
 
 /** A stone-first processional court. Decorations attach to architecture;
@@ -33,14 +33,7 @@ export function regalia(scene: T.Scene, _halo: T.Sprite, clock: { value: number 
  // dynamic emitters compete for the existing constant four-light pool.
  const positions: T.Vector3[]=[];
  for(const s of [-1,1])for(let i=0;i<11;i++)positions.push(new T.Vector3(s*(2.02+.10*Math.sin(i*2)), -1.34, 31.5+i*3.55));
- const lamps=new T.InstancedMesh(kit.Lamp.geometry,kit.Lamp.material,positions.length);
- const flames=flameBatch(clock,court,positions.length*5);
- positions.forEach((p,i)=>{
-  dummy.position.copy(p);dummy.rotation.set(0,i*2.4,0);dummy.scale.setScalar(1);dummy.updateMatrix();lamps.setMatrixAt(i,dummy.matrix);
-  lighting.add(p.x,p.y+1.28,p.z,13.0,0,.34);
-  for(let k=0;k<5;k++){const a=k*Math.PI*2/5+i*2.4;flames.setAt(i*5+k,new T.Vector3(p.x+.27*Math.cos(a),p.y+1.16,p.z+.27*Math.sin(a)),new T.Vector3(.67,.80,.67));}
- });
- lamps.receiveShadow=true;court.add(lamps);flames.update();
+ installLamps(court,kit,clock,positions.map((position,i)=>({position,yaw:i*2.4})),lighting,0,.34);
  // Subtle real garlands on the existing stone doorway lintel only. The
  // sculptural silhouette and monumental teak doors remain unobstructed.
  const flower=floweringGeometry(kit),jasmine=new T.MeshStandardMaterial({color:0xece1c7,vertexColors:true,roughness:.76,side:T.DoubleSide});

@@ -210,3 +210,20 @@ test("cinematic stage has decodable meshopt geometry and texture-backed material
  await MeshoptDecoder.ready;
  for(const v of j.bufferViews){const c=v.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
 });
+import { LAMP_BOWL, lampWick } from './lamp-placement.ts';
+test('oil flames align to the measured bowl instead of the finial at every scale and yaw',()=>{
+ const p={position:new THREE.Vector3(3,-1.34,18),scale:.85,yaw:1.3};
+ for(let i=0;i<5;i++){
+  const v=lampWick(p,i);
+  assert.ok(Math.abs(v.y-(p.position.y+LAMP_BOWL.wickTop*p.scale))<1e-9);
+  assert.ok(Math.abs(Math.hypot(v.x-p.position.x,v.z-p.position.z)-.25*p.scale)<1e-9);
+  assert.ok(v.y<p.position.y+1.14*p.scale);
+ }
+});
+test('reconstructed royal stone stage is material-batched and compressed', async()=>{
+ const b=readFileSync(new URL('./assets/royal-stone/mandapam.meshopt.glb',import.meta.url)),l=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+l)),bin=b.subarray(28+l);
+ assert.ok(b.length<1_250_000);assert.ok(j.meshes.length<=2);
+ assert.ok(j.meshes.flatMap(m=>m.primitives).length<=10);
+ await MeshoptDecoder.ready;
+ for(const v of j.bufferViews){const c=v.extensions?.EXT_meshopt_compression;if(c)MeshoptDecoder.decodeGltfBuffer(new Uint8Array(c.count*c.byteStride),c.count,c.byteStride,bin.subarray(c.byteOffset,c.byteOffset+c.byteLength),c.mode,c.filter);}
+});

@@ -1,0 +1,115 @@
+{
+  "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "startup": {
+    "draws": 5524,
+    "triangles": 55082990,
+    "compile": 172,
+    "link": 86,
+    "uploads": 12
+  },
+  "runs": [
+    {
+      "from": 0.18,
+      "to": 0.43,
+      "summary": {
+        "frames": 3,
+        "p95_ms": 8149.6,
+        "max_ms": 8149.6,
+        "mean_ms": 2749.87,
+        "over_50ms": 2,
+        "avg_draws_per_rendered_interval": 189,
+        "avg_triangles_per_rendered_interval": 2383225,
+        "compile": 0,
+        "link": 0,
+        "buffer_uploads": 2,
+        "sizes": [
+          "390x844"
+        ]
+      },
+      "raw": {
+        "frames": [
+          {
+            "ms": 1963.6000000000204,
+            "draws": 89,
+            "triangles": 2037096,
+            "compile": 0,
+            "link": 0,
+            "uploads": 1
+          },
+          {
+            "ms": 16.700000000004366,
+            "draws": 83,
+            "triangles": 2019518,
+            "compile": 0,
+            "link": 0,
+            "uploads": 0
+          },
+          {
+            "ms": 83.29999999999563,
+            "draws": 169,
+            "triangles": 2382854,
+            "compile": 0,
+            "link": 0,
+            "uploads": 1
+          },
+          {
+            "ms": 8149.600000000006,
+            "draws": 315,
+            "triangles": 2747304,
+            "compile": 0,
+            "link": 0,
+            "uploads": 1
+          }
+        ],
+        "sizes": [
+          "390x844"
+        ]
+      }
+    },
+    {
+      "from": 0.43,
+      "to": 0.18,
+      "summary": {
+        "frames": 0
+      },
+      "raw": {
+        "frames": [
+          {
+            "ms": 5387.800000000003,
+            "draws": 466,
+            "triangles": 3395140,
+            "compile": 0,
+            "link": 0,
+            "uploads": 0
+          }
+        ],
+        "sizes": [
+          "390x844"
+        ]
+      }
+    },
+    {
+      "from": 0.18,
+      "to": 0.43,
+      "summary": {
+        "frames": 0
+      },
+      "raw": {
+        "frames": [
+          {
+            "ms": 5590.300000000068,
+            "draws": 316,
+            "triangles": 2691420,
+            "compile": 0,
+            "link": 0,
+            "uploads": 1
+          }
+        ],
+        "sizes": [
+          "390x844"
+        ]
+      }
+    }
+  ],
+  "errors": []
+}

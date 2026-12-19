@@ -1,7 +1,7 @@
 import * as T from "three";
-import floorLampUrl from "./assets/royal-lighting/floor-lamp-irradiance.png?url";
-import floorIndirectUrl from "./assets/royal-lighting/floor-indirect.png?url";
-import floorAOUrl from "./assets/royal-lighting/floor-contact-ao.png?url";
+import floorLampUrl from "./assets/royal-stone/floor-lamp-irradiance.png?url";
+import floorIndirectUrl from "./assets/royal-stone/floor-indirect.png?url";
+import floorAOUrl from "./assets/royal-stone/floor-contact-ao.png?url";
 
 export { VilakkuLighting } from "./vilakku";
 export type RoyalBake={ lamp:T.Texture; indirect:T.Texture; ao:T.Texture };
@@ -51,7 +51,7 @@ export function applyRoyalBake(material:T.MeshStandardMaterial,bake:RoyalBake,mo
       float royalY=1.-smoothstep(.14,.44,abs(vRoyalPosition.y+1.29));
       ${mode==="floor" ? `
       float royalFloor=royalBounds*royalUp*royalY;
-      irradiance+=texture2D(royalLamp,royalUV).rgb*18.0*royalFloor;
+      irradiance+=texture2D(royalLamp,royalUV).rgb*12.0*royalFloor;
       float royalContact=mix(1.,texture2D(royalAO,royalUV).r,royalFloor*.46);
       irradiance*=royalContact;
       ` : `

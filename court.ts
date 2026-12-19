@@ -1,6 +1,6 @@
 import { courtVisible, reflectionInterval, shouldRefreshReflection } from "./water-policy";
 import { floweringGeometry, type HeritageKit } from "./heritage";
-import { flameBatch } from "./fire";
+import { installLamps, type LampPlacement } from "./lamp-rig";
 import { applyRoyalBake, type RoyalBake, type VilakkuLighting } from "./lighting";
 import * as T from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
@@ -147,7 +147,6 @@ export async function courtyard(
 	});
 	const hangingPhotos: {
 		object: T.Group;
-		cord: T.Mesh;
 		z: number;
 		phase: number;
 		baseYaw: number;
@@ -156,11 +155,8 @@ export async function courtyard(
 	}[] = [];
 	const pillar = kit.Pillar.geometry, lamp = kit.Lamp.geometry, lotus = kit.Lotus.geometry, lotusLeaf = kit.LotusLeaf.geometry;
 	const bloom = floweringGeometry(kit), rose=kit.Rose.geometry;
-	const firePositions: { position: T.Vector3; scale: T.Vector3 }[] = [];
-	const bead = new T.SphereGeometry(1, 6, 4),
-		box = new T.BoxGeometry(),
-		oilSurface = new T.CircleGeometry(1, 32),
-		wick = new T.CylinderGeometry(0.012, 0.016, 0.05, 7);
+	const lampPlacements: LampPlacement[]=[];
+	const box = new T.BoxGeometry();
 	const batches = new Map<
 		T.BufferGeometry,
 		{ matrix: T.Matrix4; color: number }[]
@@ -187,31 +183,22 @@ export async function courtyard(
 		batches.get(shape)?.push({ matrix: obj.matrix, color });
 	}
 	for (const side of [-1, 1]) {
-		add(box, 0x493533, side * 4.7, -1.63, -3, 5, 0.32, 16);
+		add(box, 0x8d8270, side * 4.95, -1.50, 0, 5.9, 0.32, 25);
 		for (const z of [23, 20, 17, 14, 3, -1, -5, -8]) {
 			const x = side * 2.8;
 			if (z > 10) {
 				add(box, 0x69564d, side * 2.8, -1.22, z, 1.05, 0.36, 1.05);
 			}
 
-			add(pillar, 0xffffff, x, -1.5, z, 1, 1, 1, 0, side === 1 ? Math.PI : 0);
-			const lampX = side * 2.17;
-			add(lamp, 0xffffff, lampX, -1.5, z);
-			add(oilSurface, 0x24160d, lampX, -0.405, z, 0.19, 0.19, 0.012, -Math.PI / 2);
-			for (let wickIndex = 0; wickIndex < 5; wickIndex++) {
-				const a = wickIndex * Math.PI * 2 / 5 + Math.PI / 2,
-					wickX = lampX + Math.cos(a) * 0.27,
-					wickZ = z + Math.sin(a) * 0.27;
-				
-				add(wick, 0x21150e, wickX, -0.365, wickZ, 1, 1, 1);
-				firePositions.push({ position: new T.Vector3(wickX, -0.34, wickZ), scale: new T.Vector3(0.82, 0.86, 0.82) });
-			}
-			lighting.add(lampX,-.21,z,13.0,.215,1);
+			if(z>10)add(pillar, 0xffffff, x, -1.04, z, 1.14, 1.0, 1.26, 0, side === 1 ? Math.PI : 0);
+            const lampX = side * 2.17;
+            lampPlacements.push({position:new T.Vector3(lampX,-1.34,z),yaw:side*.3+z});
+
 
 			for (let i = 0; z>10 && i < 49; i++) {
 				const u = i / 48,
 					a = i * 2.4 + side * z,
-					r = 0.062 + 0.012 * Math.sin(i * 19);
+					r = 0.033 + 0.008 * Math.sin(i * 19);
 				const accent=i%17===5;
 				add(
 					accent?rose:bloom,
@@ -236,9 +223,9 @@ export async function courtyard(
 						side * (2.12 + j * 0.124 + 0.018 * Math.cos(a)),
 						2.5 - i * 0.049,
 						z + 0.32 + 0.017 * Math.sin(a),
-						0.061,
-						0.056,
-						0.056,
+						0.032,
+						0.029,
+						0.029,
 						0.29,
 						0.6 * Math.sin(a),
 						a,
@@ -246,7 +233,7 @@ export async function courtyard(
 				}
 		}
 		for (let j = 0; j < 10; j++) {
-			const x = side * (1.35 + .68 * Math.abs(Math.sin(j * 13+side))),
+			const x = side * (1.13 + .48 * Math.abs(Math.sin(j * 13+side))),
 				z = 4 - j * 1.19 + .45*Math.sin(j*7.7+side);
 			const r=.25+.09*Math.sin(j*5.7);
 			add(lotusLeaf, 0xffffff, x, -1.63, z, r, .45, r*.92, 0, j * 2.3);
@@ -255,20 +242,15 @@ export async function courtyard(
 
 		}
 	}
-	const flames = flameBatch(clock, group, firePositions.length);
-	firePositions.forEach(({ position, scale }, i) => { flames.setAt(i, position, scale); });
-	flames.update();
-	for (const z of [23, 20, 17, 14]) {
-		add(box, wood, 0, 2.8, z, 6.6, 0.46, 0.6);
-		add(box, gold, 0, 2.59, z, 6.7, 0.055, 0.64);
-	}
+ installLamps(group,kit,clock,lampPlacements,lighting,.205,1);
  // The reference hall has a polished stone floor and continuous shadowed
  // ceiling. The hall ends before the tank; never cover the reflecting water.
  const hallStone=kit.GalleryStone.material.clone();
  hallStone.color.setHex(0xc9bdab);hallStone.roughness=.78;
  applyRoyalBake(hallStone,bake,"bounce");
  const hallFloor=kit.Paving.material.clone();
- hallFloor.color.setHex(0xf2eadd);hallFloor.roughness=.27;hallFloor.roughnessMap=null;
+ hallFloor.onBeforeCompile=(shader)=>{shader.fragmentShader=shader.fragmentShader.replace("#include <map_fragment>","#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.245,.19),.20);");};
+ hallFloor.color.setHex(0xffffff);hallFloor.roughness=.58;hallFloor.roughnessMap=null;
  // Floor PBR and local lamp specular highlights reproduce natural polished granite.
  applyRoyalBake(hallFloor,bake,"floor");
  const tile=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallFloor,48);
@@ -280,12 +262,19 @@ export async function courtyard(
   const v=.9+.10*Math.sin(a*3+b*8)**2;tile.setColorAt(tileIndex++,new T.Color().setRGB(v,v*.99,v*.97));
  }
  tile.receiveShadow=true;group.add(tile);
- const beams=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallStone,14);
+ const bridge=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallFloor,15);
+ for(let i=0;i<15;i++){
+  transform.position.set(0,-1.41,11.75-i*1.62);transform.scale.set(1.90,.15,1.602);transform.updateMatrix();bridge.setMatrixAt(i,transform.matrix);
+ }
+ bridge.castShadow=bridge.receiveShadow=true;group.add(bridge);
+
+ const beams=new T.InstancedMesh(new T.BoxGeometry(1,1,1),hallStone,22);
  let beamIndex=0;
  const beam=(x:number,y:number,z:number,w:number,h:number,d:number)=>{
   transform.position.set(x,y,z);transform.scale.set(w,h,d);transform.updateMatrix();beams.setMatrixAt(beamIndex++,transform.matrix);
  };
  for(const side of [-1,1]){
+  for(const z of [23,20,17,14])beam(side*2.8,2.74,z,1.20,.22,.88);
   beam(side*2.8,2.92,19,1.02,.39,13.1);
   beam(side*3.75,3.17,19,1.18,.28,13.1);
   beam(side*2.8,3.19,19,1.36,.16,13.1);
@@ -307,10 +296,6 @@ export async function courtyard(
 		color: 0xb68b4e,
 		metalness: 0.72,
 		roughness: 0.32,
-	});
-	const photoTwine = new T.MeshStandardMaterial({
-		color: 0x94704a,
-		roughness: 0.92,
 	});
 	const printMaterials = portraits.map(
 		(map) =>
@@ -337,32 +322,18 @@ export async function courtyard(
 			const index = row * 2 + pair;
 			const portraitIndex = portraitIndices[index];
 			const side = pair ? 1 : -1;
-			const x = side * 2.12;
-			const lineU = Math.abs(x) / 2.8;
-			const garlandY = 2.55;
-			const cardTopY = 1.66 - .65 + .97 / 2;
-			const cordLength = Math.max(0.09, garlandY - cardTopY);
-			// A real short tie joins the hanging peg to the sagging flower line above it.
-			const cord = new T.Mesh(
-				new T.CylinderGeometry(0.009, 0.009, 1, 7),
-				photoTwine,
-			);
-			cord.scale.y = cordLength;
-			cord.position.set(x, (garlandY + cardTopY) / 2, z + 0.36);
-			cord.castShadow = true;
-			cord.visible = true;
-			group.add(cord);
+            const x=side*2.8;
 			// Keep the print forward-facing, just outside the carpet's walking line.
 			const photo = new T.Group();
 			photo.userData.photoIndex = portraitIndex;
-			photo.position.set(x, 1.66, z + 0.4);
-			photo.rotation.y = -side * .15;
+			photo.position.set(x, 1.63, z + .30);
+			photo.rotation.y = 0;
 			photo.visible = true;
 			// A compact portrait print hangs just off the processional path at eye level.
 			const card = new T.Group();
 			card.userData.photoIndex = portraitIndex;
 			card.position.y = -.65;
-			card.scale.setScalar(.83);
+			card.scale.setScalar(.72);
 			photo.add(card);
 			photo.userData.card = card;
 			// A deep carved teak frame, aged brass inner fillet and dark archival mat.
@@ -375,9 +346,8 @@ export async function courtyard(
 				card.add(boxMesh(.035,.98,.052,pegWood).translateX(sign*.397).translateZ(.045));
 				card.add(boxMesh(.84,.035,.052,pegWood).translateY(sign*.471).translateZ(.045));
 			}
-			// Suspend with a small actual brass hook, rather than oversized pegs.
-			const hook=new T.Mesh(new T.TorusGeometry(.035,.009,8,20),pegBrass);
-			hook.position.set(0,.50,.018);card.add(hook);
+            // Two real wall brackets screw into the stone face.
+            for(const sign of [-1,1])card.add(boxMesh(.065,.08,.16,pegBrass).translateX(sign*.26).translateY(.31).translateZ(-.07));
 			photo.traverse((part) => {
 				if (part instanceof T.Mesh) {
 					part.castShadow = true;
@@ -387,7 +357,6 @@ export async function courtyard(
 			group.add(photo);
 			hangingPhotos.push({
 				object: photo,
-				cord,
 				z,
 				phase: index * 1.71,
 				baseYaw: photo.rotation.y,
@@ -398,9 +367,7 @@ export async function courtyard(
 	});
 
 	for (const [shape, items] of batches) {
-		const material = shape === rose ? kit.Rose.material : shape === pillar ? kit.Pillar.material : shape === lamp ? kit.Lamp.material : shape === lotus ? kit.Lotus.material : shape === lotusLeaf ? kit.LotusLeaf.material : shape === oilSurface
-			? new T.MeshPhysicalMaterial({ color: 0x24160d, roughness: 0.2, metalness: 0.14, clearcoat: 0.5, side: T.DoubleSide })
-			: new T.MeshStandardMaterial({
+		const material = shape === rose ? kit.Rose.material : shape === pillar ? kit.Pillar.material : shape === lotus ? kit.Lotus.material : shape === lotusLeaf ? kit.LotusLeaf.material : new T.MeshStandardMaterial({
 				vertexColors: shape === bloom,
 				map: shape === box ? kit.GalleryStone.material.map : null,
 				metalness: 0,
@@ -411,7 +378,7 @@ export async function courtyard(
 				side: T.DoubleSide,
 			});
 		if (shape===box) applyRoyalBake(material,bake,"floor");
-		else if (shape !== pillar && shape !== lamp && shape !== rose) applyRoyalBake(material,bake,"bounce");
+		else if (shape !== pillar && shape !== rose) applyRoyalBake(material,bake,"bounce");
 		const mesh = new T.InstancedMesh(
 			shape,
 			material,
@@ -433,22 +400,8 @@ export async function courtyard(
 		pond.visible = true;
 		for (const photo of hangingPhotos) {
 			const stillAhead = u < photo.end;
-			const wake = Math.exp(-(((cameraZ - photo.z - 1) / 2.3) ** 2));
-			// They are in the scene while the doors open; motion is only a soft, physical swing.
-			photo.object.visible = u >= 0.205 && stillAhead;
-			photo.cord.visible = u >= 0.205 && stillAhead;
-			photo.object.rotation.z =
-				photo.baseRoll +
-				0.009 * Math.sin(clock.value * 1.12 + photo.phase) +
-				0.012 * Math.sin(clock.value * 2.1 + photo.phase * 1.3) +
-				wake * 0.07 * Math.sin(clock.value * 2.3 + photo.phase);
-			photo.object.rotation.y =
-				photo.baseYaw +
-				0.008 * Math.sin(clock.value * 0.78 + photo.phase) +
-				wake * 0.1 * Math.sin(clock.value * 1.8 + photo.phase);
-			photo.object.rotation.x =
-				0.01 * Math.sin(clock.value * 1.56 + photo.phase) +
-				wake * 0.025 * Math.sin(clock.value * 2.6 + photo.phase);
+            photo.object.visible = u >= 0.205 && stillAhead;
+
 		}
 		sun.intensity = .88 + .62 * T.MathUtils.smoothstep(u, 0.20, 0.31);
 

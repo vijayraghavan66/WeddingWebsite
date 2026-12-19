@@ -34,14 +34,30 @@ export async function loadHeritage(): Promise<HeritageKit> {
 		if (!source || Array.isArray(source.material)) throw new Error("Missing heritage module: " + name);
 		const geometry = bakeHeritageGeometry(source.geometry, source.matrixWorld);
 		const material = source.material as T.MeshStandardMaterial;
-		if(name==="Pillar" && material.aoMap) {
+		if(name==="Pillar"){
+            // The scan contains a detached, badly reconstructed ornament above
+            // the actual abacus. Remove those porous floating fragments, leaving
+            // the intact column and stone capital. Keep atlas UVs and normals.
+            const pos=geometry.attributes.position,index=geometry.index;
+            const kept:number[]=[];
+            const count=index?index.count:pos.count;
+            for(let i=0;i<count;i+=3){
+                const a=index?index.getX(i):i,b=index?index.getX(i+1):i+1,c=index?index.getX(i+2):i+2;
+                if(Math.max(pos.getY(a),pos.getY(b),pos.getY(c))<=3.665)kept.push(a,b,c);
+            }
+            geometry.setIndex(kept);
+            geometry.boundingBox!.max.y=3.665;
+            // Softer diffuse stone avoids the baked scan's specular/plastic sheen.
+            material.roughness=.84;material.metalness=0;material.normalScale.multiplyScalar(.60);
+        }
+        if(name==="Pillar" && material.aoMap) {
 			const ao=material.aoMap;
 			pillarLighting.channel=ao.channel;
 			pillarLighting.offset.copy(ao.offset);pillarLighting.repeat.copy(ao.repeat);
 			pillarLighting.rotation=ao.rotation;pillarLighting.wrapS=ao.wrapS;pillarLighting.wrapT=ao.wrapT;
 			material.lightMap=pillarLighting;
-			material.lightMapIntensity=8.0;
-			material.color.setHex(0xb2a18b);
+			material.lightMapIntensity=5.0;
+			material.color.setHex(0xc4b9a4);
 			material.aoMapIntensity=.78;
 		}
 		if (name === "TowerCrown") {

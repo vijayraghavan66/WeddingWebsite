@@ -22,7 +22,7 @@ export function atmosphere(
 	geo.setIndex(bell.indices);
 	geo.computeVertexNormals();
 	const bells: T.Group[] = [];
-	for (const z of [22.9, 3]) {
+	for (const z of [22.9]) {
 		const group = new T.Group();
 		group.position.set(0, 2.68, z);
 		const casting = new T.Mesh(geo, bronze);

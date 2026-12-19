@@ -1,7 +1,6 @@
 import type { HeritageKit } from "./heritage";
 import reliefPositions from "./assets/visual-master/tower-reliefs.json";
 import { granite } from "./finish";
-import { flameBatch } from "./fire";
 import { applyRoyalBake, type RoyalBake } from "./lighting";
 import * as T from "three";
 
@@ -37,7 +36,7 @@ gl_FragColor=vec4(c,1.);
 		halo = new T.TorusGeometry(0.5, 0.09, 7, 20),
 		foliage = new T.SphereGeometry(1, 18, 12);
 	const batches = new Map<T.BufferGeometry, Array<[T.Matrix4, number]>>();
-	const fires: { position: T.Vector3; scale: T.Vector3 }[] = [];
+
 	let ox = 0,
 		oz = 0,
 		angle = 0,
@@ -70,13 +69,6 @@ gl_FragColor=vec4(c,1.);
 		gold = 0x9a7c56,
 		cream = 0xd3c3ad,
 		blue = 0x55483c;
-	function addFire(x: number, y: number, z: number, sx: number, sy: number, sz: number) {
-		const c = Math.cos(angle), s = Math.sin(angle);
-		fires.push({
-			position: new T.Vector3(ox + (x * c + z * s) * k, y * k - 1.35, oz + (-x * s + z * c) * k),
-			scale: new T.Vector3(sx * k, sy * k, sz * k),
-		});
-	}
 	function tower(x: number, z: number, a: number, scale: number) {
 		ox = x;
 		oz = z;
@@ -87,7 +79,7 @@ gl_FragColor=vec4(c,1.);
 			for (let j = 0; j < 5; j++)
 				put(
 					box,
-					j % 2 ? stone : 0x58423e,
+					j % 2 ? stone : 0x867861,
 					side * (2.55 + j * 1.06),
 					3,
 					0,
@@ -107,7 +99,7 @@ gl_FragColor=vec4(c,1.);
 				put(box, n%2?cream:stone, side*4.9,.18+n*.185,2.95,5.10-n*.12,.16,.7+n*.06);
 				put(box, stone,side*4.9,5.55+n*.17,2.96,5.23+n*.11,.13,.8+n*.07);
 			}
-			for (let j=0;j<3;j++)put(kit.SculptureFar.geometry,0xffffff,side*(3.25+j*1.05),3.75,3.12,.85,1.28,.84);
+
 		}
 		put(box, stone, 0, 6, 0, 15, 1.3, 6);
 		// Overlap the irregular scan crop with stepped masonry cornices.
@@ -158,16 +150,15 @@ gl_FragColor=vec4(c,1.);
 		for (const side of [-1, 1]) {
 			put(box, cream, side * 18.5, 1.6, 28, 22, 3.2, 1);
 			for (let j = 0; j < 22; j++)
-				put(box, red, side * (8 + j), 1.58, 28, 0.47, 3.14, 1.04);
+				put(box, 0xb9ac96, side * (8 + j), 1.58, 28, 0.47, 3.14, 1.04);
 			put(box, stone, side * 18.5, 3.25, 28, 22, 0.36, 1.45);
-			put(box, 0x745a43, side * 16, 4.25, 22, 17, 0.5, 5);
+			put(box, 0x745a43, side * 16, 4.25, 21.9, 17, 0.5, 5.0);
 			for (let j = 0; j < 8; j++) {
 				const x = side * (8.7 + j * 2.09);
 				for (const z of [20, 23.8]) {
-					put(kit.Pillar.geometry, 0xffffff, x, 0, z, .91, 1.28, .91);
-					for (const y of [0.32, 3.5, 3.97])
+					put(kit.Pillar.geometry, 0xffffff, x, 0, z, .91, 1.095, .91);
+					for (const y of [0.21, 3.88])
 						put(box, 0x463533, x, y, z, 0.89, 0.34, 0.89);
-					addFire(x, 0.8, z - 0.4, 0.38, 0.68, 0.38);
 				}
 			}
 		}
@@ -199,8 +190,6 @@ gl_FragColor=vec4(c,1.);
 				0.37,
 			);
 		}
-		for (let j = 0; j < 40; j++)
-			addFire(side * 7.5, 0.01, j * 0.58 - 11.3, 0.22, 0.48, 0.22);
 	}
  // Coconut palms use curved individual leaflets rather than spherical blobs.
  const palms=new T.Group();scene.add(palms);
@@ -253,14 +242,12 @@ gl_FragColor=vec4(c,1.);
 			const x = side * 12,
 				z = j * 3.65 - 12;
 			put(box, stone, x, 0.25, z, 1.2, 0.45, 1.2);
-			put(kit.Pillar.geometry, 0xffffff, x, .31, z, 1.04, 1.3, 1.04);
-			for (const y of [0.6, 1, 3.85, 4.12])
-				put(cap, gold, x, y, z, 0.85, 0.12, 0.85);
+			put(kit.Pillar.geometry, 0xffffff, x, .31, z, 1.04, 1.19, 1.04);
+
 			put(box, red, x, 4.5, z, 1.5, 0.5, 1.5);
 			// Scan-derived sculptural capital in a stone niche, replacing
 			// the former sphere-built approximation.
-			put(box, 0x6b5a49, x, 2.26, z + 0.34, 0.82, 1.65, 0.14);
-			put(kit.SculptureFar.geometry, 0xffffff, x, 1.57, z + 0.48, .79, 1.38, .78);
+
 
 		}
 		put(box, stone, side * 12, 4.91, -1, 2, 0.43, 24);
@@ -284,7 +271,8 @@ gl_FragColor=vec4(c,1.);
 		mat.customProgramCacheKey = () => "heritage-tile-" + scale;
 		return mat;
 	}
-	const stonePBR=tiled(kit.GalleryStone.material,.48), floorPBR=tiled(kit.Paving.material,.36);
+	const stonePBR=tiled(kit.GalleryStone.material,.65), floorPBR=tiled(kit.Paving.material,.52);
+ stonePBR.normalScale.multiplyScalar(.60);floorPBR.normalScale.multiplyScalar(.60);
 	applyRoyalBake(stonePBR,bake,"bounce");applyRoyalBake(floorPBR,bake,"floor");
 	for (const [geo, instances] of batches) {
 		const zones = new Map<string, typeof instances>();
@@ -307,9 +295,7 @@ gl_FragColor=vec4(c,1.);
 			scene.add(mesh);
 		}
 	}
-	const fire = flameBatch(clock, scene, fires.length);
-	fires.forEach(({ position, scale }, i) => { fire.setAt(i, position, scale); });
-	fire.update();
+
 	return (u: number) => {
 		for (const { mesh, z } of crowns) mesh.visible = z === 27 ? u < .286 : z < -20 ? u > .27 : true;
 	};
