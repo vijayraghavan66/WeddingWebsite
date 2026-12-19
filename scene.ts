@@ -141,10 +141,16 @@ export async function stage(
 			door.position.x = -side * 1.14;
 			door.scale.x = -side;
 			door.receiveShadow = true;
+			const m = door.material as T.MeshStandardMaterial;
+			if (part === kit.DoorWood && !m.userData.carved) { m.userData.carved = true; m.normalScale.multiplyScalar(1.5); m.roughness = Math.min(m.roughness, .62); }
 			pivot.add(door);
 		}
 		return pivot;
 	});
+	// Warm grazing wash from the doorway lamps: reveals carving relief and brass.
+	const doorWash = new T.PointLight(0xffb066, 9, 7, 2);
+	doorWash.position.set(0, 1.4, 29.2);
+	scene.add(doorWash);
 	const brass = new T.MeshStandardMaterial({
 		color: 0xbd9559,
 		metalness: .83,
@@ -336,13 +342,13 @@ export async function stage(
 	// Chapter shot keys: [u, camDy, aimDy, fovMul, portraitCamDy, portraitAimDy, portraitFovMul].
 	const shots: number[][] = [
 		[0.0, -0.35, 1.2, 0.9, -0.05, -0.6, -0.12], // entrance: low monumental, full gopuram
-		[0.12, -0.2, 0.4, 0.92, 0.0, -1.2, -0.08],
-		[0.25, -0.1, 0.0, 0.88, 0.0, -1.6, -0.1], // doors: tighter on wood and brass
-		[0.34, -0.3, -0.15, 0.95, 0.0, -0.6, -0.08], // lotus: near water level
-		[0.5, -0.25, -0.3, 0.96, 0.0, -0.7, -0.06], // hall: below ceiling
+		[0.12, -0.2, 0.4, 0.92, 0.0, -0.9, 0.04],
+		[0.25, -0.1, -0.1, 0.88, 0.0, -0.5, 0.16], // doors: portrait widens to frame the opening
+		[0.34, -0.45, -0.35, 0.95, 0.0, -0.5, 0.02], // lotus: near water level
+		[0.5, -0.55, -0.75, 0.96, 0.0, -0.3, 0.0], // hall: low, aimed down into court
 		[0.78, -0.1, 0.1, 0.78, 0.0, -0.2, -0.16], // mandapam: throne fills frame
 		[0.92, 0.0, 0.0, 0.85, 0.0, -0.1, -0.1], // blessings: intimate
-		[1.0, 0.0, 0.0, 0.88, 0.0, 0.1, 0.94],
+		[1.0, 0.0, 0.0, 0.88, 0.0, 0.1, -0.06],
 	];
 	const shotOut = [0, 0, 1, 0, 0, 1];
 	const shotAt = (u: number) => {
@@ -504,6 +510,8 @@ export async function stage(
 			1.2 *
 			T.MathUtils.smoothstep(u, 0.73, 0.78) *
 			(1 - T.MathUtils.smoothstep(u, 0.85, 0.91));
+		// Portrait: step back from the doorway so the leaves frame the opening.
+		cam.position.z += (1 - wide) * 1.6 * T.MathUtils.smoothstep(u, 0.1, 0.2) * (1 - T.MathUtils.smoothstep(u, 0.3, 0.38));
 		aim.getPoint(u, aimPoint);
 		// Chapter choreography: smooth keyed offsets (height, aim height, lens) with portrait variants.
 		const portrait = 1 - wide;

@@ -94,8 +94,8 @@ export function antiqueBrass(material: T.MeshStandardMaterial) {
 		s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBrassP;")
 			.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
  vec3 bq=vBrassP*9.;float tarnish=.5+.25*sin(bq.x*1.7+sin(bq.y*2.3))*sin(bq.z*1.9+bq.y)+.25*sin(bq.x*5.1-bq.z*4.3+bq.y*3.7);
- roughnessFactor=clamp(roughnessFactor+.22*tarnish-.06,.18,.7);
- diffuseColor.rgb*=mix(1.06,.62,smoothstep(.45,.95,tarnish));`);
+ roughnessFactor=clamp(roughnessFactor+.26*tarnish-.12,.12,.62);
+ diffuseColor.rgb*=mix(1.12,.6,smoothstep(.45,.95,tarnish));`);
 	};
 	material.customProgramCacheKey = () => "antique-brass-" + material.uuid;
 }
