@@ -20,7 +20,12 @@ export function regalia(scene: T.Scene, _halo: T.Sprite, clock: { value: number 
    const c=.89+.11*(.5+.5*Math.sin(22*i+31*j));stone.setColorAt(n++,new T.Color().setRGB(c,c*.98,c*.94));
  }
  stone.receiveShadow=true;court.add(stone);
- const rug=new T.MeshStandardMaterial({color:0x581b24,roughness:.92,map:grain,bumpMap:grain,bumpScale:.004});
+ const rug=new T.MeshStandardMaterial({color:0x6e0f1d,roughness:.88,map:grain,bumpMap:grain,bumpScale:.004});
+ // Pile/velvet response: brighter, warmer fibres at grazing angles instead of flat crimson.
+ rug.onBeforeCompile=(s)=>{s.fragmentShader=s.fragmentShader.replace("#include <lights_fragment_end>",`#include <lights_fragment_end>
+   float pileNV=clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.);
+   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(1.,.55,.45)*pow(1.-pileNV,3.)*.9;`);};
+ rug.customProgramCacheKey=()=>"velvet-rug";
  applyRoyalBake(rug,bake,"floor");
  const runner=new T.Mesh(new T.PlaneGeometry(2.14,43).rotateX(-Math.PI/2),rug);
  runner.position.set(0,-1.323,50);runner.receiveShadow=true;court.add(runner);

@@ -117,9 +117,10 @@ export async function courtyard(
  vec3 bed=vec3(.13,.115,.065)*sediment;
  float caustic=pow(max(0.,sin(p.x*8.1+p.y*3.9+time*.55)*sin(p.y*9.8-p.x*4.1-time*.43)),5.);
  bed+=vec3(.07,.065,.025)*caustic*(1.-smoothstep(.3,1.2,depth));
- vec3 scatter=vec3(.014,.029,.023);
+ // Deeper water scatters to a dark jade; shallows keep warm stone sediment.
+ vec3 scatter=mix(vec3(.02,.04,.032),vec3(.006,.022,.024),smoothstep(.3,1.2,depth));
  vec3 transmitted=bed*absorption+scatter*(1.-absorption);
- vec3 c=mix(transmitted,refl,clamp(f+.065*(1.-NoV),0.,1.));
+ vec3 c=mix(transmitted,refl,clamp(f*1.15+.09*(1.-NoV)+.05,0.,1.));
  vec3 H=normalize(V+normalize(vec3(-.44,.31,-.76)));
  float glint=pow(max(dot(N,H),0.),155.);
  c+=vec3(1.,.53,.18)*glint*.15;

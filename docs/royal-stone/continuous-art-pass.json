@@ -1,0 +1,225 @@
+{
+  "source": "Chrome on macOS; native browser flags; no SwiftShader override",
+  "viewports": [
+    {
+      "size": [
+        390,
+        844
+      ],
+      "device_scale_factor": 3,
+      "continuous": {
+        "frames": 2310,
+        "median_interval_ms": 8.3,
+        "p95_interval_ms": 9.3,
+        "over_33ms": 1,
+        "over_50ms": 0,
+        "mean_draw_calls_per_frame": 42.78,
+        "shader_compiles_during_move": 0,
+        "program_links_during_move": 0,
+        "compile_progress": [],
+        "link_progress": [],
+        "buffer_uploads_during_move": 658,
+        "p50_interval_ms": 8.3,
+        "p99_interval_ms": 16.7,
+        "over16_7ms": 21,
+        "texture_uploads_during_move": 52,
+        "chapters": {
+          "arrival": {
+            "n": 612,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.4,
+            "over16_7": 2,
+            "over33": 1,
+            "over50": 0,
+            "gpu_ms_p50": 4.7,
+            "reflection_refreshes": 5
+          },
+          "threshold": {
+            "n": 211,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.3,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.64,
+            "reflection_refreshes": 0
+          },
+          "hall": {
+            "n": 258,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.4,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.43,
+            "reflection_refreshes": 43
+          },
+          "water": {
+            "n": 254,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.4,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.39,
+            "reflection_refreshes": 42
+          },
+          "mandapam": {
+            "n": 342,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 16.8,
+            "over16_7": 6,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.25,
+            "reflection_refreshes": 43
+          },
+          "invitation": {
+            "n": 191,
+            "p50": 8.3,
+            "p95": 16.7,
+            "p99": 17.7,
+            "over16_7": 13,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 3.76,
+            "reflection_refreshes": 33
+          },
+          "blessings": {
+            "n": 441,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.4,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.88,
+            "reflection_refreshes": 34
+          }
+        },
+        "gpu_timer": "EXT_disjoint_timer_query_webgl2",
+        "canvas_sizes": [
+          "679x1469"
+        ]
+      },
+      "errors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      ],
+      "bad_responses": []
+    },
+    {
+      "size": [
+        1440,
+        900
+      ],
+      "device_scale_factor": 2,
+      "continuous": {
+        "frames": 2325,
+        "median_interval_ms": 8.3,
+        "p95_interval_ms": 9.3,
+        "over_33ms": 2,
+        "over_50ms": 0,
+        "mean_draw_calls_per_frame": 48.34,
+        "shader_compiles_during_move": 0,
+        "program_links_during_move": 0,
+        "compile_progress": [],
+        "link_progress": [],
+        "buffer_uploads_during_move": 680,
+        "p50_interval_ms": 8.3,
+        "p99_interval_ms": 16.7,
+        "over16_7ms": 22,
+        "texture_uploads_during_move": 52,
+        "chapters": {
+          "arrival": {
+            "n": 579,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.4,
+            "over16_7": 3,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 5.58,
+            "reflection_refreshes": 5
+          },
+          "threshold": {
+            "n": 222,
+            "p50": 8.3,
+            "p95": 9.3,
+            "p99": 9.3,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 6.8,
+            "reflection_refreshes": 0
+          },
+          "hall": {
+            "n": 268,
+            "p50": 8.3,
+            "p95": 9.1,
+            "p99": 9.3,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 6.17,
+            "reflection_refreshes": 43
+          },
+          "water": {
+            "n": 270,
+            "p50": 8.3,
+            "p95": 9.1,
+            "p99": 9.3,
+            "over16_7": 0,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 4.67,
+            "reflection_refreshes": 42
+          },
+          "mandapam": {
+            "n": 362,
+            "p50": 8.3,
+            "p95": 9.2,
+            "p99": 16.7,
+            "over16_7": 5,
+            "over33": 1,
+            "over50": 0,
+            "gpu_ms_p50": 5.23,
+            "reflection_refreshes": 47
+          },
+          "invitation": {
+            "n": 203,
+            "p50": 8.3,
+            "p95": 16.7,
+            "p99": 17.6,
+            "over16_7": 12,
+            "over33": 1,
+            "over50": 0,
+            "gpu_ms_p50": 6.53,
+            "reflection_refreshes": 34
+          },
+          "blessings": {
+            "n": 420,
+            "p50": 8.3,
+            "p95": 9.1,
+            "p99": 9.3,
+            "over16_7": 2,
+            "over33": 0,
+            "over50": 0,
+            "gpu_ms_p50": 5.76,
+            "reflection_refreshes": 37
+          }
+        },
+        "gpu_timer": "EXT_disjoint_timer_query_webgl2",
+        "canvas_sizes": [
+          "1786x1116"
+        ]
+      },
+      "errors": [],
+      "bad_responses": []
+    }
+  ]
+}

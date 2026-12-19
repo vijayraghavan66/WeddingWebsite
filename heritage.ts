@@ -83,6 +83,22 @@ export async function loadHeritage(ktx2:KTX2Loader): Promise<HeritageKit> {
 	});
 	return Object.fromEntries(entries) as HeritageKit;
 }
+/** Antique brass: world-space tarnish breaks up uniform yellow metal with darker
+ * oxidised recesses and rougher patches; one program per material. */
+export function antiqueBrass(material: T.MeshStandardMaterial) {
+	const previous = material.onBeforeCompile.bind(material);
+	material.onBeforeCompile = (s, r) => {
+		previous(s, r);
+		s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vBrassP;")
+			.replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvBrassP=(modelMatrix*vec4(transformed,1.)).xyz;");
+		s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBrassP;")
+			.replace("#include <roughnessmap_fragment>", `#include <roughnessmap_fragment>
+ vec3 bq=vBrassP*9.;float tarnish=.5+.25*sin(bq.x*1.7+sin(bq.y*2.3))*sin(bq.z*1.9+bq.y)+.25*sin(bq.x*5.1-bq.z*4.3+bq.y*3.7);
+ roughnessFactor=clamp(roughnessFactor+.22*tarnish-.06,.18,.7);
+ diffuseColor.rgb*=mix(1.06,.62,smoothstep(.45,.95,tarnish));`);
+	};
+	material.customProgramCacheKey = () => "antique-brass-" + material.uuid;
+}
 export function floweringGeometry(kit: HeritageKit) {
 	const geo = kit.Jasmine.geometry.clone();
 	geo.rotateX(Math.PI / 2);

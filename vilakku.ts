@@ -11,7 +11,8 @@ export class VilakkuLighting {
   constructor(scene: T.Scene, count = 4) {
     for (let i=0;i<count;i++) {
       // Keep an invariant light count and shader variant across the entire journey.
-      const light = new T.PointLight(0xffc185,0,8.5,2);
+      // Wider reach so each pool lights adjacent pillars, carpet and brass.
+      const light = new T.PointLight(0xffb873,0,11,2);
       light.castShadow=false; scene.add(light);
       this.slots.push({light,source:null,gain:0});
     }
@@ -48,7 +49,7 @@ export class VilakkuLighting {
       const target=active?1:0;
       s.gain=reset?target:T.MathUtils.lerp(s.gain,target,1-Math.exp(-dt*14));
       const e=s.source;
-      s.light.intensity=e? e.intensity*s.gain*(1+.065*Math.sin(t*6.1+e.phase)+.024*Math.sin(t*12.8+e.phase*1.7)):0;
+      s.light.intensity=e? e.intensity*1.6*s.gain*(1+.065*Math.sin(t*6.1+e.phase)+.024*Math.sin(t*12.8+e.phase*1.7)):0;
     }
   }
   private wanted: LampEmitter[]=[];

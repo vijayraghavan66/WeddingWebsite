@@ -71,6 +71,8 @@ export function applyRoyalBake(material:T.MeshStandardMaterial,bake:RoyalBake,mo
         royalPool+=(.25+.75*facing)/(d2*2.2+.35);
       }
       irradiance+=vec3(1.,.56,.22)*royalPool*royalLampGain;
+      // Warm lamp glints on metals/glossy surfaces (diffuse is ~0 for brass).
+      reflectedLight.indirectSpecular+=vec3(1.,.6,.26)*royalPool*royalLampGain*material.specularColor*(1.-material.roughness)*.35;
       ${mode==="floor" ? `
       float royalFloor=royalBounds*royalUp*royalY;
       irradiance+=texture2D(royalLamp,royalUV).rgb*22.0*royalFloor;

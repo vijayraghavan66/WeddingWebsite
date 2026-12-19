@@ -1,6 +1,6 @@
 import { cinematic } from "./cinematic";
 import { eveningProbe } from "./wood";
-import { loadHeritage } from "./heritage";
+import { loadHeritage, antiqueBrass } from "./heritage";
 import { drawingSize } from "./resolution";
 import { shower } from "./shower";
 import { regalia } from "./royal";
@@ -55,6 +55,7 @@ export async function stage(
 	kit.DoorBrass.material.color.setHex(0xc9a05a);
 	kit.DoorBrass.material.metalness=1;
 	kit.DoorBrass.material.roughness=.4;
+	for (const m of [kit.Lamp.material, kit.DoorBrass.material]) antiqueBrass(m);
 	const architecture = temple(scene, clock, kit, bake);
 	// Actual loaded geometry as a blueprint, captured once before material preparation.
 	cam.aspect = 0.68; cam.fov=63; cam.updateProjectionMatrix();
