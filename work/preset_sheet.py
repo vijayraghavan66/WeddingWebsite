@@ -6,7 +6,7 @@ import os
 import sys, pathlib, json
 out = pathlib.Path(sys.argv[1]); out.mkdir(parents=True, exist_ok=True)
 presets = sys.argv[2:] or ["base", "dusk", "lamplit", "golden", "contrast", "soft"]
-stops = [("entrance", 0.0), ("doors", 0.25), ("hall", 0.36), ("water", 0.5), ("mandapam", 0.66), ("invite", 0.9)]
+stops = [("entrance", 0.0), ("doors", 0.22), ("hall", 0.4), ("water", 0.55), ("mandapam", 0.75), ("invite", 1.0)]
 log = {}
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path='/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless=False)

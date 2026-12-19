@@ -353,7 +353,7 @@ export async function stage(
 		for (let j = 0; j < 6; j++) shotOut[j] = a[j + 1] + (b[j + 1] - a[j + 1]) * s;
 		return shotOut;
 	};
-	const doorEase = (u: number) => T.MathUtils.smoothstep(u, 0.17, 0.22) * (1 - T.MathUtils.smoothstep(u, 0.3, 0.34));
+	const doorEase = (u: number) => T.MathUtils.smoothstep(u, 0.14, 0.19) * (1 - T.MathUtils.smoothstep(u, 0.28, 0.32));
 	const travel = { u: 0 };
 	let target = 0;
 	let ultra = new URLSearchParams(location.search).get("quality") === "4k";
@@ -538,7 +538,7 @@ export async function stage(
 		r.toneMappingExposure = baseExposure * (0.93 + 0.07 * arrival);
 		doors.forEach((d, i) => {
 			d.rotation.y =
-				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.215, 0.29);
+				(i ? -1 : 1) * 1.56 * T.MathUtils.smoothstep(u, 0.17, 0.27);
 			d.visible = u < 0.4;
 		});
 		lamp.visible = u > 0.88 && lit;

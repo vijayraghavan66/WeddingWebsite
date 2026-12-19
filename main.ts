@@ -138,6 +138,17 @@ const date = (i: number) =>
 	});
 const stops = [0, 0.106, 0.25, 0.44, 0.59, 0.73, 0.83, 0.972];
 const ranges = [0, 0.09, 0.21, 0.31, 0.47, 0.65, 0.76, 0.89];
+// Three cinematic beats over ~3 viewport scrolls: scroll fraction -> journey u.
+const beatP = [0, 0.3, 0.62, 0.9, 1];
+const beatU = [0, 0.3, 0.73, 0.83, 0.972];
+const lerpKnots = (x: number, a: number[], b: number[]) => {
+	let i = 0;
+	while (i < a.length - 2 && x > a[i + 1]) i++;
+	const f = Math.min(1, Math.max(0, (x - a[i]) / (a[i + 1] - a[i])));
+	return b[i] + (b[i + 1] - b[i]) * f;
+};
+const toU = (p: number) => lerpKnots(p, beatP, beatU);
+const toP = (u: number) => lerpKnots(u, beatU, beatP);
 function render() {
 	document.body.classList.toggle("lit", lit);
 	document.documentElement.lang = t("en", "ta");
@@ -250,21 +261,22 @@ function sync() {
 				Math.max(1, journey.scrollHeight - journey.clientHeight),
 		),
 	);
+	const uNow = toU(progress);
 	const revealBeat = Math.max(
 		0,
-		...stops.slice(1, 7).map((stop) => Math.max(0, 1 - Math.abs(progress - stop) / 0.022)),
+		...stops.slice(1, 7).map((stop) => Math.max(0, 1 - Math.abs(uNow - stop) / 0.022)),
 	);
 	document.documentElement.style.setProperty("--cinema-flare", revealBeat.toFixed(3));
 	document.documentElement.style.setProperty("--cinema-x", (18 + progress * 64).toFixed(1) + "%");
 	let i = 0;
-	while (i < 7 && progress >= ranges[i + 1]) i++;
+	while (i < 7 && uNow >= ranges[i + 1]) i++;
 	if (i !== page) {
 		if (i === 3 && page === 2) chime();
 		page = i;
 		render();
 	}
 	get("#line").style.transform = "scaleX(" + progress + ")";
-	const u = reduced.matches ? stops[page] : progress;
+	const u = reduced.matches ? stops[page] : uNow;
 	if (!document.querySelector("dialog[open]")) play?.(u, lit);
 }
 let scrollTween = 0;
@@ -275,7 +287,7 @@ function cancelScrollTween() {
 	scrollTarget = Number.NaN;
 }
 function go(i: number) {
-	const to = stops[i] * (journey.scrollHeight - journey.clientHeight);
+	const to = toP(stops[i]) * (journey.scrollHeight - journey.clientHeight);
 	// Repeated taps during a slow frame must not restart the same journey move.
 	if (scrollTween && Math.abs(to - scrollTarget) < 1) return;
 	cancelScrollTween();

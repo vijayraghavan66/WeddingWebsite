@@ -813,7 +813,7 @@ body {
 #journey::after {
 	display: block;
 	content: "";
-	height: 890svh;
+	height: 330svh;
 }
 #film {
 	position: sticky;
